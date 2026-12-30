@@ -1,0 +1,483 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapSuperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'obomobwane@gmail.com';
+    }
+
+    function userDocExists() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function userActive() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+
+    function isSuperAdmin() {
+      return isBootstrapSuperAdmin() || (userDocExists() && userActive() && userRole() == 'super_admin');
+    }
+
+    function isEditor() {
+      return isSuperAdmin() || (userDocExists() && userActive() && userRole() == 'editor');
+    }
+
+    function isStaff() {
+      return isEditor() || (userDocExists() && userActive() && userRole() == 'contributor');
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNumber(data, key) {
+      return !(key in data) || data[key] == null || data[key] is number;
+    }
+
+    function isOptBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isOptStringList(data, key, maxItems) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxItems && (data[key].size() == 0 || data[key][0] is string));
+    }
+
+    function isOptUrl(data, key) {
+      return !(key in data) || (data[key] is string && data[key].size() <= 600 && (data[key] == '' || data[key].matches('^https?://.*') || data[key].matches('^/src/assets/.*') || data[key].matches('^/assets/.*')));
+    }
+
+    // Validation Blueprints
+    function isValidSettings(data) {
+      return data.keys().hasAll(['siteTitle', 'leaderName', 'position', 'wardName', 'constituency', 'county'])
+        && data.keys().hasOnly([
+          'siteTitle', 'leaderName', 'position', 'wardName', 'constituency', 'county',
+          'tagline', 'biography', 'leadershipJourney', 'vision', 'mission',
+          'portraitUrl', 'heroImageUrl', 'contactEmail', 'contactPhone',
+          'officeLocation', 'priorities', 'directoryImported', 'updatedAt'
+        ])
+        && data.siteTitle is string && data.siteTitle.size() > 0 && data.siteTitle.size() <= 120
+        && data.leaderName is string && data.leaderName.size() > 0 && data.leaderName.size() <= 120
+        && data.position is string && data.position.size() > 0 && data.position.size() <= 120
+        && data.wardName is string && data.wardName.size() <= 80
+        && data.constituency is string && data.constituency.size() <= 80
+        && data.county is string && data.county.size() <= 80
+        && isOptString(data, 'tagline', 240)
+        && isOptString(data, 'biography', 6000)
+        && isOptString(data, 'leadershipJourney', 6000)
+        && isOptString(data, 'vision', 2000)
+        && isOptString(data, 'mission', 2000)
+        && isOptUrl(data, 'portraitUrl')
+        && isOptUrl(data, 'heroImageUrl')
+        && isOptString(data, 'contactEmail', 160)
+        && isOptString(data, 'contactPhone', 60)
+        && isOptString(data, 'officeLocation', 240)
+        && isOptBool(data, 'directoryImported')
+        && (!( 'priorities' in data) || (data.priorities is list && data.priorities.size() <= 10))
+        && isOptString(data, 'updatedAt', 40);
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 120
+        && data.role in ['super_admin', 'editor', 'contributor']
+        && data.active is bool
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidLocation(data) {
+      return data.keys().hasAll(['name', 'slug', 'wardName', 'constituency', 'county', 'verified', 'order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'slug', 'wardName', 'constituency', 'county', 'description', 'imageUrl', 'verified', 'lat', 'lng', 'order', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.slug is string && data.slug.size() > 0 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9-]+$')
+        && data.wardName is string && data.wardName.size() <= 80
+        && data.constituency is string && data.constituency.size() <= 80
+        && data.county is string && data.county.size() <= 80
+        && isOptString(data, 'description', 2000)
+        && isOptUrl(data, 'imageUrl')
+        && data.verified is bool
+        && isOptNumber(data, 'lat')
+        && isOptNumber(data, 'lng')
+        && data.order is number
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidSubLocation(data) {
+      return data.keys().hasAll(['name', 'slug', 'locationId', 'locationSlug', 'verified', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'slug', 'locationId', 'locationSlug', 'description', 'verified', 'lat', 'lng', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.slug is string && data.slug.size() > 0 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9-]+$')
+        && isValidId(data.locationId)
+        && data.locationSlug is string && data.locationSlug.size() <= 80
+        && isOptString(data, 'description', 2000)
+        && data.verified is bool
+        && isOptNumber(data, 'lat')
+        && isOptNumber(data, 'lng')
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidPollingCentre(data) {
+      return data.keys().hasAll(['name', 'centreType', 'verified', 'coordinatesVerified', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'code', 'locationId', 'locationSlug', 'subLocationId', 'subLocationSlug', 'centreType', 'verified', 'coordinatesVerified', 'lat', 'lng', 'notes', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 160
+        && isOptString(data, 'code', 40)
+        && isOptString(data, 'locationId', 128)
+        && isOptString(data, 'locationSlug', 80)
+        && isOptString(data, 'subLocationId', 128)
+        && isOptString(data, 'subLocationSlug', 80)
+        && data.centreType in ['primary_school', 'tea_buying_centre', 'other']
+        && data.verified is bool
+        && data.coordinatesVerified is bool
+        && isOptNumber(data, 'lat')
+        && isOptNumber(data, 'lng')
+        && isOptString(data, 'notes', 1000)
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['refNumber', 'title', 'slug', 'description', 'category', 'locationSlug', 'status', 'ownershipType', 'isPublished', 'authorId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'refNumber', 'title', 'slug', 'description', 'category', 'locationSlug', 'subLocationSlug',
+          'pollingCentreId', 'coordinatesVerified', 'lat', 'lng', 'startDate', 'completionDate',
+          'status', 'ownershipType', 'responsibleOrg', 'myRole', 'verifiedCost', 'fundingSource',
+          'beneficiaryInfo', 'coverImageUrl', 'beforeImageUrls', 'duringImageUrls',
+          'afterImageUrls', 'documentUrls', 'isPublished', 'authorId', 'createdAt', 'updatedAt'
+        ])
+        && data.refNumber is string && data.refNumber.size() > 0 && data.refNumber.size() <= 60
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.slug is string && data.slug.size() > 0 && data.slug.size() <= 160
+        && data.description is string && data.description.size() <= 6000
+        && data.category is string && data.category.size() <= 80
+        && data.locationSlug is string && data.locationSlug.size() <= 80
+        && isOptString(data, 'subLocationSlug', 80)
+        && isOptString(data, 'pollingCentreId', 128)
+        && isOptBool(data, 'coordinatesVerified')
+        && isOptNumber(data, 'lat')
+        && isOptNumber(data, 'lng')
+        && isOptString(data, 'startDate', 30)
+        && isOptString(data, 'completionDate', 30)
+        && data.status in ['proposed', 'planned', 'ongoing', 'completed', 'stalled', 'suspended']
+        && data.ownershipType in ['personally_initiated', 'personally_supported', 'participated', 'government', 'community_led', 'future_proposal']
+        && isOptString(data, 'responsibleOrg', 160)
+        && isOptString(data, 'myRole', 400)
+        && isOptString(data, 'verifiedCost', 80)
+        && isOptString(data, 'fundingSource', 160)
+        && isOptString(data, 'beneficiaryInfo', 400)
+        && isOptUrl(data, 'coverImageUrl')
+        && isOptStringList(data, 'beforeImageUrls', 10)
+        && isOptStringList(data, 'duringImageUrls', 10)
+        && isOptStringList(data, 'afterImageUrls', 10)
+        && isOptStringList(data, 'documentUrls', 10)
+        && data.isPublished is bool
+        && data.authorId is string && data.authorId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidProjectUpdate(data) {
+      return data.keys().hasAll(['projectId', 'title', 'summary', 'status', 'updateDate', 'authorId', 'createdAt'])
+        && data.keys().hasOnly(['projectId', 'title', 'summary', 'status', 'updateDate', 'authorId', 'createdAt'])
+        && isValidId(data.projectId)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 160
+        && data.summary is string && data.summary.size() <= 2000
+        && data.status in ['proposed', 'planned', 'ongoing', 'completed', 'stalled', 'suspended']
+        && data.updateDate is string && data.updateDate.size() <= 30
+        && data.authorId is string && data.authorId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidNews(data) {
+      return data.keys().hasAll(['title', 'slug', 'summary', 'content', 'category', 'primaryLocationSlug', 'authorId', 'authorName', 'status', 'isFeatured', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'title', 'slug', 'summary', 'content', 'category', 'tags', 'locationSlugs',
+          'primaryLocationSlug', 'subLocationSlug', 'pollingCentreId', 'coordinatesVerified',
+          'lat', 'lng', 'coverImageUrl', 'coverCaption', 'galleryImageUrls', 'videoUrl',
+          'seoTitle', 'seoDescription', 'authorId', 'authorName', 'status', 'isFeatured',
+          'publishedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 220
+        && data.slug is string && data.slug.size() > 0 && data.slug.size() <= 160
+        && data.summary is string && data.summary.size() <= 600
+        && data.content is string && data.content.size() <= 20000
+        && data.category is string && data.category.size() <= 80
+        && isOptStringList(data, 'tags', 10)
+        && isOptStringList(data, 'locationSlugs', 8)
+        && data.primaryLocationSlug is string && data.primaryLocationSlug.size() <= 80
+        && isOptString(data, 'subLocationSlug', 80)
+        && isOptString(data, 'pollingCentreId', 128)
+        && isOptBool(data, 'coordinatesVerified')
+        && isOptNumber(data, 'lat')
+        && isOptNumber(data, 'lng')
+        && isOptUrl(data, 'coverImageUrl')
+        && isOptString(data, 'coverCaption', 300)
+        && isOptStringList(data, 'galleryImageUrls', 12)
+        && isOptUrl(data, 'videoUrl')
+        && isOptString(data, 'seoTitle', 160)
+        && isOptString(data, 'seoDescription', 320)
+        && data.authorId is string && data.authorId.size() <= 128
+        && data.authorName is string && data.authorName.size() <= 120
+        && data.status in ['draft', 'scheduled', 'published']
+        && data.isFeatured is bool
+        && isOptString(data, 'publishedAt', 40)
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['title', 'category', 'activityDate', 'locationSlug', 'description', 'isPublished', 'authorId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'title', 'category', 'activityDate', 'locationSlug', 'subLocationSlug',
+          'pollingCentreId', 'coordinatesVerified', 'lat', 'lng', 'description',
+          'participantsSummary', 'outcomes', 'imageUrls', 'documentUrls',
+          'isPublished', 'authorId', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.category is string && data.category.size() <= 80
+        && data.activityDate is string && data.activityDate.size() <= 30
+        && data.locationSlug is string && data.locationSlug.size() <= 80
+        && isOptString(data, 'subLocationSlug', 80)
+        && isOptString(data, 'pollingCentreId', 128)
+        && isOptBool(data, 'coordinatesVerified')
+        && isOptNumber(data, 'lat')
+        && isOptNumber(data, 'lng')
+        && data.description is string && data.description.size() <= 4000
+        && isOptString(data, 'participantsSummary', 300)
+        && isOptString(data, 'outcomes', 2000)
+        && isOptStringList(data, 'imageUrls', 12)
+        && isOptStringList(data, 'documentUrls', 10)
+        && data.isPublished is bool
+        && data.authorId is string && data.authorId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['title', 'mediaType', 'url', 'locationSlug', 'isPublished', 'uploadedBy', 'createdAt'])
+        && data.keys().hasOnly([
+          'title', 'caption', 'mediaType', 'url', 'thumbnailUrl', 'album',
+          'category', 'locationSlug', 'linkedEntityType', 'linkedEntityId',
+          'capturedDate', 'isPublished', 'uploadedBy', 'createdAt'
+        ])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 160
+        && isOptString(data, 'caption', 500)
+        && data.mediaType in ['photo', 'video']
+        && data.url is string && data.url.size() > 0 && data.url.size() <= 600 && (data.url.matches('^https?://.*') || data.url.matches('^/src/assets/.*') || data.url.matches('^/assets/.*'))
+        && isOptUrl(data, 'thumbnailUrl')
+        && isOptString(data, 'album', 120)
+        && isOptString(data, 'category', 80)
+        && data.locationSlug is string && data.locationSlug.size() <= 80
+        && (!( 'linkedEntityType' in data) || data.linkedEntityType in ['none', 'project', 'news', 'activity'])
+        && isOptString(data, 'linkedEntityId', 128)
+        && isOptString(data, 'capturedDate', 30)
+        && data.isPublished is bool
+        && data.uploadedBy is string && data.uploadedBy.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['title', 'reportType', 'summary', 'isPublished', 'authorId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'title', 'reportType', 'summary', 'periodLabel', 'locationSlug',
+          'fileUrl', 'isPublished', 'publishedAt', 'authorId', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.reportType in ['annual', 'monthly', 'project', 'location', 'priority', 'publication', 'document']
+        && data.summary is string && data.summary.size() <= 2000
+        && isOptString(data, 'periodLabel', 80)
+        && isOptString(data, 'locationSlug', 80)
+        && isOptUrl(data, 'fileUrl')
+        && data.isPublished is bool
+        && isOptString(data, 'publishedAt', 40)
+        && data.authorId is string && data.authorId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['senderName', 'submissionType', 'subject', 'message', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'senderName', 'contactChannel', 'submissionType', 'locationSlug',
+          'subject', 'message', 'attachmentUrl', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.senderName is string && data.senderName.size() > 0 && data.senderName.size() <= 120
+        && isOptString(data, 'contactChannel', 160)
+        && data.submissionType in ['message', 'suggestion', 'concern', 'observation']
+        && isOptString(data, 'locationSlug', 80)
+        && data.subject is string && data.subject.size() > 0 && data.subject.size() <= 180
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 4000
+        && isOptUrl(data, 'attachmentUrl')
+        && data.status in ['new', 'reviewed', 'archived']
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'createdAt'])
+        && data.actorUid is string && data.actorUid.size() <= 128
+        && data.actorEmail is string && data.actorEmail.size() <= 160
+        && data.action is string && data.action.size() <= 60
+        && data.entityType is string && data.entityType.size() <= 60
+        && data.entityId is string && data.entityId.size() <= 128
+        && data.summary is string && data.summary.size() <= 400
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    // Settings
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(settingId) && isValidSettings(incoming());
+      allow update: if isSuperAdmin() && isValidId(settingId) && isValidSettings(incoming());
+      allow delete: if false;
+    }
+
+    // Users & Roles (PII isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow list: if isSuperAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isSuperAdmin() && isValidId(userId) && isValidUserAccount(incoming()) && incoming().uid == userId;
+      allow update: if isSuperAdmin() && isValidId(userId) && isValidUserAccount(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isSuperAdmin() && isValidId(userId) && userId != request.auth.uid;
+    }
+
+    // Geographical Hierarchy (public reference data, Super Admin managed)
+    match /locations/{locationId} {
+      allow get: if isValidId(locationId);
+      allow list: if existing().wardName == 'Esise Ward' || isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(locationId) && isValidLocation(incoming());
+      allow update: if isSuperAdmin() && isValidId(locationId) && isValidLocation(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isSuperAdmin() && isValidId(locationId);
+    }
+
+    match /subLocations/{subLocationId} {
+      allow get: if isValidId(subLocationId);
+      allow list: if existing().locationSlug is string || isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(subLocationId) && isValidSubLocation(incoming());
+      allow update: if isSuperAdmin() && isValidId(subLocationId) && isValidSubLocation(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isSuperAdmin() && isValidId(subLocationId);
+    }
+
+    match /pollingCentres/{centreId} {
+      allow get: if isValidId(centreId);
+      allow list: if existing().centreType in ['primary_school', 'tea_buying_centre', 'other'] || isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(centreId) && isValidPollingCentre(incoming());
+      allow update: if isSuperAdmin() && isValidId(centreId) && isValidPollingCentre(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isSuperAdmin() && isValidId(centreId);
+    }
+
+    // Projects
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().isPublished == true || isStaff());
+      allow list: if existing().isPublished == true || isStaff();
+      allow create: if isEditor() && isValidId(projectId) && isValidProject(incoming()) && incoming().authorId == request.auth.uid;
+      allow update: if isEditor() && isValidId(projectId) && isValidProject(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isEditor() && isValidId(projectId);
+    }
+
+    match /projectUpdates/{updateId} {
+      allow get: if isValidId(updateId) && (
+        exists(/databases/$(database)/documents/projects/$(existing().projectId)) &&
+        (get(/databases/$(database)/documents/projects/$(existing().projectId)).data.isPublished == true || isStaff())
+      );
+      allow list: if existing().projectId is string || isStaff();
+      allow create: if isEditor() && isValidId(updateId) && isValidProjectUpdate(incoming()) && incoming().authorId == request.auth.uid;
+      allow update: if isEditor() && isValidId(updateId) && isValidProjectUpdate(incoming()) && incoming().projectId == existing().projectId && incoming().createdAt == existing().createdAt;
+      allow delete: if isEditor() && isValidId(updateId);
+    }
+
+    // News & Blog (contributors draft-only; editors publish)
+    match /newsArticles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'published' || isStaff());
+      allow list: if existing().status == 'published' || isStaff();
+      allow create: if isValidId(articleId) && isValidNews(incoming()) && incoming().authorId == request.auth.uid && (
+        isEditor() || (isStaff() && incoming().status == 'draft' && incoming().isFeatured == false)
+      );
+      allow update: if isValidId(articleId) && isValidNews(incoming()) && incoming().createdAt == existing().createdAt && (
+        isEditor() || (
+          isStaff() && existing().authorId == request.auth.uid &&
+          existing().status == 'draft' && incoming().status == 'draft' && incoming().isFeatured == false
+        )
+      );
+      allow delete: if isEditor() && isValidId(articleId);
+    }
+
+    // Community Activities
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && (existing().isPublished == true || isStaff());
+      allow list: if existing().isPublished == true || isStaff();
+      allow create: if isEditor() && isValidId(activityId) && isValidActivity(incoming()) && incoming().authorId == request.auth.uid;
+      allow update: if isEditor() && isValidId(activityId) && isValidActivity(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isEditor() && isValidId(activityId);
+    }
+
+    // Media Library
+    match /mediaItems/{mediaId} {
+      allow get: if isValidId(mediaId) && (existing().isPublished == true || isStaff());
+      allow list: if existing().isPublished == true || isStaff();
+      allow create: if isValidId(mediaId) && isValidMedia(incoming()) && incoming().uploadedBy == request.auth.uid && (
+        isEditor() || (isStaff() && incoming().isPublished == false)
+      );
+      allow update: if isEditor() && isValidId(mediaId) && isValidMedia(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isEditor() && isValidId(mediaId);
+    }
+
+    // Reports & Publications
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && (existing().isPublished == true || isStaff());
+      allow list: if existing().isPublished == true || isStaff();
+      allow create: if isEditor() && isValidId(reportId) && isValidReport(incoming()) && incoming().authorId == request.auth.uid;
+      allow update: if isEditor() && isValidId(reportId) && isValidReport(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isEditor() && isValidId(reportId);
+    }
+
+    // Public Contact Messages (strictly private read, validated public create)
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isEditor();
+      allow list: if isEditor();
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming()) && incoming().status == 'new';
+      allow update: if isEditor() && isValidId(messageId) && isValidContactMessage(incoming()) && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSuperAdmin() && isValidId(messageId);
+    }
+
+    // Immutable Audit Logs
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create: if isStaff() && isValidId(logId) && isValidAuditLog(incoming()) && incoming().actorUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

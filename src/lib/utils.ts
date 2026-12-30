@@ -1,0 +1,165 @@
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 80);
+}
+
+export function isValidIdString(id: string): boolean {
+  return /^[a-zA-Z0-9_-]{1,128}$/.test(id);
+}
+
+export function safeUrl(url?: string): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('/src/assets/') ||
+    trimmed.startsWith('/assets/')
+  ) {
+    return trimmed;
+  }
+  return '';
+}
+
+export function getVideoEmbedUrl(url?: string): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  const ytMatch = trimmed.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  if (ytMatch) {
+    return `https://www.youtube.com/embed/${ytMatch[1]}`;
+  }
+  const vimeoMatch = trimmed.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeoMatch) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+  }
+  return null;
+}
+
+export function formatDate(dateStr?: string): string {
+  if (!dateStr) return 'Date pending';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-KE', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function makeDocId(prefix: string): string {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${prefix}-${Date.now()}-${rand}`;
+}
+
+export function parseCsvLineList(raw: string): string[] {
+  return raw
+    .split(/[\n,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function exportToCsv(filename: string, headers: string[], rows: (string | number)[][]) {
+  const escape = (val: string | number) => {
+    const str = String(val ?? '');
+    if (/[",\n]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+  const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join(
+    '\n'
+  );
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename.endsWith('.csv') ? filename : `${filename}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function exportToPdf(
+  title: string,
+  subtitle: string,
+  headers: string[],
+  rows: (string | number)[][],
+  filename: string
+) {
+  const doc = new jsPDF({ orientation: rows[0]?.length > 5 ? 'landscape' : 'portrait' });
+  doc.setFillColor(7, 27, 99);
+  doc.rect(0, 0, doc.internal.pageSize.getWidth(), 28, 'F');
+  doc.setFillColor(230, 0, 126);
+  doc.rect(0, 28, doc.internal.pageSize.getWidth(), 1.5, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(15);
+  doc.text(title, 14, 13);
+  doc.setTextColor(215, 228, 255);
+  doc.setFontSize(9);
+  doc.text(subtitle, 14, 21);
+
+  doc.setTextColor(104, 115, 138);
+  doc.setFontSize(8);
+  doc.text(
+    `Generated on ${new Date().toLocaleString('en-KE')} · Figures calculated strictly from stored database records.`,
+    14,
+    37
+  );
+
+  autoTable(doc, {
+    startY: 43,
+    head: [headers],
+    body: rows.length > 0 ? rows : [headers.map((_, i) => (i === 0 ? 'No records match the selected filters.' : ''))],
+    styles: { fontSize: 8.5, cellPadding: 3, textColor: [23, 33, 58] },
+    headStyles: { fillColor: [21, 84, 199], textColor: [255, 255, 255] },
+    alternateRowStyles: { fillColor: [245, 247, 252] },
+  });
+
+  doc.save(filename.endsWith('.pdf') ? filename : `${filename}.pdf`);
+}
+
+export function exportRowsToCsv(filename: string, records: Record<string, string | number>[]) {
+  if (!records.length) {
+    exportToCsv(filename, ['Info'], [['No records available']]);
+    return;
+  }
+  const headers = Object.keys(records[0]);
+  const rows = records.map((r) => headers.map((h) => r[h] ?? ''));
+  exportToCsv(filename, headers, rows);
+}
+
+export function toEmbedVideoUrl(url?: string): string {
+  return getVideoEmbedUrl(url) || '';
+}
+
+export function statusBadgeClass(status: string): string {
+  switch (status) {
+    case 'completed':
+      return 'bg-emerald-100 text-emerald-800';
+    case 'ongoing':
+      return 'bg-blue-100 text-[#1554C7]';
+    case 'planned':
+      return 'bg-indigo-100 text-indigo-800';
+    case 'proposed':
+      return 'bg-purple-100 text-[#7025D6]';
+    case 'stalled':
+      return 'bg-amber-100 text-amber-800';
+    case 'suspended':
+      return 'bg-red-100 text-red-700';
+    default:
+      return 'bg-slate-100 text-slate-700';
+  }
+}
+
+

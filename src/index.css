@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  :root {
+    --brand-royal: #1554C7;
+    --brand-navy: #071B63;
+    --brand-navy-deep: #041142;
+    --brand-navy-soft: #0F2B8A;
+    --brand-magenta: #E6007E;
+    --brand-magenta-hover: #C8006D;
+    --brand-purple: #7025D6;
+    --surface-white: #FFFFFF;
+    --surface-light: #F5F7FC;
+    --text-main: #17213A;
+    --text-muted: #68738A;
+    --border-hairline: #E4E9F2;
+    --font-heading: 'Cormorant Garamond', Georgia, serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-body);
+    background-color: var(--surface-white);
+    color: var(--text-main);
+  }
+
+  h1, h2, h3, .font-serif-display {
+    font-family: var(--font-heading);
+    text-wrap: balance;
+  }
+
+  .font-mono-data {
+    font-family: 'IBM Plex Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Brand gradient accents (used selectively for key highlights) */
+.bg-brand-gradient {
+  background-image: linear-gradient(135deg, var(--brand-royal) 0%, var(--brand-purple) 100%);
+}
+
+.bg-accent-gradient {
+  background-image: linear-gradient(135deg, var(--brand-magenta) 0%, var(--brand-purple) 100%);
+}
+
+.bg-navy-gradient {
+  background-image: linear-gradient(135deg, var(--brand-navy-deep) 0%, var(--brand-navy) 55%, var(--brand-royal) 100%);
+}
+
+.text-brand-gradient {
+  background-image: linear-gradient(135deg, var(--brand-royal) 0%, var(--brand-purple) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.border-accent-top {
+  border-top: 2px solid var(--brand-magenta);
+}
+
+/* Crisp focus states */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(21, 84, 199, 0.45);
+  outline-offset: 2px;
+}
+
+/* Keep Leaflet UI cleanly layered below site modals & sticky header */
+.leaflet-container {
+  font-family: 'DM Sans', system-ui, sans-serif !important;
+  z-index: 1;
+}
+
+.leaflet-pane {
+  z-index: 10;
+}
+
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 20;
+}
+
+.custom-esise-marker {
+  background: transparent;
+  border: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

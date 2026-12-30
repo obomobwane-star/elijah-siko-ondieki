@@ -1,0 +1,347 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public website configuration and editable leader profile placeholders.",
+      "type": "object",
+      "properties": {
+        "siteTitle": { "type": "string", "maxLength": 120 },
+        "leaderName": { "type": "string", "maxLength": 120 },
+        "position": { "type": "string", "maxLength": 120 },
+        "wardName": { "type": "string", "maxLength": 80 },
+        "constituency": { "type": "string", "maxLength": 80 },
+        "county": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "biography": { "type": "string", "maxLength": 6000 },
+        "leadershipJourney": { "type": "string", "maxLength": 6000 },
+        "vision": { "type": "string", "maxLength": 2000 },
+        "mission": { "type": "string", "maxLength": 2000 },
+        "portraitUrl": { "type": "string", "maxLength": 600 },
+        "heroImageUrl": { "type": "string", "maxLength": 600 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "contactPhone": { "type": "string", "maxLength": 60 },
+        "officeLocation": { "type": "string", "maxLength": 240 },
+        "priorities": { "type": "array" },
+        "directoryImported": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteTitle", "leaderName", "position", "wardName", "constituency", "county"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Administrator, editor, or contributor role record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "editor", "contributor"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "Location": {
+      "title": "Location",
+      "description": "Administrative location inside Esise Ward.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "wardName": { "type": "string", "maxLength": 80 },
+        "constituency": { "type": "string", "maxLength": 80 },
+        "county": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "verified": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "wardName", "constituency", "county", "verified", "order", "createdAt", "updatedAt"]
+    },
+    "SubLocation": {
+      "title": "SubLocation",
+      "description": "Administrative sub-location under a parent location.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "locationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "locationSlug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "verified": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "locationId", "locationSlug", "verified", "createdAt", "updatedAt"]
+    },
+    "PollingCentre": {
+      "title": "PollingCentre",
+      "description": "Preliminary or verified polling centre in Esise Ward.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 160 },
+        "code": { "type": "string", "maxLength": 40 },
+        "locationId": { "type": "string", "maxLength": 128 },
+        "locationSlug": { "type": "string", "maxLength": 80 },
+        "subLocationId": { "type": "string", "maxLength": 128 },
+        "subLocationSlug": { "type": "string", "maxLength": 80 },
+        "centreType": { "type": "string", "enum": ["primary_school", "tea_buying_centre", "other"] },
+        "verified": { "type": "boolean" },
+        "coordinatesVerified": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "centreType", "verified", "coordinatesVerified", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Documented project or proposal mapped to Esise Ward.",
+      "type": "object",
+      "properties": {
+        "refNumber": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 200 },
+        "slug": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 6000 },
+        "category": { "type": "string", "maxLength": 80 },
+        "locationSlug": { "type": "string", "maxLength": 80 },
+        "subLocationSlug": { "type": "string", "maxLength": 80 },
+        "pollingCentreId": { "type": "string", "maxLength": 128 },
+        "coordinatesVerified": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 30 },
+        "completionDate": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["proposed", "planned", "ongoing", "completed", "stalled", "suspended"] },
+        "ownershipType": { "type": "string", "enum": ["personally_initiated", "personally_supported", "participated", "government", "community_led", "future_proposal"] },
+        "responsibleOrg": { "type": "string", "maxLength": 160 },
+        "myRole": { "type": "string", "maxLength": 400 },
+        "verifiedCost": { "type": "string", "maxLength": 80 },
+        "fundingSource": { "type": "string", "maxLength": 160 },
+        "beneficiaryInfo": { "type": "string", "maxLength": 400 },
+        "coverImageUrl": { "type": "string", "maxLength": 600 },
+        "beforeImageUrls": { "type": "array" },
+        "duringImageUrls": { "type": "array" },
+        "afterImageUrls": { "type": "array" },
+        "documentUrls": { "type": "array" },
+        "isPublished": { "type": "boolean" },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["refNumber", "title", "slug", "description", "category", "locationSlug", "status", "ownershipType", "isPublished", "authorId", "createdAt", "updatedAt"]
+    },
+    "ProjectUpdate": {
+      "title": "ProjectUpdate",
+      "description": "Progress history entry for a project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["proposed", "planned", "ongoing", "completed", "stalled", "suspended"] },
+        "updateDate": { "type": "string", "maxLength": 30 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "title", "summary", "status", "updateDate", "authorId", "createdAt"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "Geographically classified news article or announcement.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 220 },
+        "slug": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "content": { "type": "string", "maxLength": 20000 },
+        "category": { "type": "string", "maxLength": 80 },
+        "tags": { "type": "array" },
+        "locationSlugs": { "type": "array" },
+        "primaryLocationSlug": { "type": "string", "maxLength": 80 },
+        "subLocationSlug": { "type": "string", "maxLength": 80 },
+        "pollingCentreId": { "type": "string", "maxLength": 128 },
+        "coordinatesVerified": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "coverImageUrl": { "type": "string", "maxLength": 600 },
+        "coverCaption": { "type": "string", "maxLength": 300 },
+        "galleryImageUrls": { "type": "array" },
+        "videoUrl": { "type": "string", "maxLength": 600 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "published"] },
+        "isFeatured": { "type": "boolean" },
+        "publishedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "summary", "content", "category", "primaryLocationSlug", "authorId", "authorName", "status", "isFeatured", "createdAt", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Community activity register entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "activityDate": { "type": "string", "maxLength": 30 },
+        "locationSlug": { "type": "string", "maxLength": 80 },
+        "subLocationSlug": { "type": "string", "maxLength": 80 },
+        "pollingCentreId": { "type": "string", "maxLength": 128 },
+        "coordinatesVerified": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "description": { "type": "string", "maxLength": 4000 },
+        "participantsSummary": { "type": "string", "maxLength": 300 },
+        "outcomes": { "type": "string", "maxLength": 2000 },
+        "imageUrls": { "type": "array" },
+        "documentUrls": { "type": "array" },
+        "isPublished": { "type": "boolean" },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "activityDate", "locationSlug", "description", "isPublished", "authorId", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Photo or video record in the central media library.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "caption": { "type": "string", "maxLength": 500 },
+        "mediaType": { "type": "string", "enum": ["photo", "video"] },
+        "url": { "type": "string", "maxLength": 600 },
+        "thumbnailUrl": { "type": "string", "maxLength": 600 },
+        "album": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 80 },
+        "locationSlug": { "type": "string", "maxLength": 80 },
+        "linkedEntityType": { "type": "string", "enum": ["none", "project", "news", "activity"] },
+        "linkedEntityId": { "type": "string", "maxLength": 128 },
+        "capturedDate": { "type": "string", "maxLength": 30 },
+        "isPublished": { "type": "boolean" },
+        "uploadedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "mediaType", "url", "locationSlug", "isPublished", "uploadedBy", "createdAt"]
+    },
+    "ReportItem": {
+      "title": "ReportItem",
+      "description": "Official report, document, or publication.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "reportType": { "type": "string", "enum": ["annual", "monthly", "project", "location", "priority", "publication", "document"] },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "periodLabel": { "type": "string", "maxLength": 80 },
+        "locationSlug": { "type": "string", "maxLength": 80 },
+        "fileUrl": { "type": "string", "maxLength": 600 },
+        "isPublished": { "type": "boolean" },
+        "publishedAt": { "type": "string", "maxLength": 40 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "reportType", "summary", "isPublished", "authorId", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Private community feedback, suggestion, concern, or project observation.",
+      "type": "object",
+      "properties": {
+        "senderName": { "type": "string", "maxLength": 120 },
+        "contactChannel": { "type": "string", "maxLength": 160 },
+        "submissionType": { "type": "string", "enum": ["message", "suggestion", "concern", "observation"] },
+        "locationSlug": { "type": "string", "maxLength": 80 },
+        "subject": { "type": "string", "maxLength": 180 },
+        "message": { "type": "string", "maxLength": 4000 },
+        "attachmentUrl": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderName", "submissionType", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative activity audit record.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "maxLength": 60 },
+        "entityType": { "type": "string", "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "entityType", "entityId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site settings document (id: 'site')."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "RBAC user accounts and assigned roles."
+    },
+    "/locations/{locationId}": {
+      "schema": { "$ref": "#/entities/Location" },
+      "description": "Locations in Esise Ward."
+    },
+    "/subLocations/{subLocationId}": {
+      "schema": { "$ref": "#/entities/SubLocation" },
+      "description": "Sub-locations belonging to locations."
+    },
+    "/pollingCentres/{centreId}": {
+      "schema": { "$ref": "#/entities/PollingCentre" },
+      "description": "Polling centres in Esise Ward."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Projects and development proposals."
+    },
+    "/projectUpdates/{updateId}": {
+      "schema": { "$ref": "#/entities/ProjectUpdate" },
+      "description": "Progress updates linked to projects."
+    },
+    "/newsArticles/{articleId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "Geographically tagged news articles."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Community activities register."
+    },
+    "/mediaItems/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Central media library items."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportItem" },
+      "description": "Published reports and documents."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Private community submissions (admin-only read)."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin audit trail."
+    }
+  }
+}
