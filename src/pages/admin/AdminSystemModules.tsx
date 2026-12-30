@@ -120,6 +120,7 @@ export const AdminUsersModule: React.FC = () => {
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState<UserRole>('editor');
   const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!isSuperAdmin) return;
@@ -131,25 +132,43 @@ export const AdminUsersModule: React.FC = () => {
 
   if (!isSuperAdmin) return <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can manage administrator roles and permissions.</p>;
 
+  const isProtectedAccount = (targetEmail?: string) =>
+    Boolean(targetEmail && targetEmail.toLowerCase() === 'mosiriagrow@gmail.com');
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setMsg(null);
+    setError(null);
+    const cleanEmail = email.trim();
+    if (isProtectedAccount(cleanEmail) && role !== 'super_admin') {
+      setError('The primary Super Administrator account cannot be downgraded.');
+      return;
+    }
     const now = new Date().toISOString();
-    await setDoc(doc(db, 'users', uid.trim()), {
-      uid: uid.trim(),
-      email: email.trim(),
-      displayName: displayName.trim(),
-      role,
-      active: true,
-      createdAt: now,
-      updatedAt: now,
-    });
-    await logAudit('assign_role', 'user', uid.trim(), `Assigned ${role} role to ${email}`);
-    setUid(''); setEmail(''); setDisplayName('');
-    setMsg('User role assigned.');
-    await load();
+    try {
+      await setDoc(doc(db, 'users', uid.trim()), {
+        uid: uid.trim(),
+        email: cleanEmail,
+        displayName: displayName.trim(),
+        role,
+        active: true,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await logAudit('assign_role', 'user', uid.trim(), `Assigned ${role} role to ${cleanEmail}`);
+      setUid(''); setEmail(''); setDisplayName('');
+      setMsg('User role assigned.');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to assign role.');
+    }
   };
 
   const toggleActive = async (u: UserAccount) => {
+    if (isProtectedAccount(u.email)) {
+      setError('The primary Super Administrator account is protected and cannot be suspended.');
+      return;
+    }
     await updateDoc(doc(db, 'users', u.uid), { active: !u.active, updatedAt: new Date().toISOString() });
     await logAudit('toggle_user', 'user', u.uid, `Set ${u.email} active=${!u.active}`);
     await load();
@@ -159,13 +178,14 @@ export const AdminUsersModule: React.FC = () => {
     <div className="space-y-6">
       <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Users &amp; Permissions</h2>
       {msg && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
+      {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">{error}</div>}
       <form onSubmit={handleSave} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
         <p className="text-xs text-[#68738A]">
-          When a new staff member signs in at <code className="bg-[#F5F7FC] text-[#1554C7] px-1.5 py-0.5 rounded">/admin/login</code>, they will see their Firebase UID. Enter it here to grant Editor, Contributor, or Super Admin access.
+          Create the staff member’s Email/Password account in Firebase Authentication, then have them verify their email and sign in at <code className="bg-[#F5F7FC] text-[#1554C7] px-1.5 py-0.5 rounded">/admin/login</code> to view their Firebase UID. Enter it here to assign their role.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div><label className={labelCls}>Firebase UID *</label><input required className={inputCls} value={uid} onChange={(e) => setUid(e.target.value)} /></div>
-          <div><label className={labelCls}>Google Email *</label><input required type="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+          <div><label className={labelCls}>Account Email *</label><input required type="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
           <div><label className={labelCls}>Display Name *</label><input required className={inputCls} value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></div>
           <div><label className={labelCls}>Role</label><select className={inputCls} value={role} onChange={(e) => setRole(e.target.value as UserRole)}><option value="super_admin">Super Admin</option><option value="editor">Editor</option><option value="contributor">Contributor (Drafts only)</option></select></div>
         </div>
@@ -175,21 +195,27 @@ export const AdminUsersModule: React.FC = () => {
         <table className="w-full text-left border-collapse text-sm">
           <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-[#68738A]"><th className="py-3.5 px-4 font-semibold">Name</th><th className="py-3.5 px-4 font-semibold">Email</th><th className="py-3.5 px-4 font-semibold">Role</th><th className="py-3.5 px-4 font-semibold">Status</th><th className="py-3.5 px-4 font-semibold text-right">Action</th></tr></thead>
           <tbody className="divide-y divide-[#E4E9F2]">
-            {users.map((u) => (
-              <tr key={u.uid} className="hover:bg-[#F5F7FC]/70 transition-colors">
-                <td className="py-3 px-4 font-medium text-[#071B63]">{u.displayName}</td>
-                <td className="py-3 px-4 text-[#17213A]">{u.email}</td>
-                <td className="py-3 px-4 text-xs uppercase tracking-wider font-medium text-[#7025D6]">{u.role.replace('_', ' ')}</td>
-                <td className="py-3 px-4 text-xs text-[#68738A]">{u.active ? 'Active' : 'Suspended'}</td>
-                <td className="py-3 px-4 text-right">
-                  {u.uid !== user?.uid && (
-                    <button type="button" onClick={() => void toggleActive(u)} className="text-xs font-semibold text-[#E6007E] hover:underline">
-                      {u.active ? 'Suspend' : 'Activate'}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {users.map((u) => {
+              const protectedSuper = isProtectedAccount(u.email);
+              return (
+                <tr key={u.uid} className="hover:bg-[#F5F7FC]/70 transition-colors">
+                  <td className="py-3 px-4 font-medium text-[#071B63]">{u.displayName}</td>
+                  <td className="py-3 px-4 text-[#17213A]">{u.email}</td>
+                  <td className="py-3 px-4 text-xs uppercase tracking-wider font-medium text-[#7025D6]">
+                    {u.role.replace('_', ' ')}
+                    {protectedSuper && <span className="ml-2 rounded bg-[#071B63]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#071B63]">Protected</span>}
+                  </td>
+                  <td className="py-3 px-4 text-xs text-[#68738A]">{u.active ? 'Active' : 'Suspended'}</td>
+                  <td className="py-3 px-4 text-right">
+                    {u.uid !== user?.uid && !protectedSuper && (
+                      <button type="button" onClick={() => void toggleActive(u)} className="text-xs font-semibold text-[#E6007E] hover:underline">
+                        {u.active ? 'Suspend' : 'Activate'}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
             {users.length === 0 && <tr><td colSpan={5} className="py-10 text-center text-[#68738A]">Only the bootstrapped Super Admin currently holds access.</td></tr>}
           </tbody>
         </table>

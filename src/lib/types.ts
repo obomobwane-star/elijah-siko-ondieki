@@ -494,4 +494,4 @@ export const OWNERSHIP_LABELS: Record<OwnershipType, string> = {
   future_proposal: 'Future Proposal',
 };
 
-export const SUPER_ADMIN_EMAIL = 'obomobwane@gmail.com';
+export const SUPER_ADMIN_EMAIL = 'mosiriagrow@gmail.com';

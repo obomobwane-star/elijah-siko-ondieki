@@ -24,7 +24,7 @@ service cloud.firestore {
     }
 
     function isBootstrapSuperAdmin() {
-      return isSignedIn() && request.auth.token.email == 'obomobwane@gmail.com';
+      return isSignedIn() && request.auth.token.email == 'mosiriagrow@gmail.com';
     }
 
     function userDocExists() {
@@ -436,13 +436,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Users & Roles (PII isolated)
+    // Users & Roles (PII isolated; primary super_admin protected from downgrade/deactivation/deletion)
     match /users/{userId} {
       allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
       allow list: if isSuperAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
       allow create: if isSuperAdmin() && isValidId(userId) && isValidUserAccount(incoming()) && incoming().uid == userId;
-      allow update: if isSuperAdmin() && isValidId(userId) && isValidUserAccount(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
-      allow delete: if isSuperAdmin() && isValidId(userId) && userId != request.auth.uid;
+      allow update: if isSuperAdmin() && isValidId(userId) && isValidUserAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (existing().email != 'mosiriagrow@gmail.com' || (incoming().role == 'super_admin' && incoming().active == true && incoming().email == 'mosiriagrow@gmail.com'));
+      allow delete: if isSuperAdmin() && isValidId(userId) && userId != request.auth.uid && existing().email != 'mosiriagrow@gmail.com';
     }
 
     // Geographical Hierarchy (public reference data, Super Admin managed)

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   collection,
   doc,
@@ -10,7 +10,19 @@ import {
   setDoc,
   where,
 } from 'firebase/firestore';
-import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  auth,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  db,
+  handleFirestoreError,
+  OperationType,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signOut,
+} from '../lib/firebase';
 import {
   DEFAULT_NAV_LABELS,
   DEFAULT_PAGE_LAYOUTS,
@@ -53,6 +65,7 @@ interface PortalContextValue {
   authReady: boolean;
   user: User | null;
   userAccount: UserAccount | null;
+  accountSuspended: boolean;
   effectiveRole: UserRole | null;
   isSuperAdmin: boolean;
   isEditor: boolean;
@@ -71,7 +84,10 @@ interface PortalContextValue {
   mediaItems: MediaItemRecord[];
   reports: ReportRecord[];
   locationsFromDb: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string, rememberSession: boolean) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
+  reloadAuthUser: () => Promise<boolean>;
   logout: () => Promise<void>;
   refreshData: () => Promise<void>;
   logAudit: (action: string, entityType: string, entityId: string, summary: string) => Promise<void>;
@@ -88,6 +104,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [userAccount, setUserAccount] = useState<UserAccount | null>(null);
+  const [accountSuspended, setAccountSuspended] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -108,14 +125,16 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [reports, setReports] = useState<ReportRecord[]>([]);
 
   const isBootstrapSuperAdmin = Boolean(
-    user?.email && user.emailVerified && user.email.toLowerCase() === SUPER_ADMIN_EMAIL
+    user?.email &&
+      user.emailVerified &&
+      user.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()
   );
 
   const effectiveRole: UserRole | null = useMemo(() => {
     if (isBootstrapSuperAdmin) return 'super_admin';
-    if (userAccount && userAccount.active) return userAccount.role;
+    if (user?.emailVerified && userAccount && userAccount.active) return userAccount.role;
     return null;
-  }, [isBootstrapSuperAdmin, userAccount]);
+  }, [isBootstrapSuperAdmin, user?.emailVerified, userAccount]);
 
   const isSuperAdmin = effectiveRole === 'super_admin';
   const isEditor = effectiveRole === 'super_admin' || effectiveRole === 'editor';
@@ -163,29 +182,51 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [settings]);
 
+  const loadUserAccount = useCallback(async (nextUser: User) => {
+    if (!nextUser.emailVerified) {
+      setUserAccount(null);
+      setAccountSuspended(false);
+      return null;
+    }
+    try {
+      const snap = await getDoc(doc(db, 'users', nextUser.uid));
+      if (snap.exists()) {
+        const acct = snap.data() as UserAccount;
+        const isProtectedSuper =
+          nextUser.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
+        if (!acct.active && !isProtectedSuper) {
+          setUserAccount(acct);
+          setAccountSuspended(true);
+          return acct;
+        }
+        setUserAccount(acct);
+        setAccountSuspended(false);
+        return acct;
+      }
+      setUserAccount(null);
+      setAccountSuspended(false);
+      return null;
+    } catch {
+      setUserAccount(null);
+      setAccountSuspended(false);
+      return null;
+    }
+  }, []);
+
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (!nextUser) {
         setUserAccount(null);
+        setAccountSuspended(false);
         setAuthReady(true);
         return;
       }
-      try {
-        const snap = await getDoc(doc(db, 'users', nextUser.uid));
-        if (snap.exists()) {
-          setUserAccount(snap.data() as UserAccount);
-        } else {
-          setUserAccount(null);
-        }
-      } catch {
-        setUserAccount(null);
-      } finally {
-        setAuthReady(true);
-      }
+      await loadUserAccount(nextUser);
+      setAuthReady(true);
     });
     return unsub;
-  }, []);
+  }, [loadUserAccount]);
 
   const refreshData = useCallback(async () => {
     setLoadingData(true);
@@ -365,12 +406,52 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     void refreshData();
   }, [authReady, isStaff, refreshData]);
 
-  const signInWithGoogle = useCallback(async () => {
-    await signInWithPopup(auth, googleProvider);
+  const signInWithEmail = useCallback(
+    async (email: string, password: string, rememberSession: boolean) => {
+      await setPersistence(
+        auth,
+        rememberSession ? browserLocalPersistence : browserSessionPersistence
+      );
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      if (cred.user.emailVerified) {
+        const acct = await loadUserAccount(cred.user);
+        const isProtectedSuper =
+          cred.user.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
+        if (acct && !acct.active && !isProtectedSuper) {
+          await signOut(auth);
+          throw new Error('ACCOUNT_SUSPENDED');
+        }
+      }
+    },
+    [loadUserAccount]
+  );
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    await sendPasswordResetEmail(auth, email.trim());
   }, []);
+
+  const resendVerificationEmail = useCallback(async () => {
+    if (!auth.currentUser) throw new Error('No active session.');
+    await sendEmailVerification(auth.currentUser);
+  }, []);
+
+  const reloadAuthUser = useCallback(async () => {
+    if (!auth.currentUser) return false;
+    await auth.currentUser.reload();
+    await auth.currentUser.getIdToken(true);
+    const refreshed = auth.currentUser;
+    setUser(refreshed);
+    if (refreshed.emailVerified) {
+      await loadUserAccount(refreshed);
+      return true;
+    }
+    return false;
+  }, [loadUserAccount]);
 
   const logout = useCallback(async () => {
     await signOut(auth);
+    setUserAccount(null);
+    setAccountSuspended(false);
   }, []);
 
   const logAudit = useCallback(
@@ -440,6 +521,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         authReady,
         user,
         userAccount,
+        accountSuspended,
         effectiveRole,
         isSuperAdmin,
         isEditor,
@@ -458,7 +540,10 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         mediaItems,
         reports,
         locationsFromDb,
-        signInWithGoogle,
+        signInWithEmail,
+        sendPasswordReset,
+        resendVerificationEmail,
+        reloadAuthUser,
         logout,
         refreshData,
         logAudit,

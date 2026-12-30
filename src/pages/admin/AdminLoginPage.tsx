@@ -1,14 +1,120 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Lock, LogOut } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  LogOut,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import { usePortal } from '../../contexts/PortalContext';
 import { SUPER_ADMIN_EMAIL } from '../../lib/types';
+import { safeUrl } from '../../lib/utils';
+import { EASE_PREMIUM } from '../../components/MotionPrimitives';
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_SECONDS = 60;
+const RATE_LIMIT_KEY = 'esise_admin_login_guard';
+
+interface RateLimitState {
+  attempts: number;
+  lockUntil: number;
+}
+
+function readRateLimit(): RateLimitState {
+  try {
+    const raw = sessionStorage.getItem(RATE_LIMIT_KEY);
+    if (!raw) return { attempts: 0, lockUntil: 0 };
+    const parsed = JSON.parse(raw) as Partial<RateLimitState>;
+    return {
+      attempts: typeof parsed.attempts === 'number' ? parsed.attempts : 0,
+      lockUntil: typeof parsed.lockUntil === 'number' ? parsed.lockUntil : 0,
+    };
+  } catch {
+    return { attempts: 0, lockUntil: 0 };
+  }
+}
+
+function writeRateLimit(state: RateLimitState) {
+  try {
+    sessionStorage.setItem(RATE_LIMIT_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+function clearRateLimit() {
+  try {
+    sessionStorage.removeItem(RATE_LIMIT_KEY);
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+function mapAuthError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : '';
+  const msg = err instanceof Error ? err.message : '';
+
+  if (msg === 'ACCOUNT_SUSPENDED') {
+    return 'This administrator account has been suspended. Contact the Super Administrator for assistance.';
+  }
+
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Invalid email address or password. Please verify your credentials and try again.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/user-disabled':
+      return 'This account has been disabled in Firebase Authentication.';
+    case 'auth/too-many-requests':
+      return 'Too many failed attempts detected. Access is temporarily restricted — please wait a few minutes or reset your password.';
+    case 'auth/operation-not-allowed':
+      return 'Email/Password sign-in is not yet enabled in the Firebase Console for this project. Enable it under Authentication → Sign-in method.';
+    case 'auth/network-request-failed':
+      return 'Network connection error. Please check your internet connection and try again.';
+    default:
+      return msg && !msg.includes('Firebase:')
+        ? msg
+        : 'Unable to sign in right now. Please check your credentials and try again.';
+  }
+}
 
 export const AdminLoginPage: React.FC = () => {
-  const { authReady, user, isStaff, effectiveRole, signInWithGoogle, logout, settings } =
-    usePortal();
-  const [error, setError] = useState<string | null>(null);
+  const {
+    authReady,
+    user,
+    isStaff,
+    effectiveRole,
+    accountSuspended,
+    signInWithEmail,
+    sendPasswordReset,
+    resendVerificationEmail,
+    reloadAuthUser,
+    logout,
+    settings,
+  } = usePortal();
+
+  const [mode, setMode] = useState<'login' | 'forgot'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberSession, setRememberSession] = useState(true);
+
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [remainingLock, setRemainingLock] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -17,86 +123,437 @@ export const AdminLoginPage: React.FC = () => {
     }
   }, [authReady, isStaff, navigate]);
 
-  const handleLogin = async () => {
+  useEffect(() => {
+    const syncCountdown = () => {
+      const state = readRateLimit();
+      const left = Math.max(0, Math.ceil((state.lockUntil - Date.now()) / 1000));
+      setRemainingLock(left);
+    };
+    syncCountdown();
+    const timer = window.setInterval(syncCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const isLocked = remainingLock > 0;
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError(null);
+    setInfoMsg(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid administrator email address.');
+      return;
+    }
+    if (!password || password.length < 6) {
+      setError('Please enter your password (at least 6 characters).');
+      return;
+    }
+
+    const currentGuard = readRateLimit();
+    if (currentGuard.lockUntil > Date.now()) {
+      const left = Math.ceil((currentGuard.lockUntil - Date.now()) / 1000);
+      setRemainingLock(left);
+      setError(`Too many failed attempts. Please wait ${left}s before trying again.`);
+      return;
+    }
+
     setBusy(true);
     try {
-      await signInWithGoogle();
+      await signInWithEmail(trimmedEmail, password, rememberSession);
+      clearRateLimit();
+      setRemainingLock(0);
+      setPassword('');
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Sign-in was cancelled or blocked. Please try again.'
-      );
+      const nextAttempts = currentGuard.attempts + 1;
+      if (nextAttempts >= MAX_FAILED_ATTEMPTS) {
+        const lockUntil = Date.now() + LOCKOUT_SECONDS * 1000;
+        writeRateLimit({ attempts: 0, lockUntil });
+        setRemainingLock(LOCKOUT_SECONDS);
+        setError(
+          `Too many unsuccessful sign-in attempts. For security, login is paused for ${LOCKOUT_SECONDS} seconds.`
+        );
+      } else {
+        writeRateLimit({ attempts: nextAttempts, lockUntil: 0 });
+        setError(mapAuthError(err));
+      }
     } finally {
       setBusy(false);
     }
   };
+
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfoMsg(null);
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter the email address associated with your administrator account.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await sendPasswordReset(trimmedEmail);
+      // Intentionally generic message to prevent account enumeration
+      setInfoMsg(
+        'If an administrator account exists for that email address, a password reset link has been sent. Please check your inbox and spam folder.'
+      );
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
+        setInfoMsg(
+          'If an administrator account exists for that email address, a password reset link has been sent. Please check your inbox and spam folder.'
+        );
+      } else {
+        setError(mapAuthError(err));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setError(null);
+    setInfoMsg(null);
+    setBusy(true);
+    try {
+      await resendVerificationEmail();
+      setInfoMsg('Verification email sent. Open the link in your inbox, then click “I’ve Verified My Email”.');
+    } catch (err) {
+      setError(mapAuthError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCheckVerification = async () => {
+    setError(null);
+    setInfoMsg(null);
+    setBusy(true);
+    try {
+      const verified = await reloadAuthUser();
+      if (!verified) {
+        setError('Your email address is not yet verified. Please click the verification link sent to your inbox and try again.');
+      }
+    } catch (err) {
+      setError(mapAuthError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const renderAuthenticatedGate = () => {
+    if (!user) return null;
+
+    if (!user.emailVerified) {
+      return (
+        <div className="space-y-4">
+          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-sm">
+            <p className="font-semibold flex items-center gap-2 mb-1">
+              <Mail className="w-4 h-4 text-amber-700" />
+              Verify Your Email Address
+            </p>
+            <p className="text-xs leading-relaxed text-amber-900">
+              Signed in as <strong>{user.email}</strong>. Database security rules require a verified email address before granting access to the Administration Dashboard.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleResendVerification()}
+            className="w-full py-2.5 rounded-lg bg-[#1554C7] text-white text-sm font-semibold hover:bg-[#071B63] disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+            Send Verification Email
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleCheckVerification()}
+            className="w-full py-2.5 rounded-lg border border-[#1554C7] text-[#1554C7] text-sm font-semibold hover:bg-[#F5F7FC] disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2"
+          >
+            <RefreshCw className="w-4 h-4" /> I’ve Verified My Email
+          </button>
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className="w-full py-2.5 rounded-lg border border-[#E4E9F2] text-[#071B63] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#F5F7FC] transition-colors"
+          >
+            <LogOut className="w-4 h-4" /> Sign Out
+          </button>
+        </div>
+      );
+    }
+
+    if (accountSuspended) {
+      return (
+        <div className="space-y-4">
+          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 text-sm">
+            <p className="font-semibold mb-1">Account Suspended</p>
+            <p className="text-xs leading-relaxed">
+              Your account (<strong>{user.email}</strong>) is currently suspended. Contact the Super Administrator ({SUPER_ADMIN_EMAIL}) to restore access.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className="w-full py-2.5 rounded-lg border border-[#E4E9F2] text-[#071B63] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#F5F7FC] transition-colors"
+          >
+            <LogOut className="w-4 h-4" /> Sign Out
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        <div className="p-4 rounded-xl bg-[#F5F7FC] border border-[#E4E9F2] text-[#17213A] text-sm">
+          <p className="font-semibold text-[#071B63] mb-1">Access Not Yet Assigned</p>
+          <p className="text-xs text-[#68738A] leading-relaxed">
+            Signed in as <strong className="text-[#17213A]">{user.email}</strong>, which does not currently hold an active editorial role. Share your UID below with the Super Administrator ({SUPER_ADMIN_EMAIL}) so they can assign your role in Users &amp; Permissions.
+          </p>
+          <p className="font-mono-data text-[11px] mt-2 break-all text-[#1554C7]">
+            UID: {user.uid}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void logout()}
+          className="w-full py-2.5 rounded-lg border border-[#E4E9F2] text-[#071B63] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#F5F7FC] transition-colors"
+        >
+          <LogOut className="w-4 h-4" /> Sign Out
+        </button>
+      </div>
+    );
+  };
+
+  const logoSrc = safeUrl(settings.logoUrl);
 
   return (
     <div className="min-h-screen bg-navy-gradient flex items-center justify-center p-5 relative overflow-hidden">
       <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#E6007E]/20 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-[#7025D6]/25 blur-3xl pointer-events-none" />
 
-      <div className="relative w-full max-w-md bg-white border border-[#E4E9F2] rounded-2xl p-8 md:p-10 shadow-2xl">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_PREMIUM }}
+        className="relative w-full max-w-md bg-white border border-[#E4E9F2] rounded-2xl p-8 md:p-10 shadow-2xl"
+      >
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#1554C7] hover:text-[#E6007E] font-semibold mb-8 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#1554C7] hover:text-[#E6007E] font-semibold mb-7 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Return to Public Portal
         </Link>
 
-        <div className="w-12 h-12 rounded-xl bg-brand-gradient text-white flex items-center justify-center mb-5 shadow-md">
-          <Lock className="w-5 h-5" />
+        {/* Platform Brand Identity */}
+        <div className="flex items-center gap-3.5 mb-6 pb-5 border-b border-[#E4E9F2]">
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={settings.leaderName}
+              className="h-12 w-12 rounded-xl object-contain border border-[#E4E9F2] bg-white p-1"
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-xl bg-brand-gradient text-white flex items-center justify-center shadow-md shrink-0">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="font-serif-display text-lg font-bold text-[#071B63] leading-tight truncate">
+              {settings.leaderName}
+            </p>
+            <p className="text-[11px] text-[#68738A] uppercase tracking-[0.12em] font-medium truncate">
+              {settings.wardName} · {settings.constituency}
+            </p>
+          </div>
         </div>
 
-        <h1 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-2">
-          Administration Login
+        <h1 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-1.5">
+          {mode === 'forgot' ? 'Reset Password' : 'Administrator Login'}
         </h1>
         <p className="text-sm text-[#68738A] leading-relaxed mb-6">
-          Sign in securely with an authorized Google account to manage {settings.wardName} records, locations, news, projects, media, and reports.
+          {mode === 'forgot'
+            ? 'Enter your administrator email address to receive a secure password reset link.'
+            : 'Sign in with your authorized email and password to manage platform content, locations, projects, and reports.'}
         </p>
 
-        {error && (
-          <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs mb-5">
-            {error}
-          </div>
-        )}
+        <AnimatePresence mode="wait">
+          {error && (
+            <motion.div
+              key="err"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              role="alert"
+              className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs mb-5 leading-relaxed"
+            >
+              {error}
+            </motion.div>
+          )}
+          {infoMsg && (
+            <motion.div
+              key="info"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              role="status"
+              className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs mb-5 leading-relaxed flex items-start gap-2"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
+              <span>{infoMsg}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {user && !effectiveRole ? (
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-[#F5F7FC] border border-[#E4E9F2] text-[#17213A] text-sm">
-              <p className="font-semibold text-[#071B63] mb-1">Access Not Yet Assigned</p>
-              <p className="text-xs text-[#68738A] leading-relaxed">
-                Signed in as <strong className="text-[#17213A]">{user.email}</strong>, which does not currently hold an active editorial role. Ask the Super Admin ({SUPER_ADMIN_EMAIL}) to assign your account UID in Users &amp; Permissions.
-              </p>
-              <p className="font-mono-data text-[11px] mt-2 break-all text-[#1554C7]">
-                UID: {user.uid}
-              </p>
+          renderAuthenticatedGate()
+        ) : mode === 'forgot' ? (
+          <form onSubmit={handlePasswordReset} className="space-y-4" noValidate>
+            <div>
+              <label htmlFor="reset-email" className="block text-xs font-semibold text-[#17213A] mb-1.5">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#68738A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  id="reset-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full pl-10 pr-3.5 py-2.5 border border-[#E4E9F2] rounded-lg text-sm text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15"
+                />
+              </div>
             </div>
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full py-3 rounded-lg bg-[#1554C7] text-white text-sm font-semibold hover:bg-[#071B63] disabled:opacity-60 transition-colors shadow-sm inline-flex items-center justify-center gap-2"
+            >
+              {busy ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Sending Reset Link...
+                </>
+              ) : (
+                'Send Password Reset Link'
+              )}
+            </button>
+
             <button
               type="button"
-              onClick={() => void logout()}
-              className="w-full py-2.5 rounded-lg border border-[#E4E9F2] text-[#071B63] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#F5F7FC] transition-colors"
+              onClick={() => {
+                setMode('login');
+                setError(null);
+                setInfoMsg(null);
+              }}
+              className="w-full py-2 text-xs font-semibold text-[#1554C7] hover:text-[#E6007E] transition-colors"
             >
-              <LogOut className="w-4 h-4" /> Sign Out
+              &larr; Back to Administrator Login
             </button>
-          </div>
+          </form>
         ) : (
-          <button
-            type="button"
-            disabled={busy || !authReady}
-            onClick={handleLogin}
-            className="w-full py-3 rounded-lg bg-[#1554C7] text-white text-sm font-semibold hover:bg-[#071B63] disabled:opacity-60 transition-colors shadow-sm"
-          >
-            {busy ? 'Signing in...' : 'Sign In with Google'}
-          </button>
+          <form onSubmit={handleLogin} className="space-y-4" noValidate>
+            <div>
+              <label htmlFor="admin-email" className="block text-xs font-semibold text-[#17213A] mb-1.5">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#68738A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  id="admin-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter administrator email"
+                  className="w-full pl-10 pr-3.5 py-2.5 border border-[#E4E9F2] rounded-lg text-sm text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="admin-password" className="block text-xs font-semibold text-[#17213A]">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('forgot');
+                    setError(null);
+                    setInfoMsg(null);
+                  }}
+                  className="text-xs font-semibold text-[#1554C7] hover:text-[#E6007E] transition-colors"
+                >
+                  Forgot Password?
+                </button>
+              </div>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[#68738A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  id="admin-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full pl-10 pr-11 py-2.5 border border-[#E4E9F2] rounded-lg text-sm text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#68738A] hover:text-[#071B63] rounded"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs text-[#68738A] cursor-pointer select-none pt-0.5">
+              <input
+                type="checkbox"
+                checked={rememberSession}
+                onChange={(e) => setRememberSession(e.target.checked)}
+                className="rounded border-[#E4E9F2] text-[#1554C7] focus:ring-[#1554C7]"
+              />
+              Remember session on this device
+            </label>
+
+            <button
+              type="submit"
+              disabled={busy || !authReady || isLocked}
+              className="w-full py-3 rounded-lg bg-accent-gradient text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60 transition-opacity shadow-sm inline-flex items-center justify-center gap-2"
+            >
+              {busy ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Signing In...
+                </>
+              ) : isLocked ? (
+                `Temporarily Locked (${remainingLock}s)`
+              ) : (
+                'Sign In'
+              )}
+            </button>
+          </form>
         )}
 
-        <p className="text-[11px] text-[#68738A] mt-6 leading-relaxed">
-          Role-based access control is enforced by database security rules. Public visitors never receive administrative privileges.
+        <p className="text-[11px] text-[#68738A] mt-6 leading-relaxed border-t border-[#E4E9F2] pt-4">
+          Protected by Firebase Authentication and database security rules. Public visitors cannot access administrative functions or assign themselves privileges.
         </p>
-      </div>
+      </motion.div>
     </div>
   );
 };
