@@ -7,7 +7,7 @@ A location-based civic leadership portfolio, geographical project register, digi
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7
 - **Mapping**: Leaflet + OpenStreetMap (approximate reference view with administrator-verified pins — official ward boundary polygons are never fabricated)
 - **Analytics & Exports**: Recharts, `jsPDF`, `jspdf-autotable`, CSV export
-- **Persistence & Authentication**: Firebase Firestore (Enterprise Edition) and Firebase Google Sign-In (`firebase-applet-config.json`), protected by hardened role-based security rules (`firestore.rules`)
+- **Persistence & Authentication**: Firebase Firestore (Enterprise Edition), Firebase Storage, and Firebase Email/Password Authentication (`firebase-applet-config.json`), protected by hardened role-based security rules (`firestore.rules` and `storage.rules`)
 - **Production Serving**: Express (`server.js`) serving the compiled `dist/` bundle on port `3000`
 
 ## Geographical Hierarchy
@@ -22,7 +22,7 @@ A location-based civic leadership portfolio, geographical project register, digi
 
 ## Administration & RBAC
 
-- Sign in at `/admin/login` using Google Sign-In.
+- Sign in at `/admin/login` using **Firebase Email/Password Authentication** (includes password reset via email).
 - Roles supported: `super_admin`, `editor`, `contributor`.
 - Super Admin can click **Import Preliminary Directory** once on `/admin/dashboard` to persist the 3 locations, 6 sub-locations, and 23 polling centres into Firestore for full editing and GPS verification.
 - Security rules live in `firestore.rules`, schema reference in `firebase-blueprint.json`, and security invariants in `security_spec.md`.
@@ -42,6 +42,15 @@ This project includes a ready-to-use `vercel.json` configured for Vite SPA routi
 2. Import the repository into **Vercel** (framework preset is auto-detected as **Vite**).
 3. Keep the default build settings (`npm run build` → `dist`).
 4. Deploy the project.
-5. **Firebase Google Sign-In**: After deployment, open **Firebase Console → Authentication → Settings → Authorized domains** and add your `*.vercel.app` (and any custom) domain so `/admin/login` works in production.
-6. Verify your Firestore security rules in `firestore.rules` before sharing the portal broadly.
+5. **Firebase Authorized Domains**: After deployment, open **Firebase Console → Authentication → Settings → Authorized domains** and add your `*.vercel.app` domain, `www.elijahsiko.co.ke`, and `elijahsiko.co.ke` so `/admin/login` and password reset links work in production.
+6. Verify your Firestore security rules (`firestore.rules`) and Storage security rules (`storage.rules`) before sharing the portal broadly.
 
+## Custom Domain (`www.elijahsiko.co.ke`)
+
+`vercel.json` is configured to permanently redirect the root domain (`elijahsiko.co.ke`) to the primary domain (`https://www.elijahsiko.co.ke`), while canonical URLs, `public/robots.txt`, and `public/sitemap.xml` all use `https://www.elijahsiko.co.ke`.
+
+1. In your `.co.ke` registrar account, ensure `elijahsiko.co.ke` is active, renewed, and using working nameservers.
+2. In **Vercel → Project Settings → Domains**, add `www.elijahsiko.co.ke` as the primary domain and `elijahsiko.co.ke` set to redirect to `www.elijahsiko.co.ke`.
+3. Copy the exact DNS records (A, CNAME, and any TXT verification record) displayed by Vercel into your DNS zone. Do **not** delete existing MX or unrelated records, and do not change nameservers unless you intend to move full DNS management.
+4. Wait for DNS propagation and automatic SSL certificate issuance in Vercel.
+5. Add both `www.elijahsiko.co.ke` and `elijahsiko.co.ke` to **Firebase Console → Authentication → Settings → Authorized domains**.

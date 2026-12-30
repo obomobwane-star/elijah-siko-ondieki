@@ -5,6 +5,7 @@ import { ArrowRight, ChevronDown, Lock, Megaphone, Menu, X } from 'lucide-react'
 import { usePortal } from '../contexts/PortalContext';
 import { EASE_PREMIUM, PageTransition } from './MotionPrimitives';
 import { safeUrl } from '../lib/utils';
+import { getCanonicalUrl } from '../lib/siteConfig';
 
 export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { settings, locations, isStaff, navLabel } = usePortal();
@@ -42,6 +43,41 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
     setMoreOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname]);
+
+  useEffect(() => {
+    const canonicalUrl = getCanonicalUrl(location.pathname);
+    let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalUrl);
+
+    const setMeta = (selector: string, attr: string, key: string, content: string) => {
+      let tag = document.querySelector<HTMLMetaElement>(selector);
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attr, key);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', content);
+    };
+
+    const pageTitle = settings.seoTitle || settings.siteTitle;
+    const pageDesc = settings.seoDescription || settings.tagline;
+    if (pageTitle) {
+      document.title = pageTitle;
+      setMeta('meta[property="og:title"]', 'property', 'og:title', pageTitle);
+      setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
+    }
+    if (pageDesc) {
+      setMeta('meta[name="description"]', 'name', 'description', pageDesc);
+      setMeta('meta[property="og:description"]', 'property', 'og:description', pageDesc);
+      setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', pageDesc);
+    }
+    setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+  }, [location.pathname, settings.seoTitle, settings.seoDescription, settings.siteTitle, settings.tagline]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {

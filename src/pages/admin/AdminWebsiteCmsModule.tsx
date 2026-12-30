@@ -22,6 +22,7 @@ import {
   PAGE_TEXT_GROUPS,
 } from '../../lib/baselineData';
 import { formatFirebaseError, makeDocId, normalizeWhatsAppUrl, safeUrl } from '../../lib/utils';
+import { PRODUCTION_SITE_URL } from '../../lib/siteConfig';
 import { MediaUploadInput } from '../../components/MediaUploadInput';
 import type { SiteSettings, TypographySettings } from '../../lib/types';
 
@@ -820,7 +821,7 @@ export const AdminWebsiteCmsModule: React.FC = () => {
               <p className="text-lg text-[#1554C7] font-medium leading-snug">
                 {form.seoTitle || form.siteTitle}
               </p>
-              <p className="text-xs text-emerald-700 mt-0.5">https://elijahsikoondieki.ke/</p>
+              <p className="text-xs text-emerald-700 mt-0.5">{PRODUCTION_SITE_URL}/</p>
               <p className="text-xs text-[#68738A] mt-1 leading-relaxed">
                 {form.seoDescription || form.tagline}
               </p>
