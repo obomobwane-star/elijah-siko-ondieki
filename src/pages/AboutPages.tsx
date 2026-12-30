@@ -3,17 +3,23 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, User } from 'lucide-react';
 import { usePortal } from '../contexts/PortalContext';
 import { Reveal } from '../components/MotionPrimitives';
+import { SectionRenderer } from '../components/SectionRenderer';
 import { safeUrl } from '../lib/utils';
 
+const EXTRA_SECTION_TYPES = new Set(['banner', 'rich_text', 'cta', 'testimonials', 'gallery']);
+
 export const AboutPage: React.FC = () => {
-  const { settings } = usePortal();
+  const { settings, pageText, getPageLayout } = usePortal();
   const portraitSrc = safeUrl(settings.portraitUrl);
+  const extraSections = (getPageLayout('about')?.publishedSections || []).filter(
+    (s) => s.visible !== false && EXTRA_SECTION_TYPES.has(s.type)
+  );
 
   return (
     <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-14">
       <div className="pb-8 border-b border-[#E4E9F2] mb-10">
         <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-          Official Profile
+          {pageText('about.eyebrow')}
         </p>
         <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63]">
           About {settings.leaderName}
@@ -39,9 +45,9 @@ export const AboutPage: React.FC = () => {
                 <div className="w-20 h-20 rounded-full bg-white/10 border border-white/20 flex items-center justify-center mx-auto mb-4">
                   <User className="w-10 h-10 text-[#FF8ACA]" strokeWidth={1.25} />
                 </div>
-                <p className="font-serif-display text-xl text-white">Portrait Placeholder</p>
+                <p className="font-serif-display text-xl text-white">{pageText('about.portraitPlaceholderTitle')}</p>
                 <p className="text-xs text-white/70 mt-2">
-                  Editable via Administration Dashboard &rarr; Website Settings.
+                  {pageText('about.portraitPlaceholderNote')}
                 </p>
               </div>
             )}
@@ -51,7 +57,7 @@ export const AboutPage: React.FC = () => {
         <div className="lg:col-span-8 space-y-8">
           <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-8">
             <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-4">
-              Biography
+              {pageText('about.bioHeading')}
             </h2>
             <p className="text-base text-[#17213A] leading-[1.8] whitespace-pre-line">
               {settings.biography}
@@ -61,13 +67,13 @@ export const AboutPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-white border border-[#E4E9F2] border-t-4 border-t-[#1554C7] rounded-xl shadow-sm p-7">
               <h3 className="text-xs uppercase tracking-[0.16em] text-[#1554C7] font-sans font-semibold mb-3">
-                Vision
+                {pageText('about.visionLabel')}
               </h3>
               <p className="text-sm text-[#17213A] leading-relaxed">{settings.vision}</p>
             </div>
             <div className="bg-white border border-[#E4E9F2] border-t-4 border-t-[#E6007E] rounded-xl shadow-sm p-7">
               <h3 className="text-xs uppercase tracking-[0.16em] text-[#E6007E] font-sans font-semibold mb-3">
-                Mission
+                {pageText('about.missionLabel')}
               </h3>
               <p className="text-sm text-[#17213A] leading-relaxed">{settings.mission}</p>
             </div>
@@ -78,31 +84,37 @@ export const AboutPage: React.FC = () => {
               to="/leadership-journey"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#E6007E] text-white text-sm font-semibold hover:bg-[#C8006D] shadow-sm transition-colors"
             >
-              Leadership Journey <ArrowRight className="w-4 h-4" />
+              {pageText('about.ctaPrimary')} <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               to="/development-agenda"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#1554C7] text-[#1554C7] text-sm font-semibold hover:bg-[#F5F7FC] transition-colors"
             >
-              Development Agenda
+              {pageText('about.ctaSecondary')}
             </Link>
           </div>
         </div>
       </div>
+
+      {extraSections.length > 0 && (
+        <div className="mt-12">
+          <SectionRenderer sections={extraSections} />
+        </div>
+      )}
     </div>
   );
 };
 
 export const LeadershipJourneyPage: React.FC = () => {
-  const { settings, activities, locationNameBySlug } = usePortal();
+  const { settings, activities, locationNameBySlug, pageText } = usePortal();
   return (
     <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-14">
       <div className="pb-8 border-b border-[#E4E9F2] mb-10">
         <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-          Public Record
+          {pageText('journey.eyebrow')}
         </p>
         <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63]">
-          Leadership Journey
+          {pageText('journey.title')}
         </h1>
       </div>
 
@@ -113,11 +125,11 @@ export const LeadershipJourneyPage: React.FC = () => {
       </div>
 
       <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-5">
-        Documented Community Engagements
+        {pageText('journey.engagementsHeading')}
       </h2>
       {activities.length === 0 ? (
         <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-8 text-sm text-[#68738A]">
-          Verified chronological milestones will populate automatically as community activities are logged in the administration dashboard.
+          {pageText('journey.emptyState')}
         </div>
       ) : (
         <div className="divide-y divide-[#E4E9F2] bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-hidden max-w-4xl">
@@ -139,22 +151,25 @@ export const LeadershipJourneyPage: React.FC = () => {
 };
 
 export const DevelopmentAgendaPage: React.FC = () => {
-  const { settings, projects } = usePortal();
+  const { settings, projects, pageText, getPageLayout } = usePortal();
   const proposals = projects.filter(
     (p) => p.status === 'proposed' || p.ownershipType === 'future_proposal'
+  );
+  const extraSections = (getPageLayout('agenda')?.publishedSections || []).filter(
+    (s) => s.visible !== false && EXTRA_SECTION_TYPES.has(s.type)
   );
 
   return (
     <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-14">
       <div className="pb-8 border-b border-[#E4E9F2] mb-10">
         <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-          Esise Ward Priorities
+          {pageText('agenda.eyebrow')}
         </p>
         <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63] mb-3">
-          Development Agenda
+          {pageText('agenda.title')}
         </h1>
         <p className="text-base text-[#68738A] max-w-3xl">
-          Priority areas and future proposals clearly separated from verified completed projects and existing government works.
+          {pageText('agenda.intro')}
         </p>
       </div>
 
@@ -173,11 +188,11 @@ export const DevelopmentAgendaPage: React.FC = () => {
       </div>
 
       <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-5">
-        Registered Future Proposals ({proposals.length})
+        {pageText('agenda.proposalsHeading')} ({proposals.length})
       </h2>
       {proposals.length === 0 ? (
         <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-8 text-sm text-[#68738A]">
-          No future proposals have been entered yet. Proposals added through the Projects CMS will appear here automatically.
+          {pageText('agenda.proposalsEmpty')}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -194,7 +209,7 @@ export const DevelopmentAgendaPage: React.FC = () => {
       {(settings.faqs || []).length > 0 && (
         <Reveal className="mt-16">
           <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-5">
-            Frequently Asked Questions
+            {pageText('agenda.faqHeading')}
           </h2>
           <div className="divide-y divide-[#E4E9F2] bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-hidden max-w-4xl">
             {(settings.faqs || []).map((faq) => (
@@ -205,6 +220,12 @@ export const DevelopmentAgendaPage: React.FC = () => {
             ))}
           </div>
         </Reveal>
+      )}
+
+      {extraSections.length > 0 && (
+        <div className="mt-12">
+          <SectionRenderer sections={extraSections} />
+        </div>
       )}
     </div>
   );

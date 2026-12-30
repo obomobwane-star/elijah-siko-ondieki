@@ -39,16 +39,26 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
     }
 
+    function hasRoleClaim(roleName) {
+      return isSignedIn() && ('role' in request.auth.token) && request.auth.token.role == roleName;
+    }
+
     function isSuperAdmin() {
-      return isBootstrapSuperAdmin() || (userDocExists() && userActive() && userRole() == 'super_admin');
+      return isBootstrapSuperAdmin()
+        || hasRoleClaim('super_admin')
+        || (userDocExists() && userActive() && userRole() == 'super_admin');
     }
 
     function isEditor() {
-      return isSuperAdmin() || (userDocExists() && userActive() && userRole() == 'editor');
+      return isSuperAdmin()
+        || hasRoleClaim('editor')
+        || (userDocExists() && userActive() && userRole() == 'editor');
     }
 
     function isStaff() {
-      return isEditor() || (userDocExists() && userActive() && userRole() == 'contributor');
+      return isEditor()
+        || hasRoleClaim('contributor')
+        || (userDocExists() && userActive() && userRole() == 'contributor');
     }
 
     function isOptString(data, key, maxLen) {
@@ -68,7 +78,7 @@ service cloud.firestore {
     }
 
     function isOptUrl(data, key) {
-      return !(key in data) || (data[key] is string && data[key].size() <= 600 && (data[key] == '' || data[key].matches('^https?://.*') || data[key].matches('^/src/assets/.*') || data[key].matches('^/assets/.*')));
+      return !(key in data) || (data[key] is string && data[key].size() <= 1000 && (data[key] == '' || data[key].matches('^https?://.*') || data[key].matches('^/src/assets/.*') || data[key].matches('^/assets/.*')));
     }
 
     // Validation Blueprints
@@ -82,7 +92,7 @@ service cloud.firestore {
           'contactEmail', 'contactPhone', 'officeLocation', 'footerText', 'footerCopyright',
           'navLabels', 'socialLinks', 'announcementBanner', 'themeColors', 'typography',
           'seoTitle', 'seoDescription', 'maintenanceMode', 'maintenanceMessage',
-          'priorities', 'faqs', 'testimonials', 'directoryImported', 'updatedAt'
+          'priorities', 'faqs', 'testimonials', 'pageTexts', 'directoryImported', 'updatedAt'
         ])
         && data.siteTitle is string && data.siteTitle.size() > 0 && data.siteTitle.size() <= 120
         && data.leaderName is string && data.leaderName.size() > 0 && data.leaderName.size() <= 120
@@ -121,6 +131,7 @@ service cloud.firestore {
         && (!( 'priorities' in data) || (data.priorities is list && data.priorities.size() <= 12))
         && (!( 'faqs' in data) || (data.faqs is list && data.faqs.size() <= 30))
         && (!( 'testimonials' in data) || (data.testimonials is list && data.testimonials.size() <= 20))
+        && (!( 'pageTexts' in data) || (data.pageTexts is map && data.pageTexts.size() <= 150))
         && isOptString(data, 'updatedAt', 40);
     }
 
@@ -358,14 +369,15 @@ service cloud.firestore {
     function isValidMedia(data) {
       return data.keys().hasAll(['title', 'mediaType', 'url', 'locationSlug', 'isPublished', 'uploadedBy', 'createdAt'])
         && data.keys().hasOnly([
-          'title', 'caption', 'mediaType', 'url', 'thumbnailUrl', 'album',
+          'title', 'caption', 'altText', 'mediaType', 'url', 'thumbnailUrl', 'album',
           'category', 'locationSlug', 'linkedEntityType', 'linkedEntityId',
           'capturedDate', 'isPublished', 'uploadedBy', 'createdAt'
         ])
         && data.title is string && data.title.size() > 0 && data.title.size() <= 160
         && isOptString(data, 'caption', 500)
+        && isOptString(data, 'altText', 240)
         && data.mediaType in ['photo', 'video']
-        && data.url is string && data.url.size() > 0 && data.url.size() <= 600 && (data.url.matches('^https?://.*') || data.url.matches('^/src/assets/.*') || data.url.matches('^/assets/.*'))
+        && data.url is string && data.url.size() > 0 && data.url.size() <= 1000 && (data.url.matches('^https?://.*') || data.url.matches('^/src/assets/.*') || data.url.matches('^/assets/.*'))
         && isOptUrl(data, 'thumbnailUrl')
         && isOptString(data, 'album', 120)
         && isOptString(data, 'category', 80)

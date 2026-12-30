@@ -27,9 +27,10 @@ import {
   type NewsStatus,
   type NewsVisibility,
 } from '../../lib/types';
-import { exportRowsToCsv, formatDate, makeDocId, safeUrl, slugify, toEmbedVideoUrl } from '../../lib/utils';
+import { exportRowsToCsv, formatDate, formatFirebaseError, makeDocId, safeUrl, slugify, toEmbedVideoUrl } from '../../lib/utils';
 import { ConfirmDialog } from '../../components/MotionPrimitives';
 import { ImageWithFallback } from '../../components/ImageWithFallback';
+import { MediaUploadInput } from '../../components/MediaUploadInput';
 
 const inputCls =
   'w-full px-3 py-2 border border-[#E4E9F2] rounded-[2px] text-xs bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15';
@@ -266,19 +267,24 @@ export const AdminPublishingStudio: React.FC = () => {
     try {
       await setDoc(doc(db, 'newsArticles', id), payload);
 
-      // Best-effort revision snapshot
-      const revId = makeDocId('rev');
-      await setDoc(doc(db, 'articleRevisions', revId), {
-        articleId: id,
-        version: nextRevision,
-        title: payload.title,
-        summary: payload.summary,
-        status: payload.status,
-        authorId: user.uid,
-        authorEmail: user.email || 'unknown',
-        snapshot: payload,
-        createdAt: now,
-      }).catch(() => undefined);
+      // Revision snapshot (report warning if snapshot fails instead of silently swallowing)
+      let revWarning = '';
+      try {
+        const revId = makeDocId('rev');
+        await setDoc(doc(db, 'articleRevisions', revId), {
+          articleId: id,
+          version: nextRevision,
+          title: payload.title,
+          summary: payload.summary,
+          status: payload.status,
+          authorId: user.uid,
+          authorEmail: user.email || 'unknown',
+          snapshot: payload,
+          createdAt: now,
+        });
+      } catch (revErr) {
+        revWarning = ` (Note: revision snapshot failed: ${formatFirebaseError(revErr)})`;
+      }
 
       await logAudit(
         editingId ? 'update' : 'create',
@@ -290,15 +296,12 @@ export const AdminPublishingStudio: React.FC = () => {
       setComposerOpen(false);
       setNotice({
         tone: 'ok',
-        text: `"${payload.title}" saved as ${NEWS_STATUS_LABELS[payload.status]}.`,
+        text: `"${payload.title}" saved to Firestore as ${NEWS_STATUS_LABELS[payload.status]}.${revWarning}`,
       });
     } catch (err) {
-      const text = err instanceof Error ? err.message : 'Unable to save post.';
       setNotice({
         tone: 'err',
-        text: text.includes('Missing or insufficient permissions')
-          ? 'Updated Firestore schema rules for the 30-field Publishing Studio are saved locally and await your authorization to deploy.'
-          : text,
+        text: formatFirebaseError(err, 'Unable to save post.'),
       });
     } finally {
       setSaving(false);
@@ -308,8 +311,10 @@ export const AdminPublishingStudio: React.FC = () => {
   const quickPatch = async (article: NewsArticleRecord, patch: Partial<NewsArticleRecord>, actionLabel: string) => {
     if (!isEditor) return;
     try {
+      const { id: _stripId, ...rest } = article;
+      void _stripId;
       await setDoc(doc(db, 'newsArticles', article.id), {
-        ...article,
+        ...rest,
         ...patch,
         updatedAt: new Date().toISOString(),
       });
@@ -319,7 +324,7 @@ export const AdminPublishingStudio: React.FC = () => {
     } catch (err) {
       setNotice({
         tone: 'err',
-        text: err instanceof Error ? err.message : 'Unable to update post.',
+        text: formatFirebaseError(err, 'Unable to update post.'),
       });
     }
   };
@@ -348,7 +353,7 @@ export const AdminPublishingStudio: React.FC = () => {
       await refreshData();
       setNotice({ tone: 'ok', text: `Created draft copy of "${article.title}".` });
     } catch (err) {
-      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Unable to duplicate.' });
+      setNotice({ tone: 'err', text: formatFirebaseError(err, 'Unable to duplicate.') });
     }
   };
 
@@ -360,7 +365,7 @@ export const AdminPublishingStudio: React.FC = () => {
       await refreshData();
       setNotice({ tone: 'ok', text: `Deleted "${deleteTarget.title}".` });
     } catch (err) {
-      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Unable to delete.' });
+      setNotice({ tone: 'err', text: formatFirebaseError(err, 'Unable to delete.') });
     } finally {
       setDeleteTarget(null);
     }
@@ -590,28 +595,14 @@ export const AdminPublishingStudio: React.FC = () => {
 
           {composerTab === 'media' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>Cover Photograph URL</label>
-                  <input className={inputCls} value={form.coverImageUrl || ''} onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })} placeholder="https://..." />
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {[
-                      ['Highlands', EDITORIAL_ASSETS.heroHighlands],
-                      ['Mecheo', EDITORIAL_ASSETS.locationMecheo],
-                      ['Ekerubo', EDITORIAL_ASSETS.locationEkerubo],
-                      ['Esise', EDITORIAL_ASSETS.locationEsise],
-                    ].map(([name, url]) => (
-                      <button
-                        key={name}
-                        type="button"
-                        onClick={() => setForm({ ...form, coverImageUrl: url })}
-                        className="rounded-[2px] border border-[#E4E9F2] bg-[#F5F7FC] px-2 py-0.5 text-[10px] text-[#071B63]"
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                <MediaUploadInput
+                  label="Cover Photograph"
+                  value={form.coverImageUrl || ''}
+                  onChange={(url) => setForm({ ...form, coverImageUrl: url })}
+                  folder="images"
+                  showPresets
+                />
                 <div className="aspect-[16/9] border border-[#E4E9F2] bg-[#F5F7FC] overflow-hidden rounded-[2px] flex items-center justify-center">
                   {form.coverImageUrl ? (
                     <ImageWithFallback src={form.coverImageUrl} alt={form.coverAltText || 'Cover'} className="h-full w-full object-cover" />
@@ -628,8 +619,17 @@ export const AdminPublishingStudio: React.FC = () => {
                 <label className={labelCls}>Multiple Gallery Photos (one URL per line, max 12)</label>
                 <textarea rows={4} className={inputCls} value={galleryText} onChange={(e) => setGalleryText(e.target.value)} placeholder="https://example.com/photo-1.jpg" />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div><label className={labelCls}>Video Attachment URL (YouTube / Vimeo)</label><input className={inputCls} value={form.videoUrl || ''} onChange={(e) => setForm({ ...form, videoUrl: e.target.value })} placeholder="https://youtube.com/watch?v=..." /></div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                <MediaUploadInput
+                  label="Video Attachment (YouTube / Vimeo / Upload)"
+                  value={form.videoUrl || ''}
+                  onChange={(url) => setForm({ ...form, videoUrl: url })}
+                  folder="videos"
+                  accept="video/*"
+                  mediaKind="video"
+                  maxMb={80}
+                  placeholder="https://youtube.com/watch?v=... or upload video"
+                />
                 {form.videoUrl && toEmbedVideoUrl(form.videoUrl) && (
                   <div className="aspect-video border border-[#E4E9F2] rounded-[2px] overflow-hidden">
                     <iframe src={toEmbedVideoUrl(form.videoUrl)} title="Video preview" className="h-full w-full" allowFullScreen />

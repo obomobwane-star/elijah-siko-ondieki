@@ -22,6 +22,7 @@ export const ReportsPage: React.FC = () => {
     mediaItems,
     reports,
     locationNameBySlug,
+    pageText,
   } = usePortal();
 
   const [locationSlug, setLocationSlug] = useState('');
@@ -92,13 +93,13 @@ export const ReportsPage: React.FC = () => {
       <div className="pb-8 border-b border-[#E4E9F2] mb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-            Verified Database Analytics
+            {pageText('reports.eyebrow')}
           </p>
           <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63] mb-2">
-            Reports &amp; Publications
+            {pageText('reports.title')}
           </h1>
           <p className="text-sm text-[#68738A] max-w-2xl">
-            All metrics, charts, CSV sheets, and PDF exports below are calculated strictly from live stored records. No fabricated impact numbers are generated.
+            {pageText('reports.intro')}
           </p>
         </div>
         <div className="flex flex-wrap gap-3 shrink-0">
@@ -138,7 +139,7 @@ export const ReportsPage: React.FC = () => {
       {/* Chart */}
       <section className="bg-white border border-[#E4E9F2] rounded-xl p-6 mb-10 shadow-xs">
         <h2 className="font-serif-display text-2xl font-semibold text-[#071B63] mb-5">
-          Records by Esise Ward Location
+          {pageText('reports.chartHeading')}
         </h2>
         <div className="h-[280px] w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -240,11 +241,11 @@ export const ReportsPage: React.FC = () => {
       {/* Published Documents */}
       <section>
         <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-5">
-          Published Reports &amp; Documents
+          {pageText('reports.documentsHeading')}
         </h2>
         {reports.length === 0 ? (
           <div className="bg-white border border-[#E4E9F2] rounded-xl p-8 text-sm text-[#68738A] shadow-sm">
-            No uploaded publications yet. Administrators can publish annual reports, briefs, and PDF links from the dashboard.
+            {pageText('reports.documentsEmpty')}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

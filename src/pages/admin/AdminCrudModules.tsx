@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { deleteDoc, doc, setDoc } from 'firebase/firestore';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { usePortal } from '../../contexts/PortalContext';
-import { db, handleFirestoreError, OperationType } from '../../lib/firebase';
-import { ASSET_OPTIONS } from '../../lib/assets';
-import { makeDocId, parseCsvLineList, safeUrl, slugify } from '../../lib/utils';
+import { db } from '../../lib/firebase';
+import { formatFirebaseError, makeDocId, parseCsvLineList, safeUrl, slugify } from '../../lib/utils';
+import { MediaUploadInput } from '../../components/MediaUploadInput';
+import { ConfirmDialog } from '../../components/MotionPrimitives';
 import {
   ACTIVITY_CATEGORIES,
   NEWS_CATEGORIES,
@@ -48,6 +49,7 @@ export const AdminProjectsModule: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
   const [form, setForm] = useState({
     refNumber: '',
@@ -198,32 +200,40 @@ export const AdminProjectsModule: React.FC = () => {
       await setDoc(doc(db, 'projects', id), payload);
       await logAudit(editingId ? 'update' : 'create', 'project', id, `${editingId ? 'Updated' : 'Created'} project: ${payload.title}`);
       await refreshData();
-      setMsg('Project saved.');
+      setMsg('Project saved to Firestore.');
       setShowForm(false);
     } catch (error) {
-      setErr('Failed to save project. Verify your permissions and field URLs.');
-      try { handleFirestoreError(error, editingId ? OperationType.UPDATE : OperationType.CREATE, `projects/${id}`); } catch { /* logged */ }
+      setErr(formatFirebaseError(error, 'saving the project'));
     } finally {
       setBusy(false);
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!isEditor || !window.confirm(`Delete project "${title}"?`)) return;
+  const confirmDelete = async () => {
+    if (!isEditor || !deleteTarget) return;
+    const { id, title } = deleteTarget;
+    setDeleteTarget(null);
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
     try {
       await deleteDoc(doc(db, 'projects', id));
       await logAudit('delete', 'project', id, `Deleted project: ${title}`);
       await refreshData();
       setMsg('Project deleted.');
     } catch (error) {
-      setErr('Failed to delete project.');
-      try { handleFirestoreError(error, OperationType.DELETE, `projects/${id}`); } catch { /* logged */ }
+      setErr(formatFirebaseError(error, 'deleting the project'));
+    } finally {
+      setBusy(false);
     }
   };
 
   const handleAddUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !updProjectId || !isEditor) return;
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
     const updId = makeDocId('pupd');
     try {
       await setDoc(doc(db, 'projectUpdates', updId), {
@@ -242,8 +252,9 @@ export const AdminProjectsModule: React.FC = () => {
       setUpdSummary('');
       setMsg('Progress update recorded.');
     } catch (error) {
-      setErr('Unable to save progress update.');
-      try { handleFirestoreError(error, OperationType.CREATE, `projectUpdates/${updId}`); } catch { /* logged */ }
+      setErr(formatFirebaseError(error, 'saving the progress update'));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -296,16 +307,14 @@ export const AdminProjectsModule: React.FC = () => {
             <div><label className={labelCls}>Funding Source</label><input className={inputCls} value={form.fundingSource} onChange={(e) => setForm({ ...form, fundingSource: e.target.value })} /></div>
           </div>
           <div><label className={labelCls}>Beneficiary Info (verified only)</label><input className={inputCls} value={form.beneficiaryInfo} onChange={(e) => setForm({ ...form, beneficiaryInfo: e.target.value })} /></div>
-          <div>
-            <label className={labelCls}>Cover Image URL</label>
-            <div className="flex gap-2">
-              <input className={inputCls} placeholder="https://..." value={form.coverImageUrl} onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })} />
-              <select className="px-2 py-2 border border-[#E4E9F2] rounded-lg text-xs bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7]" onChange={(e) => e.target.value && setForm({ ...form, coverImageUrl: e.target.value })} defaultValue="">
-                <option value="">Pick preset</option>
-                {ASSET_OPTIONS.map((a) => <option key={a.label} value={a.url}>{a.label}</option>)}
-              </select>
-            </div>
-          </div>
+          <MediaUploadInput
+            label="Cover Image"
+            value={form.coverImageUrl}
+            onChange={(url) => setForm({ ...form, coverImageUrl: url })}
+            folder="images"
+            showPresets
+            maxMb={10}
+          />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label className={labelCls}>Before Photo URLs (one per line)</label><textarea rows={2} className={inputCls} value={form.beforeUrls} onChange={(e) => setForm({ ...form, beforeUrls: e.target.value })} /></div>
             <div><label className={labelCls}>During Photo URLs (one per line)</label><textarea rows={2} className={inputCls} value={form.duringUrls} onChange={(e) => setForm({ ...form, duringUrls: e.target.value })} /></div>
@@ -362,7 +371,7 @@ export const AdminProjectsModule: React.FC = () => {
                 <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
                   <button type="button" onClick={() => setUpdProjectId(p.id)} className="text-xs text-[#E6007E] font-medium hover:underline">+ Update</button>
                   <button type="button" onClick={() => openEdit(p)} className="p-1.5 text-slate-600 hover:text-[#071B63]" aria-label="Edit"><Pencil className="w-4 h-4 inline" /></button>
-                  <button type="button" onClick={() => void handleDelete(p.id, p.title)} className="p-1.5 text-red-600 hover:text-red-800" aria-label="Delete"><Trash2 className="w-4 h-4 inline" /></button>
+                  <button type="button" onClick={() => setDeleteTarget({ id: p.id, title: p.title })} className="p-1.5 text-red-600 hover:text-red-800" aria-label="Delete"><Trash2 className="w-4 h-4 inline" /></button>
                 </td>
               </tr>
             ))}
@@ -372,6 +381,15 @@ export const AdminProjectsModule: React.FC = () => {
           </tbody>
         </table>
       </div>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Project"
+        description={deleteTarget ? `Permanently delete project "${deleteTarget.title}"?` : ''}
+        confirmLabel="Delete Project"
+        destructive
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 };
@@ -381,8 +399,10 @@ export const AdminNewsModule: React.FC = () => {
   const { newsArticles, locations, user, isEditor, refreshData, logAudit, locationNameBySlug } = usePortal();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
   const [form, setForm] = useState({
     title: '',
@@ -471,6 +491,7 @@ export const AdminNewsModule: React.FC = () => {
       updatedAt: now,
     };
 
+    setBusy(true);
     try {
       await setDoc(doc(db, 'newsArticles', id), payload);
       await logAudit(editingId ? 'update' : 'create', 'news', id, `${editingId ? 'Updated' : 'Created'} article: ${payload.title} (${safeStatus})`);
@@ -478,21 +499,28 @@ export const AdminNewsModule: React.FC = () => {
       setShowForm(false);
       setMsg('Article saved.');
     } catch (error) {
-      setErr('Unable to save article. Check your role permissions.');
-      try { handleFirestoreError(error, editingId ? OperationType.UPDATE : OperationType.CREATE, `newsArticles/${id}`); } catch { /* logged */ }
+      setErr(formatFirebaseError(error, 'saving the article'));
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!isEditor || !window.confirm(`Delete article "${title}"?`)) return;
+  const confirmDelete = async () => {
+    if (!isEditor || !deleteTarget) return;
+    const { id, title } = deleteTarget;
+    setDeleteTarget(null);
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
     try {
       await deleteDoc(doc(db, 'newsArticles', id));
       await logAudit('delete', 'news', id, `Deleted article: ${title}`);
       await refreshData();
       setMsg('Article deleted.');
     } catch (error) {
-      setErr('Unable to delete article.');
-      try { handleFirestoreError(error, OperationType.DELETE, `newsArticles/${id}`); } catch { /* logged */ }
+      setErr(formatFirebaseError(error, 'deleting the article'));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -526,16 +554,14 @@ export const AdminNewsModule: React.FC = () => {
           <div><label className={labelCls}>Summary *</label><textarea required rows={2} className={inputCls} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></div>
           <div><label className={labelCls}>Full Article Content *</label><textarea required rows={7} className={inputCls} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} /></div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className={labelCls}>Cover Image URL</label>
-              <div className="flex gap-2">
-                <input className={inputCls} value={form.coverImageUrl} onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })} />
-                <select className="px-2 py-2 border border-[#E4E9F2] rounded-lg text-xs bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7]" onChange={(e) => e.target.value && setForm({ ...form, coverImageUrl: e.target.value })} defaultValue="">
-                  <option value="">Preset</option>
-                  {ASSET_OPTIONS.map((a) => <option key={a.label} value={a.url}>{a.label}</option>)}
-                </select>
-              </div>
-            </div>
+            <MediaUploadInput
+              label="Cover Image"
+              value={form.coverImageUrl}
+              onChange={(url) => setForm({ ...form, coverImageUrl: url })}
+              folder="images"
+              showPresets
+              maxMb={10}
+            />
             <div><label className={labelCls}>Cover Caption</label><input className={inputCls} value={form.coverCaption} onChange={(e) => setForm({ ...form, coverCaption: e.target.value })} /></div>
             <div><label className={labelCls}>Tags (comma-separated, max 10)</label><input className={inputCls} value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} /></div>
             <div><label className={labelCls}>Video Embed URL (YouTube/Vimeo)</label><input className={inputCls} value={form.videoUrl} onChange={(e) => setForm({ ...form, videoUrl: e.target.value })} /></div>
@@ -548,7 +574,7 @@ export const AdminNewsModule: React.FC = () => {
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} /> Feature this article</label>
           )}
           <div className="flex gap-3">
-            <button type="submit" className={btnPrimary}>Save Article</button>
+            <button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Article'}</button>
             <button type="button" onClick={() => setShowForm(false)} className={btnSecondary}>Cancel</button>
           </div>
         </form>
@@ -577,7 +603,7 @@ export const AdminNewsModule: React.FC = () => {
                     <button type="button" onClick={() => openEdit(n)} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button>
                   )}
                   {isEditor && (
-                    <button type="button" onClick={() => void handleDelete(n.id, n.title)} className="p-1.5 text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4 inline" /></button>
+                    <button type="button" onClick={() => setDeleteTarget({ id: n.id, title: n.title })} className="p-1.5 text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4 inline" /></button>
                   )}
                 </td>
               </tr>
@@ -588,6 +614,15 @@ export const AdminNewsModule: React.FC = () => {
           </tbody>
         </table>
       </div>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Article"
+        description={deleteTarget ? `Permanently delete article "${deleteTarget.title}"?` : ''}
+        confirmLabel="Delete Article"
+        destructive
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 };
@@ -597,8 +632,10 @@ export const AdminActivitiesModule: React.FC = () => {
   const { activities, locations, subLocations, pollingCentres, user, isEditor, refreshData, logAudit, locationNameBySlug } = usePortal();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
   const [form, setForm] = useState({
     title: '', category: ACTIVITY_CATEGORIES[0], activityDate: new Date().toISOString().slice(0, 10),
@@ -640,6 +677,9 @@ export const AdminActivitiesModule: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
     const id = editingId || makeDocId('act');
     const existing = editingId ? activities.find((a) => a.id === editingId) : undefined;
     const now = new Date().toISOString();
@@ -667,22 +707,30 @@ export const AdminActivitiesModule: React.FC = () => {
       await logAudit(editingId ? 'update' : 'create', 'activity', id, `Saved activity: ${form.title}`);
       await refreshData();
       setShowForm(false);
-      setMsg('Community activity saved.');
+      setMsg('Community activity saved to Firestore.');
     } catch (error) {
-      setErr('Unable to save activity.');
-      try { handleFirestoreError(error, OperationType.WRITE, `activities/${id}`); } catch { /* logged */ }
+      setErr(formatFirebaseError(error, 'saving the activity'));
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!window.confirm(`Delete activity "${title}"?`)) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const { id, title } = deleteTarget;
+    setDeleteTarget(null);
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
     try {
       await deleteDoc(doc(db, 'activities', id));
       await logAudit('delete', 'activity', id, `Deleted activity: ${title}`);
       await refreshData();
       setMsg('Activity deleted.');
     } catch (error) {
-      setErr('Unable to delete activity.');
+      setErr(formatFirebaseError(error, 'deleting the activity'));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -718,7 +766,7 @@ export const AdminActivitiesModule: React.FC = () => {
             <div><label className={labelCls}>Longitude</label><input className={inputCls} value={form.lng} onChange={(e) => setForm({ ...form, lng: e.target.value })} /></div>
           </div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isPublished} onChange={(e) => setForm({ ...form, isPublished: e.target.checked })} /> Published</label>
-          <div className="flex gap-3"><button type="submit" className={btnPrimary}>Save Activity</button><button type="button" onClick={() => setShowForm(false)} className={btnSecondary}>Cancel</button></div>
+          <div className="flex gap-3"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Activity'}</button><button type="button" onClick={() => setShowForm(false)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
       <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
@@ -733,7 +781,7 @@ export const AdminActivitiesModule: React.FC = () => {
                 <td className="py-3 px-4 text-slate-600">{locationNameBySlug(a.locationSlug)}</td>
                 <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
                   <button type="button" onClick={() => openEdit(a)} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button>
-                  <button type="button" onClick={() => void handleDelete(a.id, a.title)} className="p-1.5 text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4 inline" /></button>
+                  <button type="button" onClick={() => setDeleteTarget({ id: a.id, title: a.title })} className="p-1.5 text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4 inline" /></button>
                 </td>
               </tr>
             ))}
@@ -741,6 +789,15 @@ export const AdminActivitiesModule: React.FC = () => {
           </tbody>
         </table>
       </div>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Activity"
+        description={deleteTarget ? `Permanently delete activity "${deleteTarget.title}"?` : ''}
+        confirmLabel="Delete Activity"
+        destructive
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 };
@@ -749,43 +806,61 @@ export const AdminActivitiesModule: React.FC = () => {
 export const AdminLocationsModule: React.FC = () => {
   const { locations, isSuperAdmin, refreshData, logAudit } = usePortal();
   const [editing, setEditing] = useState<LocationRecord | null>(null);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   if (!isSuperAdmin) return <p className="text-sm text-slate-600 bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can modify administrative Locations.</p>;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    const cleanName = editing.name.trim();
+    const cleanSlug = slugify(editing.slug || cleanName);
+    if (!cleanName || !cleanSlug) {
+      setErr('Location name and a valid URL slug are required.');
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
     const id = editing.id || makeDocId('loc');
     const now = new Date().toISOString();
-    await setDoc(doc(db, 'locations', id), {
-      name: editing.name.trim(),
-      slug: slugify(editing.slug || editing.name),
-      wardName: 'Esise Ward',
-      constituency: 'Borabu Constituency',
-      county: 'Nyamira County',
-      description: (editing.description || '').slice(0, 2000),
-      imageUrl: safeUrl(editing.imageUrl),
-      verified: editing.verified,
-      lat: editing.lat ?? null,
-      lng: editing.lng ?? null,
-      order: Number(editing.order) || 1,
-      createdAt: editing.createdAt || now,
-      updatedAt: now,
-    });
-    await logAudit('save', 'location', id, `Saved location ${editing.name}`);
-    await refreshData();
-    setEditing(null);
-    setMsg('Location saved.');
+    try {
+      await setDoc(doc(db, 'locations', id), {
+        name: cleanName.slice(0, 120),
+        slug: cleanSlug.slice(0, 80),
+        wardName: 'Esise Ward',
+        constituency: 'Borabu Constituency',
+        county: 'Nyamira County',
+        description: (editing.description || '').slice(0, 2000),
+        imageUrl: safeUrl(editing.imageUrl),
+        verified: editing.verified,
+        lat: editing.lat ?? null,
+        lng: editing.lng ?? null,
+        order: Number(editing.order) || 1,
+        createdAt: editing.createdAt || now,
+        updatedAt: now,
+      });
+      await logAudit('save', 'location', id, `Saved location ${cleanName}`);
+      await refreshData();
+      setEditing(null);
+      setMsg('Location saved to Firestore.');
+    } catch (error) {
+      setErr(formatFirebaseError(error, 'saving the location'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Locations</h2>
-        <button type="button" onClick={() => setEditing({ id: '', name: '', slug: '', wardName: 'Esise Ward', constituency: 'Borabu Constituency', county: 'Nyamira County', description: '', imageUrl: '', verified: false, lat: null, lng: null, order: locations.length + 1, createdAt: '', updatedAt: '' })} className={btnPrimary}>+ Add Location</button>
+        <button type="button" onClick={() => { setErr(null); setMsg(null); setEditing({ id: '', name: '', slug: '', wardName: 'Esise Ward', constituency: 'Borabu Constituency', county: 'Nyamira County', description: '', imageUrl: '', verified: false, lat: null, lng: null, order: locations.length + 1, createdAt: '', updatedAt: '' }); }} className={btnPrimary}>+ Add Location</button>
       </div>
       {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
+      {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
       {editing && (
         <form onSubmit={save} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -794,13 +869,20 @@ export const AdminLocationsModule: React.FC = () => {
             <div><label className={labelCls}>Order</label><input type="number" className={inputCls} value={editing.order} onChange={(e) => setEditing({ ...editing, order: Number(e.target.value) })} /></div>
           </div>
           <div><label className={labelCls}>Description</label><textarea rows={2} className={inputCls} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label className={labelCls}>Latitude</label><input className={inputCls} value={editing.lat ?? ''} onChange={(e) => setEditing({ ...editing, lat: parseOptCoord(e.target.value) })} /></div>
             <div><label className={labelCls}>Longitude</label><input className={inputCls} value={editing.lng ?? ''} onChange={(e) => setEditing({ ...editing, lng: parseOptCoord(e.target.value) })} /></div>
-            <div><label className={labelCls}>Image URL</label><input className={inputCls} value={editing.imageUrl || ''} onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })} /></div>
           </div>
+          <MediaUploadInput
+            label="Location Photograph"
+            value={editing.imageUrl || ''}
+            onChange={(url) => setEditing({ ...editing, imageUrl: url })}
+            folder="images"
+            showPresets
+            maxMb={10}
+          />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editing.verified} onChange={(e) => setEditing({ ...editing, verified: e.target.checked })} /> Verified administrative record</label>
-          <div className="flex gap-2"><button type="submit" className={btnPrimary}>Save Location</button><button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button></div>
+          <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Location'}</button><button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
       <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
@@ -813,7 +895,7 @@ export const AdminLocationsModule: React.FC = () => {
                 <td className="py-3 px-4 font-mono-data text-xs">{loc.slug}</td>
                 <td className="py-3 px-4 text-xs text-slate-600">{typeof loc.lat === 'number' && typeof loc.lng === 'number' ? `${loc.lat}, ${loc.lng}` : 'Pending'}</td>
                 <td className="py-3 px-4 text-xs">{loc.verified ? 'Yes' : 'Preliminary'}</td>
-                <td className="py-3 px-4 text-right"><button type="button" onClick={() => setEditing(loc)} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button></td>
+                <td className="py-3 px-4 text-right"><button type="button" onClick={() => { setErr(null); setMsg(null); setEditing(loc); }} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button></td>
               </tr>
             ))}
           </tbody>
@@ -826,7 +908,9 @@ export const AdminLocationsModule: React.FC = () => {
 export const AdminSubLocationsModule: React.FC = () => {
   const { subLocations, locations, isSuperAdmin, refreshData, logAudit, locationNameBySlug } = usePortal();
   const [editing, setEditing] = useState<SubLocationRecord | null>(null);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   if (!isSuperAdmin) return <p className="text-sm text-slate-600 bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can manage Sub-locations.</p>;
 
@@ -834,32 +918,53 @@ export const AdminSubLocationsModule: React.FC = () => {
     e.preventDefault();
     if (!editing) return;
     const parent = locations.find((l) => l.slug === editing.locationSlug) || locations[0];
+    if (!parent) {
+      setErr('Add or import at least one parent Location before creating a sub-location.');
+      return;
+    }
+    const cleanName = editing.name.trim();
+    const cleanSlug = slugify(editing.slug || cleanName);
+    if (!cleanName || !cleanSlug) {
+      setErr('Sub-location name and a valid slug are required.');
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
     const id = editing.id || makeDocId('sub');
     const now = new Date().toISOString();
-    await setDoc(doc(db, 'subLocations', id), {
-      name: editing.name.trim(),
-      slug: slugify(editing.slug || editing.name),
-      locationId: parent.id,
-      locationSlug: parent.slug,
-      description: (editing.description || '').slice(0, 2000),
-      verified: editing.verified,
-      lat: editing.lat ?? null,
-      lng: editing.lng ?? null,
-      createdAt: editing.createdAt || now,
-      updatedAt: now,
-    });
-    await logAudit('save', 'subLocation', id, `Saved sub-location ${editing.name}`);
-    await refreshData();
-    setEditing(null); setMsg('Sub-location saved.');
+    try {
+      await setDoc(doc(db, 'subLocations', id), {
+        name: cleanName.slice(0, 120),
+        slug: cleanSlug.slice(0, 80),
+        locationId: parent.id,
+        locationSlug: parent.slug,
+        description: (editing.description || '').slice(0, 2000),
+        verified: editing.verified,
+        lat: editing.lat ?? null,
+        lng: editing.lng ?? null,
+        createdAt: editing.createdAt || now,
+        updatedAt: now,
+      });
+      await logAudit('save', 'subLocation', id, `Saved sub-location ${cleanName}`);
+      await refreshData();
+      setEditing(null);
+      setMsg('Sub-location saved to Firestore.');
+    } catch (error) {
+      setErr(formatFirebaseError(error, 'saving the sub-location'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Sub-locations</h2>
-        <button type="button" onClick={() => setEditing({ id: '', name: '', slug: '', locationId: locations[0]?.id || 'loc-mecheo', locationSlug: locations[0]?.slug || 'mecheo', description: '', verified: false, lat: null, lng: null, createdAt: '', updatedAt: '' })} className={btnPrimary}>+ Add Sub-location</button>
+        <button type="button" onClick={() => { setErr(null); setMsg(null); setEditing({ id: '', name: '', slug: '', locationId: locations[0]?.id || 'loc-mecheo', locationSlug: locations[0]?.slug || 'mecheo', description: '', verified: false, lat: null, lng: null, createdAt: '', updatedAt: '' }); }} className={btnPrimary}>+ Add Sub-location</button>
       </div>
       {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
+      {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
       {editing && (
         <form onSubmit={save} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -869,7 +974,7 @@ export const AdminSubLocationsModule: React.FC = () => {
           </div>
           <div><label className={labelCls}>Description</label><textarea rows={2} className={inputCls} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editing.verified} onChange={(e) => setEditing({ ...editing, verified: e.target.checked })} /> Verified</label>
-          <div className="flex gap-2"><button type="submit" className={btnPrimary}>Save Sub-location</button><button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button></div>
+          <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Sub-location'}</button><button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
       <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
@@ -877,7 +982,7 @@ export const AdminSubLocationsModule: React.FC = () => {
           <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Sub-location</th><th className="py-3 px-4">Parent Location</th><th className="py-3 px-4">Verified</th><th className="py-3 px-4 text-right">Edit</th></tr></thead>
           <tbody className="divide-y divide-[#E4E9F2]">
             {subLocations.map((s) => (
-              <tr key={s.id}><td className="py-3 px-4 font-medium text-[#071B63]">{s.name}</td><td className="py-3 px-4 text-slate-600">{locationNameBySlug(s.locationSlug)}</td><td className="py-3 px-4 text-xs">{s.verified ? 'Yes' : 'Preliminary'}</td><td className="py-3 px-4 text-right"><button type="button" onClick={() => setEditing(s)} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button></td></tr>
+              <tr key={s.id}><td className="py-3 px-4 font-medium text-[#071B63]">{s.name}</td><td className="py-3 px-4 text-slate-600">{locationNameBySlug(s.locationSlug)}</td><td className="py-3 px-4 text-xs">{s.verified ? 'Yes' : 'Preliminary'}</td><td className="py-3 px-4 text-right"><button type="button" onClick={() => { setErr(null); setMsg(null); setEditing(s); }} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button></td></tr>
             ))}
           </tbody>
         </table>
@@ -889,45 +994,58 @@ export const AdminSubLocationsModule: React.FC = () => {
 export const AdminPollingCentresModule: React.FC = () => {
   const { pollingCentres, locations, subLocations, isSuperAdmin, refreshData, logAudit, locationNameBySlug } = usePortal();
   const [editing, setEditing] = useState<PollingCentreRecord | null>(null);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   if (!isSuperAdmin) return <p className="text-sm text-slate-600 bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can manage Polling Centres.</p>;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
     const id = editing.id || makeDocId('pc');
     const now = new Date().toISOString();
     const loc = locations.find((l) => l.slug === editing.locationSlug);
     const sub = subLocations.find((s) => s.slug === editing.subLocationSlug);
-    await setDoc(doc(db, 'pollingCentres', id), {
-      name: editing.name.trim(),
-      code: (editing.code || '').slice(0, 40),
-      locationId: loc?.id || '',
-      locationSlug: editing.locationSlug || '',
-      subLocationId: sub?.id || '',
-      subLocationSlug: editing.subLocationSlug || '',
-      centreType: editing.centreType,
-      verified: editing.verified,
-      coordinatesVerified: editing.coordinatesVerified,
-      lat: editing.lat ?? null,
-      lng: editing.lng ?? null,
-      notes: (editing.notes || '').slice(0, 1000),
-      createdAt: editing.createdAt || now,
-      updatedAt: now,
-    });
-    await logAudit('save', 'pollingCentre', id, `Updated polling centre ${editing.name}`);
-    await refreshData();
-    setEditing(null); setMsg('Polling centre saved.');
+    try {
+      await setDoc(doc(db, 'pollingCentres', id), {
+        name: editing.name.trim().slice(0, 160),
+        code: (editing.code || '').slice(0, 40),
+        locationId: loc?.id || '',
+        locationSlug: editing.locationSlug || '',
+        subLocationId: sub?.id || '',
+        subLocationSlug: editing.subLocationSlug || '',
+        centreType: editing.centreType,
+        verified: editing.verified,
+        coordinatesVerified: editing.coordinatesVerified,
+        lat: editing.lat ?? null,
+        lng: editing.lng ?? null,
+        notes: (editing.notes || '').slice(0, 1000),
+        createdAt: editing.createdAt || now,
+        updatedAt: now,
+      });
+      await logAudit('save', 'pollingCentre', id, `Updated polling centre ${editing.name}`);
+      await refreshData();
+      setEditing(null);
+      setMsg('Polling centre saved to Firestore.');
+    } catch (error) {
+      setErr(formatFirebaseError(error, 'saving the polling centre'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Polling Centres ({pollingCentres.length})</h2>
-        <button type="button" onClick={() => setEditing({ id: '', name: '', code: '', locationSlug: '', subLocationSlug: '', centreType: 'primary_school', verified: false, coordinatesVerified: false, lat: null, lng: null, notes: '', createdAt: '', updatedAt: '' })} className={btnPrimary}>+ Add Centre</button>
+        <button type="button" onClick={() => { setErr(null); setMsg(null); setEditing({ id: '', name: '', code: '', locationSlug: '', subLocationSlug: '', centreType: 'primary_school', verified: false, coordinatesVerified: false, lat: null, lng: null, notes: '', createdAt: '', updatedAt: '' }); }} className={btnPrimary}>+ Add Centre</button>
       </div>
       {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
+      {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
       {editing && (
         <form onSubmit={save} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -944,7 +1062,7 @@ export const AdminPollingCentresModule: React.FC = () => {
             <label className="flex items-center gap-2"><input type="checkbox" checked={editing.verified} onChange={(e) => setEditing({ ...editing, verified: e.target.checked })} /> Admin verified</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={editing.coordinatesVerified} onChange={(e) => setEditing({ ...editing, coordinatesVerified: e.target.checked })} /> GPS coordinates verified (shows on map)</label>
           </div>
-          <div className="flex gap-2"><button type="submit" className={btnPrimary}>Save Centre</button><button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button></div>
+          <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Centre'}</button><button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
       <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
@@ -952,7 +1070,7 @@ export const AdminPollingCentresModule: React.FC = () => {
           <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Centre Name</th><th className="py-3 px-4">Location</th><th className="py-3 px-4">GPS</th><th className="py-3 px-4 text-right">Edit</th></tr></thead>
           <tbody className="divide-y divide-[#E4E9F2]">
             {pollingCentres.map((pc) => (
-              <tr key={pc.id}><td className="py-3 px-4 font-medium text-[#071B63]">{pc.name}</td><td className="py-3 px-4 text-slate-600">{pc.locationSlug ? locationNameBySlug(pc.locationSlug) : 'Unassigned'}</td><td className="py-3 px-4 text-xs text-slate-600">{pc.coordinatesVerified ? `${pc.lat}, ${pc.lng}` : 'Pending'}</td><td className="py-3 px-4 text-right"><button type="button" onClick={() => setEditing(pc)} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button></td></tr>
+              <tr key={pc.id}><td className="py-3 px-4 font-medium text-[#071B63]">{pc.name}</td><td className="py-3 px-4 text-slate-600">{pc.locationSlug ? locationNameBySlug(pc.locationSlug) : 'Unassigned'}</td><td className="py-3 px-4 text-xs text-slate-600">{pc.coordinatesVerified ? `${pc.lat}, ${pc.lng}` : 'Pending'}</td><td className="py-3 px-4 text-right"><button type="button" onClick={() => { setErr(null); setMsg(null); setEditing(pc); }} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button></td></tr>
             ))}
           </tbody>
         </table>
@@ -965,49 +1083,115 @@ export const AdminPollingCentresModule: React.FC = () => {
 export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ filterType }) => {
   const { mediaItems, locations, user, isEditor, refreshData, logAudit, locationNameBySlug } = usePortal();
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MediaItemRecord | null>(null);
   const [form, setForm] = useState({
-    title: '', caption: '', url: '', album: '', locationSlug: 'mecheo',
+    title: '', caption: '', altText: '', url: '', album: '', locationSlug: 'mecheo',
     linkedEntityType: 'none' as 'none' | 'project' | 'news' | 'activity',
     linkedEntityId: '', capturedDate: new Date().toISOString().slice(0, 10), isPublished: isEditor,
   });
 
   const list = mediaItems.filter((m) => m.mediaType === filterType);
 
+  const openNew = () => {
+    setEditingId(null);
+    setForm({
+      title: '', caption: '', altText: '', url: '', album: '',
+      locationSlug: locations[0]?.slug || 'mecheo',
+      linkedEntityType: 'none', linkedEntityId: '',
+      capturedDate: new Date().toISOString().slice(0, 10), isPublished: isEditor,
+    });
+    setErr(null);
+    setMsg(null);
+    setShowForm(true);
+  };
+
+  const openEdit = (m: MediaItemRecord) => {
+    setEditingId(m.id);
+    setForm({
+      title: m.title,
+      caption: m.caption || '',
+      altText: m.altText || '',
+      url: m.url,
+      album: m.album || '',
+      locationSlug: m.locationSlug || 'ward-wide',
+      linkedEntityType: m.linkedEntityType || 'none',
+      linkedEntityId: m.linkedEntityId || '',
+      capturedDate: m.capturedDate || new Date().toISOString().slice(0, 10),
+      isPublished: m.isPublished,
+    });
+    setErr(null);
+    setMsg(null);
+    setShowForm(true);
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    setErr(null);
+    setMsg(null);
     const cleanUrl = safeUrl(form.url);
-    if (!cleanUrl) return;
-    const id = makeDocId('med');
-    await setDoc(doc(db, 'mediaItems', id), {
-      title: form.title.trim().slice(0, 160),
-      caption: form.caption.trim().slice(0, 500),
-      mediaType: filterType,
-      url: cleanUrl,
-      thumbnailUrl: '',
-      album: form.album.trim().slice(0, 120),
-      category: '',
-      locationSlug: form.locationSlug,
-      linkedEntityType: form.linkedEntityType,
-      linkedEntityId: form.linkedEntityId.trim().slice(0, 128),
-      capturedDate: form.capturedDate,
-      isPublished: isEditor ? form.isPublished : false,
-      uploadedBy: user.uid,
-      createdAt: new Date().toISOString(),
-    });
-    await logAudit('create', 'media', id, `Added ${filterType}: ${form.title}`);
-    await refreshData();
-    setShowForm(false);
-    setForm({ ...form, title: '', caption: '', url: '' });
-    setMsg(`${filterType === 'photo' ? 'Photograph' : 'Video'} saved.`);
+    if (!cleanUrl) {
+      setErr(
+        filterType === 'photo'
+          ? 'Please upload a photograph or provide a valid https:// or / image URL.'
+          : 'Please upload a video or provide a valid https:// YouTube, Vimeo, or video URL.'
+      );
+      return;
+    }
+    setBusy(true);
+    const id = editingId || makeDocId('med');
+    const existing = editingId ? mediaItems.find((m) => m.id === editingId) : undefined;
+    try {
+      await setDoc(doc(db, 'mediaItems', id), {
+        title: form.title.trim().slice(0, 160),
+        caption: form.caption.trim().slice(0, 500),
+        altText: form.altText.trim().slice(0, 240),
+        mediaType: filterType,
+        url: cleanUrl,
+        thumbnailUrl: existing?.thumbnailUrl || '',
+        album: form.album.trim().slice(0, 120),
+        category: existing?.category || '',
+        locationSlug: form.locationSlug,
+        linkedEntityType: form.linkedEntityType,
+        linkedEntityId: form.linkedEntityId.trim().slice(0, 128),
+        capturedDate: form.capturedDate,
+        isPublished: isEditor ? form.isPublished : false,
+        uploadedBy: existing?.uploadedBy || user.uid,
+        createdAt: existing?.createdAt || new Date().toISOString(),
+      });
+      await logAudit(editingId ? 'update' : 'create', 'media', id, `${editingId ? 'Updated' : 'Added'} ${filterType}: ${form.title}`);
+      await refreshData();
+      setShowForm(false);
+      setEditingId(null);
+      setMsg(`${filterType === 'photo' ? 'Photograph' : 'Video'} saved to Firestore.`);
+    } catch (error) {
+      setErr(formatFirebaseError(error, `saving the ${filterType}`));
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleDelete = async (m: MediaItemRecord) => {
-    if (!isEditor || !window.confirm(`Delete "${m.title}"?`)) return;
-    await deleteDoc(doc(db, 'mediaItems', m.id));
-    await logAudit('delete', 'media', m.id, `Deleted ${m.mediaType}: ${m.title}`);
-    await refreshData();
+  const confirmDelete = async () => {
+    if (!isEditor || !deleteTarget) return;
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      await deleteDoc(doc(db, 'mediaItems', target.id));
+      await logAudit('delete', 'media', target.id, `Deleted ${target.mediaType}: ${target.title}`);
+      await refreshData();
+      setMsg('Media item deleted.');
+    } catch (error) {
+      setErr(formatFirebaseError(error, `deleting the ${target.mediaType}`));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -1016,48 +1200,71 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
         <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">
           {filterType === 'photo' ? 'Photo Gallery Library' : 'Video Gallery Library'}
         </h2>
-        <button type="button" onClick={() => setShowForm((v) => !v)} className={btnPrimary}>+ Add {filterType === 'photo' ? 'Photo' : 'Video'}</button>
+        <button type="button" onClick={openNew} className={btnPrimary}>+ Add {filterType === 'photo' ? 'Photo' : 'Video'}</button>
       </div>
       {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
+      {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
       {showForm && (
         <form onSubmit={handleSave} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
+          <h3 className="font-serif-display text-2xl font-semibold text-[#071B63]">
+            {editingId ? `Edit ${filterType === 'photo' ? 'Photograph' : 'Video'}` : `Add ${filterType === 'photo' ? 'Photograph' : 'Video'}`}
+          </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label className={labelCls}>Title *</label><input required className={inputCls} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
             <div><label className={labelCls}>Location *</label><select className={inputCls} value={form.locationSlug} onChange={(e) => setForm({ ...form, locationSlug: e.target.value })}><option value="ward-wide">Esise Ward (All)</option>{locations.map((l) => <option key={l.id} value={l.slug}>{l.name}</option>)}</select></div>
           </div>
-          <div>
-            <label className={labelCls}>{filterType === 'photo' ? 'Image URL *' : 'YouTube / Vimeo Video URL *'}</label>
-            <div className="flex gap-2">
-              <input required className={inputCls} placeholder="https://..." value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
-              {filterType === 'photo' && (
-                <select className="px-2 py-2 border border-[#E4E9F2] rounded-lg text-xs bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7]" onChange={(e) => e.target.value && setForm({ ...form, url: e.target.value })} defaultValue="">
-                  <option value="">Preset</option>
-                  {ASSET_OPTIONS.map((a) => <option key={a.label} value={a.url}>{a.label}</option>)}
-                </select>
-              )}
-            </div>
-          </div>
+          <MediaUploadInput
+            label={filterType === 'photo' ? 'Photograph File or URL *' : 'Video File or YouTube / Vimeo URL *'}
+            value={form.url}
+            onChange={(url) => setForm({ ...form, url })}
+            folder={filterType === 'photo' ? 'images' : 'videos'}
+            accept={filterType === 'photo' ? 'image/*' : 'video/*'}
+            showPresets={filterType === 'photo'}
+            maxMb={filterType === 'photo' ? 10 : 80}
+          />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div><label className={labelCls}>Album</label><input className={inputCls} value={form.album} onChange={(e) => setForm({ ...form, album: e.target.value })} /></div>
             <div><label className={labelCls}>Captured Date</label><input type="date" className={inputCls} value={form.capturedDate} onChange={(e) => setForm({ ...form, capturedDate: e.target.value })} /></div>
             <div><label className={labelCls}>Linked Content Type</label><select className={inputCls} value={form.linkedEntityType} onChange={(e) => setForm({ ...form, linkedEntityType: e.target.value as 'none' | 'project' | 'news' | 'activity' })}><option value="none">None</option><option value="project">Project</option><option value="news">News</option><option value="activity">Activity</option></select></div>
           </div>
-          <div><label className={labelCls}>Caption</label><input className={inputCls} value={form.caption} onChange={(e) => setForm({ ...form, caption: e.target.value })} /></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><label className={labelCls}>Caption</label><input className={inputCls} value={form.caption} onChange={(e) => setForm({ ...form, caption: e.target.value })} /></div>
+            <div><label className={labelCls}>Alt Text (Accessibility &amp; SEO)</label><input className={inputCls} placeholder="Describe what is shown in the image" value={form.altText} onChange={(e) => setForm({ ...form, altText: e.target.value })} /></div>
+          </div>
           {isEditor && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isPublished} onChange={(e) => setForm({ ...form, isPublished: e.target.checked })} /> Published</label>}
-          <div className="flex gap-2"><button type="submit" className={btnPrimary}>Save Media</button><button type="button" onClick={() => setShowForm(false)} className={btnSecondary}>Cancel</button></div>
+          <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Media'}</button><button type="button" onClick={() => setShowForm(false)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
       <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Title</th><th className="py-3 px-4">Location</th><th className="py-3 px-4">Album</th><th className="py-3 px-4">Date</th><th className="py-3 px-4 text-right">Delete</th></tr></thead>
+          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Title</th><th className="py-3 px-4">Location</th><th className="py-3 px-4">Album</th><th className="py-3 px-4">Date</th><th className="py-3 px-4">Status</th><th className="py-3 px-4 text-right">Actions</th></tr></thead>
           <tbody className="divide-y divide-[#E4E9F2]">
             {list.map((m) => (
-              <tr key={m.id}><td className="py-3 px-4 font-medium text-[#071B63]">{m.title}</td><td className="py-3 px-4 text-slate-600">{locationNameBySlug(m.locationSlug)}</td><td className="py-3 px-4 text-slate-600">{m.album || '—'}</td><td className="py-3 px-4 text-xs">{m.capturedDate || '—'}</td><td className="py-3 px-4 text-right">{isEditor && <button type="button" onClick={() => void handleDelete(m)} className="p-1.5 text-red-600"><Trash2 className="w-4 h-4 inline" /></button>}</td></tr>
+              <tr key={m.id}>
+                <td className="py-3 px-4 font-medium text-[#071B63]">{m.title}</td>
+                <td className="py-3 px-4 text-slate-600">{locationNameBySlug(m.locationSlug)}</td>
+                <td className="py-3 px-4 text-slate-600">{m.album || '—'}</td>
+                <td className="py-3 px-4 text-xs">{m.capturedDate || '—'}</td>
+                <td className="py-3 px-4 text-xs">{m.isPublished ? 'Published' : 'Draft'}</td>
+                <td className="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                  {isEditor && <button type="button" onClick={() => openEdit(m)} className="p-1.5 text-slate-600 hover:text-[#071B63]" aria-label="Edit"><Pencil className="w-4 h-4 inline" /></button>}
+                  {isEditor && <button type="button" onClick={() => setDeleteTarget(m)} className="p-1.5 text-red-600 hover:text-red-800" aria-label="Delete"><Trash2 className="w-4 h-4 inline" /></button>}
+                </td>
+              </tr>
             ))}
-            {list.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-slate-500">No {filterType}s uploaded yet.</td></tr>}
+            {list.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-slate-500">No {filterType}s uploaded yet.</td></tr>}
           </tbody>
         </table>
       </div>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`Delete ${filterType === 'photo' ? 'Photograph' : 'Video'}`}
+        description={deleteTarget ? `Permanently delete "${deleteTarget.title}" from the gallery?` : ''}
+        confirmLabel="Delete"
+        destructive
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 };
@@ -1065,7 +1272,11 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
 export const AdminReportsModule: React.FC<{ defaultType?: ReportRecord['reportType'] }> = ({ defaultType = 'annual' }) => {
   const { reports, locations, user, isEditor, refreshData, logAudit } = usePortal();
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ReportRecord | null>(null);
   const [form, setForm] = useState({
     title: '', reportType: defaultType, summary: '', periodLabel: '', locationSlug: '',
     fileUrl: '', isPublished: true,
@@ -1073,36 +1284,82 @@ export const AdminReportsModule: React.FC<{ defaultType?: ReportRecord['reportTy
 
   if (!isEditor) return <p className="text-sm text-slate-600 bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Editors and Super Admins manage Reports &amp; Documents.</p>;
 
+  const openNew = () => {
+    setEditingId(null);
+    setForm({ title: '', reportType: defaultType, summary: '', periodLabel: '', locationSlug: '', fileUrl: '', isPublished: true });
+    setErr(null);
+    setMsg(null);
+    setShowForm(true);
+  };
+
+  const openEdit = (r: ReportRecord) => {
+    setEditingId(r.id);
+    setForm({
+      title: r.title,
+      reportType: r.reportType,
+      summary: r.summary,
+      periodLabel: r.periodLabel || '',
+      locationSlug: r.locationSlug || '',
+      fileUrl: r.fileUrl || '',
+      isPublished: r.isPublished,
+    });
+    setErr(null);
+    setMsg(null);
+    setShowForm(true);
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    const id = makeDocId('rep');
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    const id = editingId || makeDocId('rep');
+    const existing = editingId ? reports.find((r) => r.id === editingId) : undefined;
     const now = new Date().toISOString();
-    await setDoc(doc(db, 'reports', id), {
-      title: form.title.trim().slice(0, 200),
-      reportType: form.reportType,
-      summary: form.summary.trim().slice(0, 2000),
-      periodLabel: form.periodLabel.trim().slice(0, 80),
-      locationSlug: form.locationSlug,
-      fileUrl: safeUrl(form.fileUrl),
-      isPublished: form.isPublished,
-      publishedAt: now.slice(0, 10),
-      authorId: user.uid,
-      createdAt: now,
-      updatedAt: now,
-    });
-    await logAudit('create', 'report', id, `Published report: ${form.title}`);
-    await refreshData();
-    setShowForm(false);
-    setForm({ ...form, title: '', summary: '', fileUrl: '' });
-    setMsg('Report saved.');
+    try {
+      await setDoc(doc(db, 'reports', id), {
+        title: form.title.trim().slice(0, 200),
+        reportType: form.reportType,
+        summary: form.summary.trim().slice(0, 2000),
+        periodLabel: form.periodLabel.trim().slice(0, 80),
+        locationSlug: form.locationSlug,
+        fileUrl: safeUrl(form.fileUrl),
+        isPublished: form.isPublished,
+        publishedAt: existing?.publishedAt || now.slice(0, 10),
+        authorId: existing?.authorId || user.uid,
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+      });
+      await logAudit(editingId ? 'update' : 'create', 'report', id, `${editingId ? 'Updated' : 'Published'} report: ${form.title}`);
+      await refreshData();
+      setShowForm(false);
+      setEditingId(null);
+      setMsg('Report saved to Firestore.');
+    } catch (error) {
+      setErr(formatFirebaseError(error, 'saving the report'));
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleDelete = async (r: ReportRecord) => {
-    if (!window.confirm(`Delete "${r.title}"?`)) return;
-    await deleteDoc(doc(db, 'reports', r.id));
-    await logAudit('delete', 'report', r.id, `Deleted report: ${r.title}`);
-    await refreshData();
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      await deleteDoc(doc(db, 'reports', target.id));
+      await logAudit('delete', 'report', target.id, `Deleted report: ${target.title}`);
+      await refreshData();
+      setMsg('Report deleted.');
+    } catch (error) {
+      setErr(formatFirebaseError(error, 'deleting the report'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -1111,35 +1368,68 @@ export const AdminReportsModule: React.FC<{ defaultType?: ReportRecord['reportTy
         <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">
           {defaultType === 'document' ? 'Official Documents' : 'Reports & Publications'}
         </h2>
-        <button type="button" onClick={() => setShowForm((v) => !v)} className={btnPrimary}>+ Add Entry</button>
+        <button type="button" onClick={openNew} className={btnPrimary}>+ Add Entry</button>
       </div>
       {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
+      {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
       {showForm && (
         <form onSubmit={handleSave} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
+          <h3 className="font-serif-display text-2xl font-semibold text-[#071B63]">
+            {editingId ? 'Edit Report / Document' : 'Add Report / Document'}
+          </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2"><label className={labelCls}>Title *</label><input required className={inputCls} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
             <div><label className={labelCls}>Type</label><select className={inputCls} value={form.reportType} onChange={(e) => setForm({ ...form, reportType: e.target.value as ReportRecord['reportType'] })}><option value="annual">Annual Report</option><option value="monthly">Monthly Report</option><option value="project">Project Report</option><option value="location">Location Report</option><option value="priority">Priority Brief</option><option value="publication">Publication</option><option value="document">Official Document</option></select></div>
           </div>
           <div><label className={labelCls}>Summary *</label><textarea required rows={2} className={inputCls} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label className={labelCls}>Period Label</label><input className={inputCls} placeholder="e.g. Q1 2026" value={form.periodLabel} onChange={(e) => setForm({ ...form, periodLabel: e.target.value })} /></div>
             <div><label className={labelCls}>Location (optional)</label><select className={inputCls} value={form.locationSlug} onChange={(e) => setForm({ ...form, locationSlug: e.target.value })}><option value="">Ward-wide</option>{locations.map((l) => <option key={l.id} value={l.slug}>{l.name}</option>)}</select></div>
-            <div><label className={labelCls}>Document URL (https://...)</label><input className={inputCls} value={form.fileUrl} onChange={(e) => setForm({ ...form, fileUrl: e.target.value })} /></div>
           </div>
-          <div className="flex gap-2"><button type="submit" className={btnPrimary}>Save Entry</button><button type="button" onClick={() => setShowForm(false)} className={btnSecondary}>Cancel</button></div>
+          <MediaUploadInput
+            label="Document File (PDF/DOC) or URL"
+            value={form.fileUrl}
+            onChange={(url) => setForm({ ...form, fileUrl: url })}
+            folder="documents"
+            accept=".pdf,.doc,.docx,application/pdf"
+            maxMb={20}
+          />
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.isPublished} onChange={(e) => setForm({ ...form, isPublished: e.target.checked })} />
+            Published to public portal
+          </label>
+          <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Entry'}</button><button type="button" onClick={() => setShowForm(false)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
       <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Title</th><th className="py-3 px-4">Type</th><th className="py-3 px-4">Period</th><th className="py-3 px-4 text-right">Delete</th></tr></thead>
+          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Title</th><th className="py-3 px-4">Type</th><th className="py-3 px-4">Period</th><th className="py-3 px-4">Status</th><th className="py-3 px-4 text-right">Actions</th></tr></thead>
           <tbody className="divide-y divide-[#E4E9F2]">
             {reports.map((r) => (
-              <tr key={r.id}><td className="py-3 px-4 font-medium text-[#071B63]">{r.title}</td><td className="py-3 px-4 text-slate-600">{r.reportType}</td><td className="py-3 px-4 text-slate-600">{r.periodLabel || '—'}</td><td className="py-3 px-4 text-right"><button type="button" onClick={() => void handleDelete(r)} className="p-1.5 text-red-600"><Trash2 className="w-4 h-4 inline" /></button></td></tr>
+              <tr key={r.id}>
+                <td className="py-3 px-4 font-medium text-[#071B63]">{r.title}</td>
+                <td className="py-3 px-4 text-slate-600">{r.reportType}</td>
+                <td className="py-3 px-4 text-slate-600">{r.periodLabel || '—'}</td>
+                <td className="py-3 px-4 text-xs">{r.isPublished ? 'Published' : 'Draft'}</td>
+                <td className="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                  <button type="button" onClick={() => openEdit(r)} className="p-1.5 text-slate-600 hover:text-[#071B63]" aria-label="Edit"><Pencil className="w-4 h-4 inline" /></button>
+                  <button type="button" onClick={() => setDeleteTarget(r)} className="p-1.5 text-red-600 hover:text-red-800" aria-label="Delete"><Trash2 className="w-4 h-4 inline" /></button>
+                </td>
+              </tr>
             ))}
-            {reports.length === 0 && <tr><td colSpan={4} className="py-8 text-center text-slate-500">No reports or documents yet.</td></tr>}
+            {reports.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-slate-500">No reports or documents yet.</td></tr>}
           </tbody>
         </table>
       </div>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Entry"
+        description={deleteTarget ? `Permanently delete "${deleteTarget.title}"?` : ''}
+        confirmLabel="Delete"
+        destructive
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 };

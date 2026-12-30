@@ -36,6 +36,263 @@ export const DEFAULT_NAV_LABELS: Record<string, string> = {
   admin: 'Admin',
 };
 
+export const DEFAULT_PAGE_TEXTS: Record<string, string> = {
+  // About Page
+  'about.eyebrow': 'Official Profile',
+  'about.bioHeading': 'Biography',
+  'about.visionLabel': 'Vision',
+  'about.missionLabel': 'Mission',
+  'about.portraitPlaceholderTitle': 'Portrait Placeholder',
+  'about.portraitPlaceholderNote': 'Upload or set an official portrait via Administration Dashboard → Website CMS.',
+  'about.ctaPrimary': 'Leadership Journey',
+  'about.ctaSecondary': 'Development Agenda',
+
+  // Leadership Journey Page
+  'journey.eyebrow': 'Public Record',
+  'journey.title': 'Leadership Journey',
+  'journey.engagementsHeading': 'Documented Community Engagements',
+  'journey.emptyState': 'Verified chronological milestones will populate automatically as community activities are logged in the administration dashboard.',
+
+  // Development Agenda Page
+  'agenda.eyebrow': 'Esise Ward Priorities',
+  'agenda.title': 'Development Agenda',
+  'agenda.intro': 'Priority areas and future proposals clearly separated from verified completed projects and existing government works.',
+  'agenda.proposalsHeading': 'Registered Future Proposals',
+  'agenda.proposalsEmpty': 'No future proposals have been entered yet. Proposals added through the Projects CMS will appear here automatically.',
+  'agenda.faqHeading': 'Frequently Asked Questions',
+
+  // Esise Ward Page
+  'ward.eyebrow': 'Nyamira County · Borabu Constituency',
+  'ward.title': 'Esise Ward Geographical Portal',
+  'ward.intro': 'Explore the configurable administrative hierarchy of Esise Ward across locations, sub-locations, and identified polling centres. Preliminary records are clearly labeled until verified by an administrator.',
+  'ward.mapHeading': 'Interactive Ward Map',
+  'ward.locationsHeading': 'Administrative Locations & Sub-locations',
+  'ward.pollingHeading': 'Polling Centres Directory',
+  'ward.pollingIntro': 'Initial preliminary list of identified polling centres. Administrative links and GPS coordinates are updated upon verification.',
+  'ward.pollingEmpty': 'No polling centres match your search filter.',
+
+  // Location Profile Page
+  'location.subLocationsHeading': 'Sub-locations',
+  'location.mapHeading': 'Map View',
+  'location.projectsHeading': 'Projects & Development Proposals',
+  'location.projectsEmpty': 'No projects or proposals have been assigned to this area yet.',
+  'location.newsHeading': 'News Articles',
+  'location.newsEmpty': 'No news articles linked to this area yet.',
+  'location.activitiesHeading': 'Community Activities',
+  'location.activitiesEmpty': 'No community activities recorded for this area yet.',
+  'location.pollingHeading': 'Assigned Polling Centres',
+  'location.pollingEmpty': 'No polling centres have been assigned to this area yet. Administrators can map the preliminary centres in the Admin Dashboard.',
+  'location.reportsHeading': 'Reports & Publications',
+  'location.reportsEmpty': 'No reports assigned to this area yet.',
+  'location.mediaHeading': 'Photographs & Videos',
+
+  // Projects Page
+  'projects.eyebrow': 'Public Accountability Register',
+  'projects.title': 'Esise Ward Projects & Proposals',
+  'projects.intro': 'Every entry clearly distinguishes between personally initiated work, supported work, government projects, community-led initiatives, and future proposals.',
+  'projects.emptyTitle': 'No Projects Match These Filters',
+  'projects.emptyBody': 'Verified projects, ongoing initiatives, and future proposals published via the Administration Dashboard will appear here automatically.',
+  'projects.detailBack': 'Back to Projects Register',
+  'projects.metadataHeading': 'Record Metadata',
+  'projects.progressHeading': 'Progress History',
+  'projects.progressEmpty': 'No progress log entries recorded yet for this project.',
+  'projects.relatedNewsHeading': 'Related Location News',
+
+  // News Page
+  'news.eyebrow': 'Esise Ward Digital Newsroom',
+  'news.title': 'News & Updates',
+  'news.intro': 'Every article, announcement, and field report is geographically classified by location within Esise Ward.',
+  'news.emptyTitle': 'No Published Articles Found',
+  'news.emptyBody': 'Articles published through the Advanced Publishing Studio will appear here with full geographical classification.',
+  'news.detailBack': 'Back to Newsroom',
+  'news.galleryHeading': 'Article Photographs',
+  'news.relatedProjectsHeading': 'Related Location Projects',
+  'news.relatedNewsHeading': 'Related News',
+
+  // Activities Page
+  'activities.eyebrow': 'Chronological Register',
+  'activities.title': 'Community Activities',
+  'activities.intro': 'Documented public participation forums, community meetings, school visits, agricultural engagements, youth and women programs across Esise Ward.',
+  'activities.emptyTitle': 'No Recorded Activities Match',
+  'activities.emptyBody': 'Community activities logged in the administration dashboard will display here in chronological order.',
+
+  // Media Galleries
+  'photos.eyebrow': 'Visual Archive',
+  'photos.title': 'Photo Gallery',
+  'photos.intro': 'Every uploaded photograph is traceable to its album, date, linked record, and location inside Esise Ward.',
+  'videos.eyebrow': 'Media Archive',
+  'videos.title': 'Video Gallery',
+  'videos.intro': 'Recorded public forums, site updates, and community addresses linked to Esise Ward locations.',
+  'videos.emptyTitle': 'No Videos Published Yet',
+  'videos.emptyBody': 'Administrators can add uploaded videos or YouTube/Vimeo entries through the Media Library dashboard.',
+
+  // Reports Page
+  'reports.eyebrow': 'Verified Database Analytics',
+  'reports.title': 'Reports & Publications',
+  'reports.intro': 'All metrics, charts, CSV sheets, and PDF exports below are calculated strictly from live stored records. No fabricated impact numbers are generated.',
+  'reports.chartHeading': 'Records by Esise Ward Location',
+  'reports.documentsHeading': 'Published Reports & Documents',
+  'reports.documentsEmpty': 'No uploaded publications yet. Administrators can publish annual reports, briefs, and PDF files from the dashboard.',
+
+  // Contact Page
+  'contact.eyebrow': 'Public Community Engagement',
+  'contact.title': 'Contact & Community Feedback',
+  'contact.intro': 'Submit messages, development suggestions, community concerns, or project observations for review by the office. Personal contact details are kept strictly private and are never displayed publicly.',
+  'contact.submitLabel': 'Submit Message',
+  'contact.receivedTitle': 'Submission Received',
+  'contact.receivedBody': 'Thank you. Your submission has been securely logged for administrative review.',
+  'contact.officeHeading': 'Office Information',
+  'contact.privacyHeading': 'Privacy Safeguard',
+  'contact.privacyBody': 'Resident submissions are write-only for the public and can only be read or moderated by verified administrators. Names, phone numbers, and emails are never published on public pages.',
+};
+
+export const PAGE_TEXT_GROUPS: Array<{
+  page: string;
+  fields: Array<{ key: string; label: string; multiline?: boolean }>;
+}> = [
+  {
+    page: 'About & Biography',
+    fields: [
+      { key: 'about.eyebrow', label: 'Eyebrow Label' },
+      { key: 'about.bioHeading', label: 'Biography Heading' },
+      { key: 'about.visionLabel', label: 'Vision Heading' },
+      { key: 'about.missionLabel', label: 'Mission Heading' },
+      { key: 'about.portraitPlaceholderTitle', label: 'Portrait Placeholder Title' },
+      { key: 'about.portraitPlaceholderNote', label: 'Portrait Placeholder Note' },
+      { key: 'about.ctaPrimary', label: 'Primary Button Label' },
+      { key: 'about.ctaSecondary', label: 'Secondary Button Label' },
+    ],
+  },
+  {
+    page: 'Leadership Journey',
+    fields: [
+      { key: 'journey.eyebrow', label: 'Eyebrow Label' },
+      { key: 'journey.title', label: 'Page Heading' },
+      { key: 'journey.engagementsHeading', label: 'Engagements Section Heading' },
+      { key: 'journey.emptyState', label: 'Empty State Message', multiline: true },
+    ],
+  },
+  {
+    page: 'Development Agenda',
+    fields: [
+      { key: 'agenda.eyebrow', label: 'Eyebrow Label' },
+      { key: 'agenda.title', label: 'Page Heading' },
+      { key: 'agenda.intro', label: 'Intro Paragraph', multiline: true },
+      { key: 'agenda.proposalsHeading', label: 'Future Proposals Heading' },
+      { key: 'agenda.proposalsEmpty', label: 'No Proposals Message', multiline: true },
+      { key: 'agenda.faqHeading', label: 'FAQs Heading' },
+    ],
+  },
+  {
+    page: 'Esise Ward Portal',
+    fields: [
+      { key: 'ward.eyebrow', label: 'Eyebrow Label' },
+      { key: 'ward.title', label: 'Page Heading' },
+      { key: 'ward.intro', label: 'Intro Paragraph', multiline: true },
+      { key: 'ward.mapHeading', label: 'Map Section Heading' },
+      { key: 'ward.locationsHeading', label: 'Locations Section Heading' },
+      { key: 'ward.pollingHeading', label: 'Polling Centres Heading' },
+      { key: 'ward.pollingIntro', label: 'Polling Centres Intro', multiline: true },
+      { key: 'ward.pollingEmpty', label: 'Empty Polling Filter Message' },
+    ],
+  },
+  {
+    page: 'Location & Sub-location Profile',
+    fields: [
+      { key: 'location.subLocationsHeading', label: 'Sub-locations Heading' },
+      { key: 'location.mapHeading', label: 'Map Heading Suffix' },
+      { key: 'location.projectsHeading', label: 'Projects Heading' },
+      { key: 'location.projectsEmpty', label: 'No Projects Message' },
+      { key: 'location.newsHeading', label: 'News Heading' },
+      { key: 'location.newsEmpty', label: 'No News Message' },
+      { key: 'location.activitiesHeading', label: 'Activities Heading' },
+      { key: 'location.activitiesEmpty', label: 'No Activities Message' },
+      { key: 'location.pollingHeading', label: 'Polling Centres Heading' },
+      { key: 'location.pollingEmpty', label: 'No Polling Centres Message', multiline: true },
+      { key: 'location.reportsHeading', label: 'Reports Heading' },
+      { key: 'location.reportsEmpty', label: 'No Reports Message' },
+      { key: 'location.mediaHeading', label: 'Media Heading' },
+    ],
+  },
+  {
+    page: 'Projects Register',
+    fields: [
+      { key: 'projects.eyebrow', label: 'Eyebrow Label' },
+      { key: 'projects.title', label: 'Page Heading' },
+      { key: 'projects.intro', label: 'Intro Paragraph', multiline: true },
+      { key: 'projects.emptyTitle', label: 'Empty State Title' },
+      { key: 'projects.emptyBody', label: 'Empty State Message', multiline: true },
+      { key: 'projects.detailBack', label: 'Back Link Label' },
+      { key: 'projects.metadataHeading', label: 'Record Metadata Heading' },
+      { key: 'projects.progressHeading', label: 'Progress History Heading' },
+      { key: 'projects.progressEmpty', label: 'No Progress Updates Message' },
+      { key: 'projects.relatedNewsHeading', label: 'Related News Heading' },
+    ],
+  },
+  {
+    page: 'News & Updates',
+    fields: [
+      { key: 'news.eyebrow', label: 'Eyebrow Label' },
+      { key: 'news.title', label: 'Page Heading' },
+      { key: 'news.intro', label: 'Intro Paragraph', multiline: true },
+      { key: 'news.emptyTitle', label: 'Empty State Title' },
+      { key: 'news.emptyBody', label: 'Empty State Message', multiline: true },
+      { key: 'news.detailBack', label: 'Back Link Label' },
+      { key: 'news.galleryHeading', label: 'Article Gallery Heading' },
+      { key: 'news.relatedProjectsHeading', label: 'Related Projects Heading' },
+      { key: 'news.relatedNewsHeading', label: 'Related News Heading' },
+    ],
+  },
+  {
+    page: 'Community Activities',
+    fields: [
+      { key: 'activities.eyebrow', label: 'Eyebrow Label' },
+      { key: 'activities.title', label: 'Page Heading' },
+      { key: 'activities.intro', label: 'Intro Paragraph', multiline: true },
+      { key: 'activities.emptyTitle', label: 'Empty State Title' },
+      { key: 'activities.emptyBody', label: 'Empty State Message', multiline: true },
+    ],
+  },
+  {
+    page: 'Photo & Video Galleries',
+    fields: [
+      { key: 'photos.eyebrow', label: 'Photo Gallery Eyebrow' },
+      { key: 'photos.title', label: 'Photo Gallery Heading' },
+      { key: 'photos.intro', label: 'Photo Gallery Intro', multiline: true },
+      { key: 'videos.eyebrow', label: 'Video Gallery Eyebrow' },
+      { key: 'videos.title', label: 'Video Gallery Heading' },
+      { key: 'videos.intro', label: 'Video Gallery Intro', multiline: true },
+      { key: 'videos.emptyTitle', label: 'No Videos Title' },
+      { key: 'videos.emptyBody', label: 'No Videos Message', multiline: true },
+    ],
+  },
+  {
+    page: 'Reports & Analytics',
+    fields: [
+      { key: 'reports.eyebrow', label: 'Eyebrow Label' },
+      { key: 'reports.title', label: 'Page Heading' },
+      { key: 'reports.intro', label: 'Intro Paragraph', multiline: true },
+      { key: 'reports.chartHeading', label: 'Chart Heading' },
+      { key: 'reports.documentsHeading', label: 'Documents Heading' },
+      { key: 'reports.documentsEmpty', label: 'No Documents Message', multiline: true },
+    ],
+  },
+  {
+    page: 'Contact & Feedback',
+    fields: [
+      { key: 'contact.eyebrow', label: 'Eyebrow Label' },
+      { key: 'contact.title', label: 'Page Heading' },
+      { key: 'contact.intro', label: 'Intro Paragraph', multiline: true },
+      { key: 'contact.submitLabel', label: 'Submit Button Label' },
+      { key: 'contact.receivedTitle', label: 'Confirmation Title' },
+      { key: 'contact.receivedBody', label: 'Confirmation Message', multiline: true },
+      { key: 'contact.officeHeading', label: 'Office Info Heading' },
+      { key: 'contact.privacyHeading', label: 'Privacy Box Heading' },
+      { key: 'contact.privacyBody', label: 'Privacy Box Copy', multiline: true },
+    ],
+  },
+];
+
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   siteTitle: 'Hon. Elijah Siko Ondieki — Official Leadership Portfolio',
   leaderName: 'Hon. Elijah Siko Ondieki',
@@ -133,6 +390,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   ],
   faqs: [],
   testimonials: [],
+  pageTexts: { ...DEFAULT_PAGE_TEXTS },
   updatedAt: NOW_PLACEHOLDER,
 };
 

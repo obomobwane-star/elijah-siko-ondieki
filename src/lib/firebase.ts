@@ -10,11 +10,58 @@ import {
   signOut,
 } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  getDownloadURL,
+  getStorage,
+  ref,
+  uploadBytesResumable,
+} from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+export const storage = getStorage(app);
+
+export async function uploadPortalMedia(
+  file: File,
+  folder: 'images' | 'videos' | 'documents' | 'branding' = 'images',
+  onProgress?: (pct: number) => void
+): Promise<{ url: string; path: string; size: number; contentType: string }> {
+  if (!auth.currentUser) {
+    throw new Error('You must be signed in as an administrator to upload files.');
+  }
+  const safeName = file.name
+    .toLowerCase()
+    .replace(/[^a-z0-9.\-_]/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 80);
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
+  const storageRef = ref(storage, path);
+
+  const task = uploadBytesResumable(storageRef, file, {
+    contentType: file.type || undefined,
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    task.on(
+      'state_changed',
+      (snap) => {
+        if (onProgress && snap.totalBytes > 0) {
+          onProgress(Math.round((snap.bytesTransferred / snap.totalBytes) * 100));
+        }
+      },
+      (err) => reject(err),
+      () => resolve()
+    );
+  });
+
+  const url = await getDownloadURL(task.snapshot.ref);
+  if (!url || !url.startsWith('https://')) {
+    throw new Error('Upload completed but Firebase Storage did not return a valid download URL.');
+  }
+  return { url, path, size: file.size, contentType: file.type };
+}
 
 export {
   browserLocalPersistence,

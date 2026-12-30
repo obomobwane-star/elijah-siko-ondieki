@@ -26,13 +26,14 @@ import {
 import {
   DEFAULT_NAV_LABELS,
   DEFAULT_PAGE_LAYOUTS,
+  DEFAULT_PAGE_TEXTS,
   DEFAULT_SITE_SETTINGS,
   DEFAULT_THEME_COLORS,
   PRELIMINARY_LOCATIONS,
   PRELIMINARY_POLLING_CENTRES,
   PRELIMINARY_SUB_LOCATIONS,
 } from '../lib/baselineData';
-import { makeDocId } from '../lib/utils';
+import { formatFirebaseError, makeDocId } from '../lib/utils';
 import {
   SUPER_ADMIN_EMAIL,
   type ActivityRecord,
@@ -93,6 +94,7 @@ interface PortalContextValue {
   logAudit: (action: string, entityType: string, entityId: string, summary: string) => Promise<void>;
   getPageLayout: (id: string) => PageLayoutRecord | undefined;
   navLabel: (key: string) => string;
+  pageText: (key: string, fallback?: string) => string;
   locationNameBySlug: (slug?: string) => string;
   subLocationNameBySlug: (slug?: string) => string;
   pollingCentreNameById: (id?: string) => string;
@@ -104,6 +106,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [userAccount, setUserAccount] = useState<UserAccount | null>(null);
+  const [tokenRole, setTokenRole] = useState<UserRole | null>(null);
   const [accountSuspended, setAccountSuspended] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState<string | null>(null);
@@ -132,9 +135,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const effectiveRole: UserRole | null = useMemo(() => {
     if (isBootstrapSuperAdmin) return 'super_admin';
+    if (user?.emailVerified && tokenRole === 'super_admin') return 'super_admin';
     if (user?.emailVerified && userAccount && userAccount.active) return userAccount.role;
+    if (user?.emailVerified && tokenRole && !accountSuspended) return tokenRole;
     return null;
-  }, [isBootstrapSuperAdmin, user?.emailVerified, userAccount]);
+  }, [isBootstrapSuperAdmin, user?.emailVerified, tokenRole, userAccount, accountSuspended]);
 
   const isSuperAdmin = effectiveRole === 'super_admin';
   const isEditor = effectiveRole === 'super_admin' || effectiveRole === 'editor';
@@ -182,18 +187,37 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [settings]);
 
-  const loadUserAccount = useCallback(async (nextUser: User) => {
+  const readTokenRole = useCallback(async (nextUser: User, forceRefresh = false): Promise<UserRole | null> => {
+    try {
+      const tokenResult = await nextUser.getIdTokenResult(forceRefresh);
+      const claimRole = tokenResult.claims.role;
+      if (claimRole === 'super_admin' || claimRole === 'editor' || claimRole === 'contributor') {
+        setTokenRole(claimRole);
+        return claimRole;
+      }
+      setTokenRole(null);
+      return null;
+    } catch {
+      setTokenRole(null);
+      return null;
+    }
+  }, []);
+
+  const loadUserAccount = useCallback(async (nextUser: User, forceTokenRefresh = false) => {
     if (!nextUser.emailVerified) {
       setUserAccount(null);
+      setTokenRole(null);
       setAccountSuspended(false);
       return null;
     }
+    const claimRole = await readTokenRole(nextUser, forceTokenRefresh);
     try {
       const snap = await getDoc(doc(db, 'users', nextUser.uid));
       if (snap.exists()) {
         const acct = snap.data() as UserAccount;
         const isProtectedSuper =
-          nextUser.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
+          nextUser.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() ||
+          claimRole === 'super_admin';
         if (!acct.active && !isProtectedSuper) {
           setUserAccount(acct);
           setAccountSuspended(true);
@@ -211,18 +235,19 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setAccountSuspended(false);
       return null;
     }
-  }, []);
+  }, [readTokenRole]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (!nextUser) {
         setUserAccount(null);
+        setTokenRole(null);
         setAccountSuspended(false);
         setAuthReady(true);
         return;
       }
-      await loadUserAccount(nextUser);
+      await loadUserAccount(nextUser, true);
       setAuthReady(true);
     });
     return unsub;
@@ -231,8 +256,17 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const refreshData = useCallback(async () => {
     setLoadingData(true);
     setDataError(null);
+    const readFailures: string[] = [];
+    const safeRead = async <T,>(label: string, fn: () => Promise<T>): Promise<T | null> => {
+      try {
+        return await fn();
+      } catch (err) {
+        readFailures.push(`${label}: ${formatFirebaseError(err)}`);
+        return null;
+      }
+    };
     try {
-      const settingsSnap = await getDoc(doc(db, 'settings', 'site')).catch(() => null);
+      const settingsSnap = await safeRead('settings', () => getDoc(doc(db, 'settings', 'site')));
       if (settingsSnap && settingsSnap.exists()) {
         const incoming = settingsSnap.data() as SiteSettings;
         setSettings({
@@ -253,6 +287,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           },
           faqs: Array.isArray(incoming.faqs) ? incoming.faqs : [],
           testimonials: Array.isArray(incoming.testimonials) ? incoming.testimonials : [],
+          pageTexts: { ...DEFAULT_PAGE_TEXTS, ...(incoming.pageTexts || {}) },
         });
       } else {
         setSettings(DEFAULT_SITE_SETTINGS);
@@ -297,37 +332,49 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       const [projSnap, updSnap, newsSnap, actSnap, mediaSnap, repSnap, layoutSnap] =
         await Promise.all([
-          getDocs(
-            staffMode
-              ? query(collection(db, 'projects'), limit(200))
-              : query(collection(db, 'projects'), where('isPublished', '==', true), limit(200))
-          ).catch(() => null),
-          getDocs(query(collection(db, 'projectUpdates'), limit(200))).catch(() => null),
-          getDocs(
-            staffMode
-              ? query(collection(db, 'newsArticles'), limit(200))
-              : query(collection(db, 'newsArticles'), where('status', '==', 'published'), limit(200))
-          ).catch(() => null),
-          getDocs(
-            staffMode
-              ? query(collection(db, 'activities'), limit(200))
-              : query(collection(db, 'activities'), where('isPublished', '==', true), limit(200))
-          ).catch(() => null),
-          getDocs(
-            staffMode
-              ? query(collection(db, 'mediaItems'), limit(250))
-              : query(collection(db, 'mediaItems'), where('isPublished', '==', true), limit(250))
-          ).catch(() => null),
-          getDocs(
-            staffMode
-              ? query(collection(db, 'reports'), limit(150))
-              : query(collection(db, 'reports'), where('isPublished', '==', true), limit(150))
-          ).catch(() => null),
-          getDocs(
-            staffMode
-              ? query(collection(db, 'pageLayouts'), limit(25))
-              : query(collection(db, 'pageLayouts'), where('status', '==', 'published'), limit(25))
-          ).catch(() => null),
+          safeRead('projects', () =>
+            getDocs(
+              staffMode
+                ? query(collection(db, 'projects'), limit(200))
+                : query(collection(db, 'projects'), where('isPublished', '==', true), limit(200))
+            )
+          ),
+          safeRead('projectUpdates', () => getDocs(query(collection(db, 'projectUpdates'), limit(200)))),
+          safeRead('newsArticles', () =>
+            getDocs(
+              staffMode
+                ? query(collection(db, 'newsArticles'), limit(200))
+                : query(collection(db, 'newsArticles'), where('status', '==', 'published'), limit(200))
+            )
+          ),
+          safeRead('activities', () =>
+            getDocs(
+              staffMode
+                ? query(collection(db, 'activities'), limit(200))
+                : query(collection(db, 'activities'), where('isPublished', '==', true), limit(200))
+            )
+          ),
+          safeRead('mediaItems', () =>
+            getDocs(
+              staffMode
+                ? query(collection(db, 'mediaItems'), limit(250))
+                : query(collection(db, 'mediaItems'), where('isPublished', '==', true), limit(250))
+            )
+          ),
+          safeRead('reports', () =>
+            getDocs(
+              staffMode
+                ? query(collection(db, 'reports'), limit(150))
+                : query(collection(db, 'reports'), where('isPublished', '==', true), limit(150))
+            )
+          ),
+          safeRead('pageLayouts', () =>
+            getDocs(
+              staffMode
+                ? query(collection(db, 'pageLayouts'), limit(25))
+                : query(collection(db, 'pageLayouts'), where('status', '==', 'published'), limit(25))
+            )
+          ),
         ]);
 
       if (layoutSnap && !layoutSnap.empty) {
@@ -394,8 +441,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               )
           : []
       );
+      if (readFailures.length > 0 && staffMode) {
+        setDataError(`Some collections failed to load: ${readFailures[0]}`);
+      }
     } catch (error) {
-      setDataError(error instanceof Error ? error.message : 'Unable to load portal records.');
+      setDataError(formatFirebaseError(error, 'Unable to load portal records.'));
     } finally {
       setLoadingData(false);
     }
@@ -414,9 +464,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       );
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
       if (cred.user.emailVerified) {
-        const acct = await loadUserAccount(cred.user);
+        const acct = await loadUserAccount(cred.user, true);
+        const tokenResult = await cred.user.getIdTokenResult(false).catch(() => null);
         const isProtectedSuper =
-          cred.user.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
+          cred.user.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() ||
+          tokenResult?.claims.role === 'super_admin';
         if (acct && !acct.active && !isProtectedSuper) {
           await signOut(auth);
           throw new Error('ACCOUNT_SUSPENDED');
@@ -442,7 +494,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const refreshed = auth.currentUser;
     setUser(refreshed);
     if (refreshed.emailVerified) {
-      await loadUserAccount(refreshed);
+      await loadUserAccount(refreshed, true);
       return true;
     }
     return false;
@@ -451,6 +503,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const logout = useCallback(async () => {
     await signOut(auth);
     setUserAccount(null);
+    setTokenRole(null);
     setAccountSuspended(false);
   }, []);
 
@@ -488,6 +541,15 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const navLabel = useCallback(
     (key: string) => settings.navLabels?.[key] || DEFAULT_NAV_LABELS[key] || key,
     [settings.navLabels]
+  );
+
+  const pageText = useCallback(
+    (key: string, fallback?: string) =>
+      settings.pageTexts?.[key]?.trim() ||
+      DEFAULT_PAGE_TEXTS[key] ||
+      fallback ||
+      key,
+    [settings.pageTexts]
   );
 
   const locationNameBySlug = useCallback(
@@ -549,6 +611,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         logAudit,
         getPageLayout,
         navLabel,
+        pageText,
         locationNameBySlug,
         subLocationNameBySlug,
         pollingCentreNameById,

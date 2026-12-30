@@ -11,7 +11,8 @@ import {
 import { Trash2 } from 'lucide-react';
 import { usePortal } from '../../contexts/PortalContext';
 import { db, handleFirestoreError, OperationType } from '../../lib/firebase';
-import { safeUrl } from '../../lib/utils';
+import { formatFirebaseError, isValidIdString, safeUrl } from '../../lib/utils';
+import { ConfirmDialog } from '../../components/MotionPrimitives';
 import type {
   AuditLogRecord,
   ContactMessageRecord,
@@ -30,10 +31,13 @@ export const AdminMessagesModule: React.FC = () => {
   const { isEditor, isSuperAdmin, locationNameBySlug, logAudit } = usePortal();
   const [messages, setMessages] = useState<ContactMessageRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ContactMessageRecord | null>(null);
 
   const load = useCallback(async () => {
     if (!isEditor) return;
     setLoading(true);
+    setError(null);
     try {
       const snap = await getDocs(collection(db, 'contactMessages'));
       setMessages(
@@ -42,6 +46,7 @@ export const AdminMessagesModule: React.FC = () => {
           .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
       );
     } catch (err) {
+      setError(formatFirebaseError(err, 'Unable to load contact messages.'));
       try { handleFirestoreError(err, OperationType.LIST, 'contactMessages'); } catch { /* logged */ }
     } finally {
       setLoading(false);
@@ -53,24 +58,37 @@ export const AdminMessagesModule: React.FC = () => {
   if (!isEditor) return <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Editors and Super Admins can view private community submissions.</p>;
 
   const updateStatus = async (m: ContactMessageRecord, status: ContactMessageRecord['status']) => {
-    await updateDoc(doc(db, 'contactMessages', m.id), {
-      status,
-      updatedAt: new Date().toISOString(),
-    });
-    await logAudit('moderate', 'contactMessage', m.id, `Marked message from ${m.senderName} as ${status}`);
-    await load();
+    setError(null);
+    try {
+      await updateDoc(doc(db, 'contactMessages', m.id), {
+        status,
+        updatedAt: new Date().toISOString(),
+      });
+      await logAudit('moderate', 'contactMessage', m.id, `Marked message from ${m.senderName} as ${status}`);
+      await load();
+    } catch (err) {
+      setError(formatFirebaseError(err, 'Unable to update message status.'));
+    }
   };
 
-  const remove = async (m: ContactMessageRecord) => {
-    if (!isSuperAdmin || !window.confirm('Delete this submission permanently?')) return;
-    await deleteDoc(doc(db, 'contactMessages', m.id));
-    await logAudit('delete', 'contactMessage', m.id, `Deleted message ${m.id}`);
-    await load();
+  const confirmRemove = async () => {
+    if (!isSuperAdmin || !deleteTarget) return;
+    setError(null);
+    try {
+      await deleteDoc(doc(db, 'contactMessages', deleteTarget.id));
+      await logAudit('delete', 'contactMessage', deleteTarget.id, `Deleted message ${deleteTarget.id}`);
+      await load();
+    } catch (err) {
+      setError(formatFirebaseError(err, 'Unable to delete submission.'));
+    } finally {
+      setDeleteTarget(null);
+    }
   };
 
   return (
     <div className="space-y-6">
       <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Contact Messages (Private)</h2>
+      {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">{error}</div>}
       {loading ? (
         <p className="text-sm text-[#68738A]">Loading submissions...</p>
       ) : messages.length === 0 ? (
@@ -94,7 +112,7 @@ export const AdminMessagesModule: React.FC = () => {
                     <option value="archived">Archived</option>
                   </select>
                   {isSuperAdmin && (
-                    <button type="button" onClick={() => void remove(m)} className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => setDeleteTarget(m)} className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"><Trash2 className="w-4 h-4" /></button>
                   )}
                 </div>
               </div>
@@ -107,6 +125,14 @@ export const AdminMessagesModule: React.FC = () => {
           ))}
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Submission?"
+        description="This permanently deletes the resident message from Firestore."
+        confirmLabel="Delete Permanently"
+        onConfirm={() => void confirmRemove()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 };
@@ -124,8 +150,12 @@ export const AdminUsersModule: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSuperAdmin) return;
-    const snap = await getDocs(collection(db, 'users'));
-    setUsers(snap.docs.map((d) => d.data() as UserAccount));
+    try {
+      const snap = await getDocs(collection(db, 'users'));
+      setUsers(snap.docs.map((d) => d.data() as UserAccount));
+    } catch (err) {
+      setError(formatFirebaseError(err, 'Unable to load users list.'));
+    }
   }, [isSuperAdmin]);
 
   useEffect(() => { void load(); }, [load]);
@@ -139,39 +169,50 @@ export const AdminUsersModule: React.FC = () => {
     e.preventDefault();
     setMsg(null);
     setError(null);
+    const cleanUid = uid.trim();
     const cleanEmail = email.trim();
+    if (!isValidIdString(cleanUid)) {
+      setError('Firebase UID may only contain letters, numbers, hyphens, and underscores.');
+      return;
+    }
     if (isProtectedAccount(cleanEmail) && role !== 'super_admin') {
       setError('The primary Super Administrator account cannot be downgraded.');
       return;
     }
+    const existingUser = users.find((u) => u.uid === cleanUid);
     const now = new Date().toISOString();
     try {
-      await setDoc(doc(db, 'users', uid.trim()), {
-        uid: uid.trim(),
+      await setDoc(doc(db, 'users', cleanUid), {
+        uid: cleanUid,
         email: cleanEmail,
-        displayName: displayName.trim(),
+        displayName: displayName.trim().slice(0, 120),
         role,
-        active: true,
-        createdAt: now,
+        active: existingUser ? existingUser.active : true,
+        createdAt: existingUser?.createdAt || now,
         updatedAt: now,
       });
-      await logAudit('assign_role', 'user', uid.trim(), `Assigned ${role} role to ${cleanEmail}`);
+      await logAudit('assign_role', 'user', cleanUid, `Assigned ${role} role to ${cleanEmail}`);
       setUid(''); setEmail(''); setDisplayName('');
-      setMsg('User role assigned.');
+      setMsg('User role saved to Firestore.');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to assign role.');
+      setError(formatFirebaseError(err, 'Unable to assign role.'));
     }
   };
 
   const toggleActive = async (u: UserAccount) => {
+    setError(null);
     if (isProtectedAccount(u.email)) {
       setError('The primary Super Administrator account is protected and cannot be suspended.');
       return;
     }
-    await updateDoc(doc(db, 'users', u.uid), { active: !u.active, updatedAt: new Date().toISOString() });
-    await logAudit('toggle_user', 'user', u.uid, `Set ${u.email} active=${!u.active}`);
-    await load();
+    try {
+      await updateDoc(doc(db, 'users', u.uid), { active: !u.active, updatedAt: new Date().toISOString() });
+      await logAudit('toggle_user', 'user', u.uid, `Set ${u.email} active=${!u.active}`);
+      await load();
+    } catch (err) {
+      setError(formatFirebaseError(err, 'Unable to update user status.'));
+    }
   };
 
   return (
@@ -229,6 +270,7 @@ export const AdminSettingsModule: React.FC = () => {
   const { settings, isSuperAdmin, refreshData, logAudit } = usePortal();
   const [form, setForm] = useState(settings);
   const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { setForm(settings); }, [settings]);
@@ -237,38 +279,45 @@ export const AdminSettingsModule: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true); setMsg(null);
-    await setDoc(doc(db, 'settings', 'site'), {
-      siteTitle: form.siteTitle.slice(0, 120),
-      leaderName: form.leaderName.slice(0, 120),
-      position: form.position.slice(0, 120),
-      wardName: form.wardName.slice(0, 80),
-      constituency: form.constituency.slice(0, 80),
-      county: form.county.slice(0, 80),
-      tagline: (form.tagline || '').slice(0, 240),
-      biography: (form.biography || '').slice(0, 6000),
-      leadershipJourney: (form.leadershipJourney || '').slice(0, 6000),
-      vision: (form.vision || '').slice(0, 2000),
-      mission: (form.mission || '').slice(0, 2000),
-      portraitUrl: safeUrl(form.portraitUrl),
-      heroImageUrl: safeUrl(form.heroImageUrl),
-      contactEmail: (form.contactEmail || '').slice(0, 160),
-      contactPhone: (form.contactPhone || '').slice(0, 60),
-      officeLocation: (form.officeLocation || '').slice(0, 240),
-      priorities: (form.priorities || []).slice(0, 10),
-      directoryImported: Boolean(form.directoryImported),
-      updatedAt: new Date().toISOString(),
-    });
-    await logAudit('update', 'settings', 'site', 'Updated website settings and profile');
-    await refreshData();
-    setSaving(false);
-    setMsg('Website settings saved and published.');
+    setSaving(true); setMsg(null); setError(null);
+    try {
+      await setDoc(doc(db, 'settings', 'site'), {
+        ...settings,
+        siteTitle: form.siteTitle.slice(0, 120),
+        leaderName: form.leaderName.slice(0, 120),
+        position: form.position.slice(0, 120),
+        wardName: form.wardName.slice(0, 80),
+        constituency: form.constituency.slice(0, 80),
+        county: form.county.slice(0, 80),
+        tagline: (form.tagline || '').slice(0, 240),
+        biography: (form.biography || '').slice(0, 6000),
+        leadershipJourney: (form.leadershipJourney || '').slice(0, 6000),
+        vision: (form.vision || '').slice(0, 2000),
+        mission: (form.mission || '').slice(0, 2000),
+        portraitUrl: safeUrl(form.portraitUrl),
+        heroImageUrl: safeUrl(form.heroImageUrl),
+        contactEmail: (form.contactEmail || '').slice(0, 160),
+        contactPhone: (form.contactPhone || '').slice(0, 60),
+        officeLocation: (form.officeLocation || '').slice(0, 240),
+        priorities: (form.priorities || []).slice(0, 12),
+        directoryImported: Boolean(form.directoryImported),
+        updatedAt: new Date().toISOString(),
+      });
+      await logAudit('update', 'settings', 'site', 'Updated website settings and profile');
+      await refreshData();
+      setMsg('Website settings saved and published.');
+    } catch (err) {
+      setError(formatFirebaseError(err, 'Unable to save website settings.'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
       <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Website Settings &amp; Leader Profile</h2>
       {msg && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
+      {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">{error}</div>}
       <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div><label className={labelCls}>Leader Name</label><input className={inputCls} value={form.leaderName} onChange={(e) => setForm({ ...form, leaderName: e.target.value })} /></div>
@@ -296,6 +345,7 @@ export const AdminSettingsModule: React.FC = () => {
 export const AdminAuditModule: React.FC = () => {
   const { isSuperAdmin } = usePortal();
   const [logs, setLogs] = useState<AuditLogRecord[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isSuperAdmin) return;
@@ -308,7 +358,10 @@ export const AdminAuditModule: React.FC = () => {
             .slice(0, 100)
         );
       })
-      .catch(() => setLogs([]));
+      .catch((err) => {
+        setError(formatFirebaseError(err, 'Unable to load audit logs.'));
+        setLogs([]);
+      });
   }, [isSuperAdmin]);
 
   if (!isSuperAdmin) return <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can inspect Audit Logs.</p>;
@@ -316,6 +369,7 @@ export const AdminAuditModule: React.FC = () => {
   return (
     <div className="space-y-6">
       <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Immutable Audit Logs</h2>
+      {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">{error}</div>}
       <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-[#68738A]"><th className="py-3.5 px-4 font-semibold">Timestamp</th><th className="py-3.5 px-4 font-semibold">Actor</th><th className="py-3.5 px-4 font-semibold">Action</th><th className="py-3.5 px-4 font-semibold">Summary</th></tr></thead>

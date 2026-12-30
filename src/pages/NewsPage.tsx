@@ -10,7 +10,7 @@ import { NEWS_CATEGORIES } from '../lib/types';
 
 export const NewsListPage: React.FC = () => {
   const { locationSlug: routeLocSlug } = useParams();
-  const { newsArticles, locations, locationNameBySlug } = usePortal();
+  const { newsArticles, locations, locationNameBySlug, pageText } = usePortal();
 
   const [category, setCategory] = useState('');
   const [selectedLoc, setSelectedLoc] = useState(routeLocSlug || '');
@@ -59,13 +59,13 @@ export const NewsListPage: React.FC = () => {
       <Reveal>
         <div className="pb-8 border-b border-[#E4E9F2] mb-8">
           <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-            Esise Ward Digital Newsroom
+            {pageText('news.eyebrow')}
           </p>
           <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63] mb-3">
-            {activeLoc ? `${locationNameBySlug(activeLoc)} News` : 'News & Updates'}
+            {activeLoc ? `${locationNameBySlug(activeLoc)} News` : pageText('news.title')}
           </h1>
           <p className="text-base text-[#68738A] max-w-3xl">
-            Every article, announcement, and field report is geographically classified by location within Esise Ward.
+            {pageText('news.intro')}
           </p>
         </div>
       </Reveal>
@@ -124,10 +124,10 @@ export const NewsListPage: React.FC = () => {
       {filtered.length === 0 ? (
         <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-12 text-center">
           <p className="font-serif-display text-2xl text-[#071B63] mb-2">
-            No Published Articles Found
+            {pageText('news.emptyTitle')}
           </p>
           <p className="text-sm text-[#68738A]">
-            Articles published through the Advanced Publishing Studio will appear here with full geographical classification.
+            {pageText('news.emptyBody')}
           </p>
         </div>
       ) : (
@@ -187,7 +187,7 @@ export const NewsListPage: React.FC = () => {
 
 export const NewsDetailPage: React.FC = () => {
   const { slug } = useParams();
-  const { newsArticles, projects, activities, locationNameBySlug, pollingCentreNameById } = usePortal();
+  const { newsArticles, projects, activities, locationNameBySlug, pollingCentreNameById, pageText } = usePortal();
 
   const article = newsArticles.find((n) => n.slug === slug || n.id === slug);
 
@@ -251,7 +251,7 @@ export const NewsDetailPage: React.FC = () => {
         to="/news"
         className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#1554C7] hover:text-[#E6007E] font-semibold mb-6 transition-colors"
       >
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to Newsroom
+        <ArrowLeft className="w-3.5 h-3.5" /> {pageText('news.detailBack')}
       </Link>
 
       <Reveal>
@@ -352,7 +352,7 @@ export const NewsDetailPage: React.FC = () => {
       {(article.galleryImageUrls || []).length > 0 && (
         <section className="mb-12">
           <h2 className="font-serif-display text-2xl font-semibold text-[#071B63] mb-4">
-            Article Photographs
+            {pageText('news.galleryHeading')}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {(article.galleryImageUrls || []).map((url, idx) => (
@@ -405,7 +405,7 @@ export const NewsDetailPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div>
           <h2 className="font-serif-display text-2xl font-semibold text-[#071B63] mb-4">
-            Related Location Projects
+            {pageText('news.relatedProjectsHeading')}
           </h2>
           {relatedProjects.length === 0 ? (
             <p className="text-sm text-[#68738A]">No linked projects in this location yet.</p>
@@ -423,7 +423,7 @@ export const NewsDetailPage: React.FC = () => {
         </div>
         <div>
           <h2 className="font-serif-display text-2xl font-semibold text-[#071B63] mb-4">
-            Related News
+            {pageText('news.relatedNewsHeading')}
           </h2>
           {relatedNews.length === 0 ? (
             <p className="text-sm text-[#68738A]">No other articles in this location yet.</p>

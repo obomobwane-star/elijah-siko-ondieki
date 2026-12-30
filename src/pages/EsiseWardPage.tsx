@@ -16,6 +16,7 @@ export const EsiseWardPage: React.FC = () => {
     activities,
     locationNameBySlug,
     subLocationNameBySlug,
+    pageText,
   } = usePortal();
 
   const [pcSearch, setPcSearch] = useState('');
@@ -40,26 +41,26 @@ export const EsiseWardPage: React.FC = () => {
     <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-12 md:py-16">
       <div className="mb-10 pb-8 border-b border-[#E4E9F2]">
         <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-          Nyamira County · Borabu Constituency
+          {pageText('ward.eyebrow')}
         </p>
         <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63] mb-4">
-          Esise Ward Geographical Portal
+          {pageText('ward.title')}
         </h1>
         <p className="text-base text-[#68738A] max-w-3xl leading-relaxed">
-          Explore the configurable administrative hierarchy of Esise Ward across {locations.length} locations, {subLocations.length} sub-locations, and {pollingCentres.length} identified polling centres. Preliminary records are clearly labeled until verified by an administrator.
+          {pageText('ward.intro')} ({locations.length} locations, {subLocations.length} sub-locations, {pollingCentres.length} polling centres).
         </p>
       </div>
 
       <section className="mb-14">
         <h2 className="font-serif-display text-2xl md:text-3xl font-semibold text-[#071B63] mb-5">
-          Interactive Ward Map
+          {pageText('ward.mapHeading')}
         </h2>
         <EsiseWardMap heightClass="h-[500px]" />
       </section>
 
       <section className="mb-16">
         <h2 className="font-serif-display text-2xl md:text-3xl font-semibold text-[#071B63] mb-6">
-          Administrative Locations &amp; Sub-locations
+          {pageText('ward.locationsHeading')}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {locations.map((loc) => {
@@ -129,10 +130,10 @@ export const EsiseWardPage: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
           <div>
             <h2 className="font-serif-display text-2xl md:text-3xl font-semibold text-[#071B63]">
-              Polling Centres Directory ({pollingCentres.length})
+              {pageText('ward.pollingHeading')} ({pollingCentres.length})
             </h2>
             <p className="text-sm text-[#68738A] mt-1">
-              Initial preliminary list of identified polling centres. Administrative links and GPS coordinates are updated upon verification.
+              {pageText('ward.pollingIntro')}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
@@ -208,7 +209,7 @@ export const EsiseWardPage: React.FC = () => {
               {filteredCentres.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-10 px-4 text-center text-[#68738A] text-sm">
-                    No polling centres match your search filter.
+                    {pageText('ward.pollingEmpty')}
                   </td>
                 </tr>
               )}

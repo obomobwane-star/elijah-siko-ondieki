@@ -14,7 +14,7 @@ import {
 } from '../lib/types';
 
 export const ProjectsPage: React.FC = () => {
-  const { projects, locationNameBySlug, subLocationNameBySlug } = usePortal();
+  const { projects, locationNameBySlug, subLocationNameBySlug, pageText } = usePortal();
   const [params] = useSearchParams();
 
   const [locationSlug, setLocationSlug] = useState(params.get('location') || '');
@@ -50,13 +50,13 @@ export const ProjectsPage: React.FC = () => {
     <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-12 md:py-16">
       <div className="pb-8 border-b border-[#E4E9F2] mb-8">
         <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-          Public Accountability Register
+          {pageText('projects.eyebrow')}
         </p>
         <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63] mb-3">
-          Esise Ward Projects &amp; Proposals
+          {pageText('projects.title')}
         </h1>
         <p className="text-base text-[#68738A] max-w-3xl">
-          Every entry clearly distinguishes between personally initiated work, supported work, government projects, community-led initiatives, and future proposals.
+          {pageText('projects.intro')}
         </p>
       </div>
 
@@ -117,10 +117,10 @@ export const ProjectsPage: React.FC = () => {
       {filtered.length === 0 ? (
         <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-12 text-center">
           <p className="font-serif-display text-2xl text-[#071B63] mb-2">
-            No Projects Match These Filters
+            {pageText('projects.emptyTitle')}
           </p>
           <p className="text-sm text-[#68738A] max-w-lg mx-auto">
-            Verified projects, ongoing initiatives, and future proposals published via the Administration Dashboard will appear here automatically.
+            {pageText('projects.emptyBody')}
           </p>
         </div>
       ) : (
@@ -165,6 +165,7 @@ export const ProjectDetailPage: React.FC = () => {
     locationNameBySlug,
     subLocationNameBySlug,
     pollingCentreNameById,
+    pageText,
   } = usePortal();
 
   const project = projects.find((p) => p.id === projectId || p.slug === projectId);
@@ -199,7 +200,7 @@ export const ProjectDetailPage: React.FC = () => {
         to="/projects"
         className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#1554C7] hover:text-[#E6007E] font-semibold mb-6 transition-colors"
       >
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to Projects Register
+        <ArrowLeft className="w-3.5 h-3.5" /> {pageText('projects.detailBack')}
       </Link>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-10 border-b border-[#E4E9F2]">
@@ -230,7 +231,7 @@ export const ProjectDetailPage: React.FC = () => {
         <aside className="lg:col-span-5">
           <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 md:p-8">
             <h2 className="font-serif-display text-2xl font-semibold text-[#071B63] mb-5 pb-3 border-b border-[#E4E9F2]">
-              Record Metadata
+              {pageText('projects.metadataHeading')}
             </h2>
             <dl className="divide-y divide-[#E4E9F2] text-sm">
               {[
@@ -311,11 +312,11 @@ export const ProjectDetailPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-12">
         <section className="lg:col-span-7">
           <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-5">
-            Progress History
+            {pageText('projects.progressHeading')}
           </h2>
           {updates.length === 0 ? (
             <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">
-              No progress log entries recorded yet for this project.
+              {pageText('projects.progressEmpty')}
             </p>
           ) : (
             <div className="divide-y divide-[#E4E9F2] bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-hidden">
@@ -334,7 +335,7 @@ export const ProjectDetailPage: React.FC = () => {
 
         <section className="lg:col-span-5">
           <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-5">
-            Related Location News
+            {pageText('projects.relatedNewsHeading')}
           </h2>
           {relatedNews.length === 0 ? (
             <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">

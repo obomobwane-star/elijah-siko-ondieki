@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
 import {
   ArrowDown,
@@ -20,9 +20,10 @@ import {
 import { db } from '../../lib/firebase';
 import { EDITORIAL_ASSETS } from '../../lib/assets';
 import { DEFAULT_PAGE_LAYOUTS } from '../../lib/baselineData';
-import { makeDocId } from '../../lib/utils';
+import { formatFirebaseError, makeDocId } from '../../lib/utils';
 import { usePortal } from '../../contexts/PortalContext';
 import { SectionRenderer } from '../../components/SectionRenderer';
+import { MediaUploadInput } from '../../components/MediaUploadInput';
 import { ConfirmDialog } from '../../components/MotionPrimitives';
 import type {
   PageLayoutRecord,
@@ -64,14 +65,6 @@ const BG_OPTIONS: Array<{ value: PageSectionBackground; label: string }> = [
   { value: 'image', label: 'Background Image Overlay' },
 ];
 
-const PRESET_IMAGES = [
-  { label: 'Borabu Highlands Hero', url: EDITORIAL_ASSETS.heroHighlands },
-  { label: 'Mecheo Reference', url: EDITORIAL_ASSETS.locationMecheo },
-  { label: 'Ekerubo Reference', url: EDITORIAL_ASSETS.locationEkerubo },
-  { label: 'Esise Reference', url: EDITORIAL_ASSETS.locationEsise },
-  { label: 'Community Civic Hall', url: EDITORIAL_ASSETS.communityCivicHall },
-];
-
 export const AdminPageBuilderModule: React.FC = () => {
   const { pageLayouts, user, isEditor, refreshData, logAudit } = usePortal();
 
@@ -82,6 +75,7 @@ export const AdminPageBuilderModule: React.FC = () => {
     for (const p of pageLayouts) map[p.id] = p;
     return map;
   });
+  const [dirty, setDirty] = useState(false);
 
   const activePage = localPages[selectedPageId] || DEFAULT_PAGE_LAYOUTS[0];
   const [sections, setSections] = useState<PageSection[]>(activePage.draftSections || []);
@@ -96,7 +90,30 @@ export const AdminPageBuilderModule: React.FC = () => {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [lastPublishIntent, setLastPublishIntent] = useState<boolean>(false);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!pageLayouts.length) return;
+    setLocalPages((prev) => {
+      const next: Record<string, PageLayoutRecord> = { ...prev };
+      for (const def of DEFAULT_PAGE_LAYOUTS) {
+        if (!next[def.id]) next[def.id] = def;
+      }
+      for (const p of pageLayouts) {
+        next[p.id] = p;
+      }
+      return next;
+    });
+    if (!dirty) {
+      const fresh = pageLayouts.find((p) => p.id === selectedPageId);
+      if (fresh) {
+        setSections(fresh.draftSections || fresh.publishedSections || []);
+        setSeoTitle(fresh.seoTitle || '');
+        setSeoDescription(fresh.seoDescription || '');
+      }
+    }
+  }, [pageLayouts, selectedPageId, dirty]);
 
   const selectedSection = useMemo(
     () => sections.find((s) => s.id === selectedSectionId) || null,
@@ -110,6 +127,7 @@ export const AdminPageBuilderModule: React.FC = () => {
     setSeoTitle(next.seoTitle || '');
     setSeoDescription(next.seoDescription || '');
     setSelectedSectionId(next.draftSections?.[0]?.id || null);
+    setDirty(false);
     setMsg(null);
   };
 
@@ -132,14 +150,17 @@ export const AdminPageBuilderModule: React.FC = () => {
     setSections((prev) => [...prev, newSection]);
     setSelectedSectionId(newSection.id);
     setShowAddMenu(false);
+    setDirty(true);
   };
 
   const updateSection = (id: string, patch: Partial<PageSection>) => {
+    setDirty(true);
     setSections((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   };
 
   const moveSection = (from: number, to: number) => {
     if (to < 0 || to >= sections.length || from === to) return;
+    setDirty(true);
     setSections((prev) => {
       const next = [...prev];
       const [moved] = next.splice(from, 1);
@@ -153,6 +174,7 @@ export const AdminPageBuilderModule: React.FC = () => {
     if (idx === -1) return;
     const orig = sections[idx];
     const copy: PageSection = { ...orig, id: makeDocId('sec'), heading: `${orig.heading || 'Section'} (Copy)` };
+    setDirty(true);
     setSections((prev) => {
       const next = [...prev];
       next.splice(idx + 1, 0, copy);
@@ -163,6 +185,7 @@ export const AdminPageBuilderModule: React.FC = () => {
 
   const confirmDelete = () => {
     if (!deleteTargetId) return;
+    setDirty(true);
     setSections((prev) => prev.filter((s) => s.id !== deleteTargetId));
     if (selectedSectionId === deleteTargetId) setSelectedSectionId(null);
     setDeleteTargetId(null);
@@ -173,6 +196,7 @@ export const AdminPageBuilderModule: React.FC = () => {
       setMsg({ tone: 'err', text: 'Only Editors and Super Admins can modify page layouts.' });
       return;
     }
+    setLastPublishIntent(publish);
     setBusy(true);
     setMsg(null);
     const now = new Date().toISOString();
@@ -202,6 +226,7 @@ export const AdminPageBuilderModule: React.FC = () => {
     try {
       await setDoc(doc(db, 'pageLayouts', payload.id), payload);
       setLocalPages((prev) => ({ ...prev, [payload.id]: payload }));
+      setDirty(false);
       await logAudit(
         publish ? 'publish_page_layout' : 'save_page_draft',
         'pageLayout',
@@ -212,16 +237,13 @@ export const AdminPageBuilderModule: React.FC = () => {
       setMsg({
         tone: 'ok',
         text: publish
-          ? `${payload.title} published live (${sections.filter((s) => s.visible).length} visible sections).`
-          : `Draft saved for ${payload.title}. Publish when ready to go live.`,
+          ? `${payload.title} published live to Firestore (${sections.filter((s) => s.visible).length} visible sections).`
+          : `Draft saved to Firestore for ${payload.title}. Publish when ready to go live.`,
       });
     } catch (err) {
-      const text = err instanceof Error ? err.message : 'Unable to save page layout.';
       setMsg({
         tone: 'err',
-        text: text.includes('Missing or insufficient permissions')
-          ? 'Firestore rules for pageLayouts are updated in this repository but await your authorization to deploy. Preview works locally right now.'
-          : text,
+        text: formatFirebaseError(err, 'Unable to save page layout.'),
       });
     } finally {
       setBusy(false);
@@ -298,13 +320,22 @@ export const AdminPageBuilderModule: React.FC = () => {
 
       {msg && (
         <div
-          className={`rounded-[2px] border px-4 py-2.5 text-xs font-medium ${
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-[2px] border px-4 py-2.5 text-xs font-medium ${
             msg.tone === 'ok'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-amber-300 bg-amber-50 text-amber-900'
+              : 'border-red-300 bg-red-50 text-red-900'
           }`}
         >
-          {msg.text}
+          <span>{msg.text}</span>
+          {msg.tone === 'err' && (
+            <button
+              type="button"
+              onClick={() => void persistPage(lastPublishIntent)}
+              className="rounded-[2px] border border-red-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-800 hover:bg-red-100"
+            >
+              Retry
+            </button>
+          )}
         </div>
       )}
 
@@ -526,29 +557,13 @@ export const AdminPageBuilderModule: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
-                  Image URL (Hero / Banner / Rich Text)
-                </label>
-                <input
-                  value={selectedSection.imageUrl || ''}
-                  onChange={(e) => updateSection(selectedSection.id, { imageUrl: e.target.value })}
-                  placeholder="https://... or choose preset below"
-                  className="w-full rounded-[2px] border border-[#E4E9F2] px-3 py-1.5 text-xs"
-                />
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {PRESET_IMAGES.map((p) => (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => updateSection(selectedSection.id, { imageUrl: p.url })}
-                      className="rounded-[2px] border border-[#E4E9F2] bg-[#F5F7FC] px-2 py-0.5 text-[10px] text-[#071B63] hover:border-[#1554C7]"
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <MediaUploadInput
+                label="Section Image (Hero / Banner / Rich Text)"
+                value={selectedSection.imageUrl || ''}
+                onChange={(url) => updateSection(selectedSection.id, { imageUrl: url })}
+                folder="images"
+                showPresets
+              />
 
               <div className="grid grid-cols-2 gap-2">
                 <div>

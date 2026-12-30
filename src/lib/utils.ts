@@ -24,9 +24,76 @@ export function safeUrl(url?: string): string {
     trimmed.startsWith('/src/assets/') ||
     trimmed.startsWith('/assets/')
   ) {
-    return trimmed;
+    return trimmed.slice(0, 1000);
   }
   return '';
+}
+
+export function normalizeWhatsAppUrl(raw?: string): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) return trimmed.slice(0, 1000);
+  if (trimmed.startsWith('wa.me/')) return `https://${trimmed}`.slice(0, 1000);
+  const digits = trimmed.replace(/[^\d]/g, '');
+  if (digits.length >= 9 && digits.length <= 15) return `https://wa.me/${digits}`;
+  return '';
+}
+
+export function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) out[k] = v;
+  }
+  return out as T;
+}
+
+export function formatFirebaseError(error: unknown, fallback = 'Save failed.'): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : fallback;
+
+  if (code === 'permission-denied' || message.includes('Missing or insufficient permissions')) {
+    return `Permission denied (Firestore rule rejected this write). Verify your account email is verified and holds super_admin/editor permissions, and that updated security rules are deployed. [${code || 'permission-denied'}]`;
+  }
+  if (code === 'unauthenticated') {
+    return 'Your sign-in session expired or is missing. Sign in again and retry. [unauthenticated]';
+  }
+  if (code === 'invalid-argument') {
+    return `Invalid data format rejected by Firestore: ${message} [invalid-argument]`;
+  }
+  if (code === 'failed-precondition') {
+    return `Database precondition failed (index or state mismatch): ${message} [failed-precondition]`;
+  }
+  if (code === 'unavailable' || code === 'deadline-exceeded') {
+    return `Network timeout or Firestore temporarily unavailable. Check your connection and retry. [${code}]`;
+  }
+  if (code === 'resource-exhausted') {
+    return 'Firebase daily quota exceeded. Please try again later or check project billing. [resource-exhausted]';
+  }
+  if (code === 'storage/unauthorized') {
+    return 'Firebase Storage denied this upload. Verify Storage security rules allow verified editor/super_admin uploads. [storage/unauthorized]';
+  }
+  if (code === 'storage/canceled') {
+    return 'Upload was canceled. [storage/canceled]';
+  }
+  if (code === 'storage/quota-exceeded') {
+    return 'Firebase Storage quota exceeded. [storage/quota-exceeded]';
+  }
+  if (code === 'storage/bucket-not-found' || code === 'storage/project-not-found') {
+    return 'Firebase Storage bucket is not initialized yet in this Firebase project. Enable Storage in Firebase Console or paste a hosted https:// URL. [' + code + ']';
+  }
+  if (code === 'storage/retry-limit-exceeded') {
+    return 'Upload timed out due to network issues. Please retry. [storage/retry-limit-exceeded]';
+  }
+  return code ? `${message} [${code}]` : message;
 }
 
 export function getVideoEmbedUrl(url?: string): string | null {

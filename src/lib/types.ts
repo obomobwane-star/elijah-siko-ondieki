@@ -116,6 +116,7 @@ export interface SiteSettings {
   priorities?: PriorityItem[];
   faqs?: FaqItem[];
   testimonials?: TestimonialItem[];
+  pageTexts?: Record<string, string>;
   directoryImported?: boolean;
   updatedAt?: string;
 }
@@ -372,6 +373,7 @@ export interface MediaItemRecord {
   id: string;
   title: string;
   caption?: string;
+  altText?: string;
   mediaType: 'photo' | 'video';
   url: string;
   thumbnailUrl?: string;

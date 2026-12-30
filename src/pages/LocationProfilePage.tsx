@@ -20,6 +20,7 @@ export const LocationProfilePage: React.FC = () => {
     activities,
     mediaItems,
     reports,
+    pageText,
   } = usePortal();
 
   const location = locations.find((l) => l.slug === locationSlug);
@@ -144,7 +145,7 @@ export const LocationProfilePage: React.FC = () => {
         {!subLocation && childSubs.length > 0 && (
           <section>
             <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-5">
-              Sub-locations in {location.name}
+              {pageText('location.subLocationsHeading')} in {location.name}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {childSubs.map((sub) => (
@@ -171,7 +172,7 @@ export const LocationProfilePage: React.FC = () => {
 
         <section>
           <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-5">
-            {pageTitle} Map View
+            {pageTitle} {pageText('location.mapHeading')}
           </h2>
           <EsiseWardMap heightClass="h-[380px]" focusLocationSlug={location.slug} />
         </section>
@@ -180,7 +181,7 @@ export const LocationProfilePage: React.FC = () => {
         <section>
           <div className="flex items-end justify-between border-b border-[#071B63]/20 pb-3 mb-6">
             <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">
-              Projects &amp; Development Proposals
+              {pageText('location.projectsHeading')}
             </h2>
             <Link to={`/projects?location=${location.slug}`} className="text-xs font-semibold text-[#1554C7] hover:text-[#E6007E] uppercase tracking-wider transition-colors">
               Filter in Register
@@ -188,7 +189,7 @@ export const LocationProfilePage: React.FC = () => {
           </div>
           {locProjects.length === 0 ? (
             <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">
-              No projects or proposals have been assigned to {pageTitle} yet.
+              {pageText('location.projectsEmpty')}
             </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -216,11 +217,11 @@ export const LocationProfilePage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           <section>
             <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] border-b border-[#071B63]/20 pb-3 mb-5">
-              News Articles
+              {pageText('location.newsHeading')}
             </h2>
             {locNews.length === 0 ? (
               <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">
-                No news articles linked to {pageTitle} yet.
+                {pageText('location.newsEmpty')}
               </p>
             ) : (
               <div className="divide-y divide-[#E4E9F2] bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-hidden">
@@ -241,11 +242,11 @@ export const LocationProfilePage: React.FC = () => {
 
           <section>
             <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] border-b border-[#071B63]/20 pb-3 mb-5">
-              Community Activities
+              {pageText('location.activitiesHeading')}
             </h2>
             {locActivities.length === 0 ? (
               <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">
-                No community activities recorded for {pageTitle} yet.
+                {pageText('location.activitiesEmpty')}
               </p>
             ) : (
               <div className="divide-y divide-[#E4E9F2] bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-hidden">
@@ -267,11 +268,11 @@ export const LocationProfilePage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           <section>
             <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] border-b border-[#071B63]/20 pb-3 mb-5">
-              Assigned Polling Centres
+              {pageText('location.pollingHeading')}
             </h2>
             {locCentres.length === 0 ? (
               <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">
-                No polling centres have been assigned to {pageTitle} yet. Administrators can map the 23 preliminary centres in the Admin Dashboard.
+                {pageText('location.pollingEmpty')}
               </p>
             ) : (
               <ul className="divide-y divide-[#E4E9F2] bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-hidden">
@@ -289,11 +290,11 @@ export const LocationProfilePage: React.FC = () => {
 
           <section>
             <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] border-b border-[#071B63]/20 pb-3 mb-5">
-              Reports &amp; Publications
+              {pageText('location.reportsHeading')}
             </h2>
             {locReports.length === 0 ? (
               <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">
-                No reports assigned to {pageTitle} yet.
+                {pageText('location.reportsEmpty')}
               </p>
             ) : (
               <ul className="divide-y divide-[#E4E9F2] bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-hidden">
@@ -315,7 +316,7 @@ export const LocationProfilePage: React.FC = () => {
         {(locPhotos.length > 0 || locVideos.length > 0) && (
           <section>
             <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] border-b border-[#071B63]/20 pb-3 mb-6">
-              Photographs &amp; Videos
+              {pageText('location.mediaHeading')}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {locPhotos.map((m) => (

@@ -6,7 +6,7 @@ import { EDITORIAL_ASSETS } from '../lib/assets';
 import { formatDate, getVideoEmbedUrl, safeUrl } from '../lib/utils';
 
 export const PhotoGalleryPage: React.FC = () => {
-  const { mediaItems, locations, locationNameBySlug } = usePortal();
+  const { mediaItems, locations, locationNameBySlug, pageText } = usePortal();
   const [locFilter, setLocFilter] = useState('');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -63,13 +63,13 @@ export const PhotoGalleryPage: React.FC = () => {
     <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-12 md:py-16">
       <div className="pb-8 border-b border-[#E4E9F2] mb-8">
         <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-          Visual Archive
+          {pageText('photos.eyebrow')}
         </p>
         <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63] mb-3">
-          Photo Gallery
+          {pageText('photos.title')}
         </h1>
         <p className="text-base text-[#68738A] max-w-3xl">
-          Every uploaded photograph is traceable to its album, date, linked record, and location inside Esise Ward.
+          {pageText('photos.intro')}
         </p>
       </div>
 
@@ -109,7 +109,7 @@ export const PhotoGalleryPage: React.FC = () => {
             onClick={() => setLightboxIdx(idx)}
             className="text-left bg-white border border-[#E4E9F2] rounded-xl overflow-hidden shadow-sm hover:border-[#1554C7] hover:shadow-md transition-all block"
           >
-            <ImageWithFallback src={photo.url} alt={photo.title} />
+            <ImageWithFallback src={photo.url} alt={('altText' in photo && photo.altText) || photo.title} />
             <div className="p-4">
               <p className="text-sm font-semibold text-[#071B63] truncate">{photo.title}</p>
               <p className="text-xs text-[#68738A] mt-1">
@@ -138,7 +138,7 @@ export const PhotoGalleryPage: React.FC = () => {
           <div className="max-w-4xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl">
             <img
               src={safeUrl(activePhoto.url)}
-              alt={activePhoto.title}
+              alt={('altText' in activePhoto && activePhoto.altText) || activePhoto.title}
               referrerPolicy="no-referrer"
               className="w-full max-h-[70vh] object-contain bg-[#041142]"
             />
@@ -162,30 +162,30 @@ export const PhotoGalleryPage: React.FC = () => {
 };
 
 export const VideoGalleryPage: React.FC = () => {
-  const { mediaItems, locationNameBySlug } = usePortal();
+  const { mediaItems, locationNameBySlug, pageText } = usePortal();
   const videos = mediaItems.filter((m) => m.isPublished && m.mediaType === 'video');
 
   return (
     <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-12 md:py-16">
       <div className="pb-8 border-b border-[#E4E9F2] mb-10">
         <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-          Media Archive
+          {pageText('videos.eyebrow')}
         </p>
         <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63] mb-3">
-          Video Gallery
+          {pageText('videos.title')}
         </h1>
         <p className="text-base text-[#68738A] max-w-3xl">
-          Recorded public forums, site updates, and community addresses linked to Esise Ward locations.
+          {pageText('videos.intro')}
         </p>
       </div>
 
       {videos.length === 0 ? (
         <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-12 text-center">
           <p className="font-serif-display text-2xl text-[#071B63] mb-2">
-            No Videos Published Yet
+            {pageText('videos.emptyTitle')}
           </p>
           <p className="text-sm text-[#68738A]">
-            Administrators can add YouTube or Vimeo video entries through the Media Library dashboard.
+            {pageText('videos.emptyBody')}
           </p>
         </div>
       ) : (

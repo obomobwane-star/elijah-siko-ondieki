@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
 import { CheckCircle2, MapPin, ShieldCheck } from 'lucide-react';
 import { usePortal } from '../contexts/PortalContext';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { makeDocId, safeUrl } from '../lib/utils';
+import { db } from '../lib/firebase';
+import { formatFirebaseError, makeDocId, safeUrl } from '../lib/utils';
 import type { SubmissionType } from '../lib/types';
 
 export const ContactPage: React.FC = () => {
-  const { settings, locations } = usePortal();
+  const { settings, locations, pageText } = usePortal();
 
   const [senderName, setSenderName] = useState('');
   const [contactChannel, setContactChannel] = useState('');
@@ -66,12 +66,7 @@ export const ContactPage: React.FC = () => {
       setAttachmentUrl('');
       setLocationSlug('');
     } catch (err) {
-      setError('Unable to submit your message right now. Please try again later.');
-      try {
-        handleFirestoreError(err, OperationType.CREATE, `contactMessages/${id}`);
-      } catch {
-        // Logged above
-      }
+      setError(formatFirebaseError(err, 'submitting your message'));
     } finally {
       setSubmitting(false);
     }
@@ -81,13 +76,13 @@ export const ContactPage: React.FC = () => {
     <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-12 md:py-16">
       <div className="pb-8 border-b border-[#E4E9F2] mb-10">
         <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-          Public Community Engagement
+          {pageText('contact.eyebrow')}
         </p>
         <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63] mb-3">
-          Contact &amp; Community Feedback
+          {pageText('contact.title')}
         </h1>
         <p className="text-base text-[#68738A] max-w-3xl">
-          Submit messages, development suggestions, community concerns, or project observations for review by the office. Personal contact details are kept strictly private and are never displayed publicly.
+          {pageText('contact.intro')}
         </p>
       </div>
 
@@ -97,10 +92,10 @@ export const ContactPage: React.FC = () => {
             <div className="py-10 text-center">
               <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto mb-3" />
               <h2 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-2">
-                Submission Received
+                {pageText('contact.receivedTitle')}
               </h2>
               <p className="text-sm text-[#68738A] max-w-md mx-auto mb-6">
-                Thank you. Your submission has been securely logged for administrative review.
+                {pageText('contact.receivedBody')}
               </p>
               <button
                 type="button"
@@ -237,7 +232,7 @@ export const ContactPage: React.FC = () => {
                 disabled={submitting}
                 className="px-6 py-3 rounded-lg bg-[#E6007E] hover:bg-[#C8006D] text-white text-sm font-semibold disabled:opacity-60 transition-colors shadow-sm"
               >
-                {submitting ? 'Submitting...' : 'Submit Message'}
+                {submitting ? 'Submitting...' : pageText('contact.submitLabel')}
               </button>
             </form>
           )}
@@ -246,7 +241,7 @@ export const ContactPage: React.FC = () => {
         <aside className="lg:col-span-5 space-y-6">
           <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-7">
             <h2 className="font-serif-display text-2xl font-semibold text-[#071B63] mb-4">
-              Office Information
+              {pageText('contact.officeHeading')}
             </h2>
             <div className="space-y-3 text-sm text-[#17213A]">
               <p className="flex items-start gap-2.5">
@@ -270,11 +265,11 @@ export const ContactPage: React.FC = () => {
             <div className="flex items-center gap-2 mb-3 text-[#FF8ACA]">
               <ShieldCheck className="w-5 h-5" />
               <h3 className="text-xs uppercase tracking-[0.16em] font-sans font-semibold">
-                Privacy Safeguard
+                {pageText('contact.privacyHeading')}
               </h3>
             </div>
             <p className="text-sm text-white/85 leading-relaxed">
-              Resident submissions are write-only for the public and can only be read or moderated by verified administrators. Names, phone numbers, and emails are never published on public pages.
+              {pageText('contact.privacyBody')}
             </p>
           </div>
         </aside>

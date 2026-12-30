@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { usePortal } from '../../contexts/PortalContext';
 import { db } from '../../lib/firebase';
+import { formatFirebaseError } from '../../lib/utils';
 import {
   DEFAULT_SITE_SETTINGS,
   PRELIMINARY_LOCATIONS,
@@ -103,6 +104,8 @@ export const AdminDashboardPage: React.FC = () => {
     mediaItems,
     pageLayouts,
     locationsFromDb,
+    settings,
+    dataError,
     refreshData,
     logAudit,
   } = usePortal();
@@ -110,7 +113,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [tab, setTab] = useState<AdminTab>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [importMsg, setImportMsg] = useState<string | null>(null);
+  const [importMsg, setImportMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -189,6 +192,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       batch.set(doc(db, 'settings', 'site'), {
         ...DEFAULT_SITE_SETTINGS,
+        ...settings,
         directoryImported: true,
         updatedAt: now,
       });
@@ -196,9 +200,15 @@ export const AdminDashboardPage: React.FC = () => {
       await batch.commit();
       await logAudit('import_directory', 'geography', 'esise-ward', 'Imported 3 locations, 6 sub-locations, and 23 preliminary polling centres');
       await refreshData();
-      setImportMsg('Preliminary Esise Ward directory imported cleanly into the database (3 locations, 6 sub-locations, 23 polling centres).');
+      setImportMsg({
+        tone: 'ok',
+        text: 'Preliminary Esise Ward directory imported cleanly into the database (3 locations, 6 sub-locations, 23 polling centres).',
+      });
     } catch (err) {
-      setImportMsg(err instanceof Error ? err.message : 'Directory import failed.');
+      setImportMsg({
+        tone: 'err',
+        text: formatFirebaseError(err, 'importing the Esise Ward directory'),
+      });
     } finally {
       setImporting(false);
     }
@@ -283,9 +293,28 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             )}
 
+            {dataError && (
+              <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-sm flex flex-wrap items-center justify-between gap-3">
+                <span>{dataError}</span>
+                <button
+                  type="button"
+                  onClick={() => void refreshData()}
+                  className="px-3 py-1 rounded-md border border-amber-400 bg-white text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                >
+                  Retry Load
+                </button>
+              </div>
+            )}
+
             {importMsg && (
-              <div className="p-4 rounded-xl bg-blue-50 border border-[#1554C7]/25 text-[#071B63] text-sm">
-                {importMsg}
+              <div
+                className={`p-4 rounded-xl border text-sm ${
+                  importMsg.tone === 'ok'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-red-50 border-red-300 text-red-900'
+                }`}
+              >
+                {importMsg.text}
               </div>
             )}
 

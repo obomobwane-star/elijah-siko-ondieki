@@ -1,0 +1,62 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapSuperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'mosiriagrow@gmail.com';
+    }
+
+    function hasRoleClaim(roleName) {
+      return isSignedIn() && ('role' in request.auth.token) && request.auth.token.role == roleName;
+    }
+
+    function isEditor() {
+      return isBootstrapSuperAdmin()
+        || hasRoleClaim('super_admin')
+        || hasRoleClaim('editor');
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Branding & editorial images (public read, editor/super_admin write, max 10 MB)
+    match /images/{fileName} {
+      allow read: if true;
+      allow write: if isEditor()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    match /branding/{fileName} {
+      allow read: if true;
+      allow write: if isEditor()
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Videos (public read, editor/super_admin write, max 80 MB)
+    match /videos/{fileName} {
+      allow read: if true;
+      allow write: if isEditor()
+        && request.resource.size < 80 * 1024 * 1024
+        && request.resource.contentType.matches('video/.*');
+    }
+
+    // Official documents & PDFs (public read, editor/super_admin write, max 20 MB)
+    match /documents/{fileName} {
+      allow read: if true;
+      allow write: if isEditor()
+        && request.resource.size < 20 * 1024 * 1024
+        && (
+          request.resource.contentType == 'application/pdf'
+          || request.resource.contentType.matches('image/.*')
+          || request.resource.contentType.matches('application/vnd\\.openxmlformats-officedocument.*')
+        );
+    }
+  }
+}

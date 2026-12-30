@@ -6,7 +6,7 @@ import { formatDate } from '../lib/utils';
 import { ACTIVITY_CATEGORIES } from '../lib/types';
 
 export const ActivitiesPage: React.FC = () => {
-  const { activities, locationNameBySlug, subLocationNameBySlug, pollingCentreNameById } =
+  const { activities, locationNameBySlug, subLocationNameBySlug, pollingCentreNameById, pageText } =
     usePortal();
 
   const [locationSlug, setLocationSlug] = useState('');
@@ -29,13 +29,13 @@ export const ActivitiesPage: React.FC = () => {
     <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-12 md:py-16">
       <div className="pb-8 border-b border-[#E4E9F2] mb-8">
         <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
-          Chronological Register
+          {pageText('activities.eyebrow')}
         </p>
         <h1 className="font-serif-display text-4xl md:text-5xl font-semibold text-[#071B63] mb-3">
-          Community Activities
+          {pageText('activities.title')}
         </h1>
         <p className="text-base text-[#68738A] max-w-3xl">
-          Documented public participation forums, community meetings, school visits, agricultural engagements, youth and women programs across Esise Ward.
+          {pageText('activities.intro')}
         </p>
       </div>
 
@@ -81,10 +81,10 @@ export const ActivitiesPage: React.FC = () => {
       {filtered.length === 0 ? (
         <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-12 text-center">
           <p className="font-serif-display text-2xl text-[#071B63] mb-2">
-            No Recorded Activities Match
+            {pageText('activities.emptyTitle')}
           </p>
           <p className="text-sm text-[#68738A]">
-            Community activities logged in the administration dashboard will display here in chronological order.
+            {pageText('activities.emptyBody')}
           </p>
         </div>
       ) : (
