@@ -311,6 +311,34 @@
       },
       "required": ["title", "mediaType", "url", "locationSlug", "isPublished", "uploadedBy", "createdAt"]
     },
+    "R2MediaAsset": {
+      "title": "R2MediaAsset",
+      "description": "Cloudflare R2 or legacy storage media asset metadata with visibility and CMS association.",
+      "type": "object",
+      "properties": {
+        "objectKey": { "type": "string", "maxLength": 260 },
+        "originalFilename": { "type": "string", "maxLength": 240 },
+        "title": { "type": "string", "maxLength": 160 },
+        "caption": { "type": "string", "maxLength": 500 },
+        "altText": { "type": "string", "maxLength": 240 },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "fileSize": { "type": "number" },
+        "uploadedAt": { "type": "string", "maxLength": 40 },
+        "uploadedBy": { "type": "string", "maxLength": 128 },
+        "mediaCategory": { "type": "string", "enum": ["images", "branding", "videos", "documents"] },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "storageProvider": { "type": "string", "enum": ["cloudflare-r2", "firebase-storage", "external"] },
+        "publicUrl": { "type": "string", "maxLength": 1000 },
+        "previousUrl": { "type": "string", "maxLength": 1000 },
+        "etag": { "type": "string", "maxLength": 128 },
+        "linkedEntityType": { "type": "string", "enum": ["none", "project", "news", "activity", "page", "banner", "report", "settings"] },
+        "linkedEntityId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["ready", "replaced", "deleted"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["objectKey", "originalFilename", "title", "mimeType", "fileSize", "uploadedAt", "uploadedBy", "mediaCategory", "visibility", "storageProvider", "status", "createdAt", "updatedAt"]
+    },
     "ReportItem": {
       "title": "ReportItem",
       "description": "Official report, document, or publication.",
@@ -412,6 +440,10 @@
     "/mediaItems/{mediaId}": {
       "schema": { "$ref": "#/entities/MediaItem" },
       "description": "Central media library items."
+    },
+    "/r2MediaAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/R2MediaAsset" },
+      "description": "Cloudflare R2 media metadata records with public/private visibility controls."
     },
     "/reports/{reportId}": {
       "schema": { "$ref": "#/entities/ReportItem" },

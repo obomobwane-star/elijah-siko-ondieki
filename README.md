@@ -54,3 +54,26 @@ This project includes a ready-to-use `vercel.json` configured for Vite SPA routi
 3. Copy the exact DNS records (A, CNAME, and any TXT verification record) displayed by Vercel into your DNS zone. Do **not** delete existing MX or unrelated records, and do not change nameservers unless you intend to move full DNS management.
 4. Wait for DNS propagation and automatic SSL certificate issuance in Vercel.
 5. Add both `www.elijahsiko.co.ke` and `elijahsiko.co.ke` to **Firebase Console → Authentication → Settings → Authorized domains**.
+
+## Cloudflare R2 Object Storage
+
+Media uploads use a **private** Cloudflare R2 bucket (`elijah-siko-media`) with server-side Firebase ID token verification, short-lived presigned upload/read URLs, `HeadObject` verification, and Firestore metadata records in `r2MediaAssets`. Existing Firebase Storage files and references remain untouched and compatible.
+
+### Required Vercel Environment Variables (Server-Side Only)
+Never prefix these with `VITE_` and never expose them to client code:
+- `R2_ACCOUNT_ID`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_BUCKET_NAME` (`elijah-siko-media`)
+- `R2_ENDPOINT`
+- `R2_REGION` (`auto`)
+
+Optional size-limit overrides: `R2_MAX_BRANDING_MB` (`5`), `R2_MAX_IMAGE_MB` (`15`), `R2_MAX_DOCUMENT_MB` (`25`), `R2_MAX_VIDEO_MB` (`100`).
+
+### R2 Bucket CORS Policy
+Paste `r2-cors.json` into **Cloudflare Dashboard → R2 → `elijah-siko-media` → Settings → CORS Policy**. It allows only `https://www.elijahsiko.co.ke`, `https://elijahsiko.co.ke`, and `https://elijah-siko-ondieki.vercel.app` (no wildcard origins). Keep public bucket access **disabled**.
+
+### Delivery Model
+- Public approved media (`public/...`): served via `GET /api/r2/media?key=public/...` (issues a short-lived signed `GetObject` redirect, supports video Range seeking, blocks `private/` keys).
+- Private documents (`private/...`): accessible only via authenticated `GET /api/r2/signed-url?key=...` (requires verified admin/staff Firebase ID token, 120-second signed URL).
+

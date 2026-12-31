@@ -388,6 +388,43 @@ export interface MediaItemRecord {
   createdAt: string;
 }
 
+export type R2MediaCategory = 'images' | 'branding' | 'videos' | 'documents';
+export type R2MediaVisibility = 'public' | 'private';
+export type StorageProviderType = 'cloudflare-r2' | 'firebase-storage' | 'external';
+export type R2LinkedEntityType =
+  | 'none'
+  | 'project'
+  | 'news'
+  | 'activity'
+  | 'page'
+  | 'banner'
+  | 'report'
+  | 'settings';
+
+export interface R2MediaAssetRecord {
+  id: string;
+  objectKey: string;
+  originalFilename: string;
+  title: string;
+  caption?: string;
+  altText?: string;
+  mimeType: string;
+  fileSize: number;
+  uploadedAt: string;
+  uploadedBy: string;
+  mediaCategory: R2MediaCategory;
+  visibility: R2MediaVisibility;
+  storageProvider: StorageProviderType;
+  publicUrl?: string;
+  previousUrl?: string;
+  etag?: string;
+  linkedEntityType?: R2LinkedEntityType;
+  linkedEntityId?: string;
+  status: 'ready' | 'replaced' | 'deleted';
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ReportRecord {
   id: string;
   title: string;

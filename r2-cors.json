@@ -1,0 +1,27 @@
+[
+  {
+    "AllowedOrigins": [
+      "https://www.elijahsiko.co.ke",
+      "https://elijahsiko.co.ke",
+      "https://elijah-siko-ondieki.vercel.app"
+    ],
+    "AllowedMethods": [
+      "GET",
+      "PUT",
+      "HEAD"
+    ],
+    "AllowedHeaders": [
+      "Content-Type",
+      "Content-Length",
+      "Cache-Control",
+      "If-Match",
+      "If-None-Match"
+    ],
+    "ExposeHeaders": [
+      "ETag",
+      "Content-Length",
+      "Content-Type"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]

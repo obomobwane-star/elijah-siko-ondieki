@@ -1218,9 +1218,10 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
             value={form.url}
             onChange={(url) => setForm({ ...form, url })}
             folder={filterType === 'photo' ? 'images' : 'videos'}
+            mediaKind={filterType === 'photo' ? 'image' : 'video'}
             accept={filterType === 'photo' ? 'image/*' : 'video/*'}
             showPresets={filterType === 'photo'}
-            maxMb={filterType === 'photo' ? 10 : 80}
+            maxMb={filterType === 'photo' ? 15 : 100}
           />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div><label className={labelCls}>Album</label><input className={inputCls} value={form.album} onChange={(e) => setForm({ ...form, album: e.target.value })} /></div>
@@ -1387,12 +1388,13 @@ export const AdminReportsModule: React.FC<{ defaultType?: ReportRecord['reportTy
             <div><label className={labelCls}>Location (optional)</label><select className={inputCls} value={form.locationSlug} onChange={(e) => setForm({ ...form, locationSlug: e.target.value })}><option value="">Ward-wide</option>{locations.map((l) => <option key={l.id} value={l.slug}>{l.name}</option>)}</select></div>
           </div>
           <MediaUploadInput
-            label="Document File (PDF/DOC) or URL"
+            label="Document File (PDF/DOC/XLS/CSV) or URL"
             value={form.fileUrl}
             onChange={(url) => setForm({ ...form, fileUrl: url })}
             folder="documents"
-            accept=".pdf,.doc,.docx,application/pdf"
-            maxMb={20}
+            mediaKind="document"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,application/pdf"
+            maxMb={25}
           />
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.isPublished} onChange={(e) => setForm({ ...form, isPublished: e.target.checked })} />

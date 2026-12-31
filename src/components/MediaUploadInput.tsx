@@ -1,15 +1,17 @@
-import React, { useRef, useState } from 'react';
-import { FolderOpen, Image as ImageIcon, Loader2, Upload, X } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Cloud, FileText, FolderOpen, Image as ImageIcon, Loader2, Upload, X, XCircle } from 'lucide-react';
 import { uploadPortalMedia } from '../lib/firebase';
+import { uploadFileToR2 } from '../lib/r2Client';
 import { formatFirebaseError, safeUrl } from '../lib/utils';
 import { ASSET_OPTIONS } from '../lib/assets';
 import { usePortal } from '../contexts/PortalContext';
+import type { R2MediaCategory } from '../lib/types';
 
 interface MediaUploadInputProps {
   label: string;
   value: string;
   onChange: (url: string) => void;
-  folder?: 'images' | 'videos' | 'documents' | 'branding';
+  folder?: R2MediaCategory;
   accept?: string;
   showPresets?: boolean;
   showLibrary?: boolean;
@@ -30,19 +32,53 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
   placeholder = 'https://... or upload a file',
   helperText,
   mediaKind = 'image',
-  maxMb = 10,
+  maxMb = 15,
 }) => {
-  const { mediaItems } = usePortal();
+  const { mediaItems, r2Assets, refreshData } = usePortal();
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const [provider, setProvider] = useState<'r2' | 'firebase'>('r2');
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [stageText, setStageText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
 
-  const libraryItems = mediaItems.filter((m) =>
-    mediaKind === 'video' ? m.mediaType === 'video' : m.mediaType === 'photo'
-  );
+  const combinedLibrary = useMemo(() => {
+    const r2Matches = r2Assets
+      .filter((a) => a.visibility === 'public' && a.status === 'ready' && Boolean(a.publicUrl))
+      .filter((a) => {
+        if (mediaKind === 'video') return a.mediaCategory === 'videos';
+        if (mediaKind === 'document') return a.mediaCategory === 'documents';
+        return a.mediaCategory === 'images' || a.mediaCategory === 'branding';
+      })
+      .map((a) => ({
+        id: `r2-${a.id}`,
+        title: a.title,
+        url: a.publicUrl || '',
+        altText: a.altText || a.title,
+        source: 'R2',
+      }));
+
+    const legacyMatches = mediaItems
+      .filter((m) =>
+        mediaKind === 'video'
+          ? m.mediaType === 'video'
+          : mediaKind === 'document'
+            ? false
+            : m.mediaType === 'photo'
+      )
+      .map((m) => ({
+        id: `fb-${m.id}`,
+        title: m.title,
+        url: m.url,
+        altText: m.altText || m.title,
+        source: 'Library',
+      }));
+
+    return [...r2Matches, ...legacyMatches];
+  }, [r2Assets, mediaItems, mediaKind]);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -58,14 +94,56 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
 
     setUploading(true);
     setProgress(0);
+
     try {
-      const res = await uploadPortalMedia(file, folder, (pct) => setProgress(pct));
-      onChange(res.url);
-      setSuccessMsg(`Uploaded to Firebase Storage (${(res.size / 1024).toFixed(0)} KB). Save this form to apply.`);
+      if (provider === 'r2') {
+        const controller = new AbortController();
+        abortRef.current = controller;
+        const res = await uploadFileToR2({
+          file,
+          category: folder,
+          visibility: 'public',
+          signal: controller.signal,
+          onStage: ({ stage, progress: pct }) => {
+            setProgress(pct);
+            setStageText(
+              stage === 'presigning'
+                ? 'Preparing...'
+                : stage === 'uploading'
+                  ? `Uploading ${pct}%`
+                  : stage === 'verifying'
+                    ? 'Verifying...'
+                    : stage === 'saving'
+                      ? 'Saving...'
+                      : 'Done'
+            );
+          },
+        });
+        onChange(res.publicUrl);
+        void refreshData();
+        setSuccessMsg(
+          `Uploaded & verified in Cloudflare R2 (${(res.size / 1024).toFixed(0)} KB). Save this form to apply.`
+        );
+      } else {
+        setStageText('Uploading to Firebase...');
+        const res = await uploadPortalMedia(file, folder, (pct) => setProgress(pct));
+        onChange(res.url);
+        setSuccessMsg(`Uploaded to Firebase Storage (${(res.size / 1024).toFixed(0)} KB). Save this form to apply.`);
+      }
     } catch (err) {
-      setError(formatFirebaseError(err, 'Upload failed.'));
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setError('Upload canceled.');
+      } else if (provider === 'r2') {
+        setError(
+          `${err instanceof Error ? err.message : 'Cloudflare R2 upload failed.'} (You can switch to Firebase Storage if R2 is not configured yet.)`
+        );
+      } else {
+        setError(formatFirebaseError(err, 'Upload failed.'));
+      }
     } finally {
+      abortRef.current = null;
       setUploading(false);
+      setStageText('');
       e.target.value = '';
     }
   };
@@ -74,9 +152,31 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A]">
-        {label}
-      </label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A]">
+          {label}
+        </label>
+        <div className="inline-flex items-center rounded-[2px] border border-[#E4E9F2] bg-[#F5F7FC] p-0.5 text-[10px] font-semibold">
+          <button
+            type="button"
+            onClick={() => setProvider('r2')}
+            className={`px-2 py-0.5 rounded-[2px] inline-flex items-center gap-1 transition-colors ${
+              provider === 'r2' ? 'bg-[#071B63] text-white' : 'text-[#68738A] hover:text-[#071B63]'
+            }`}
+          >
+            <Cloud className="w-2.5 h-2.5" /> R2
+          </button>
+          <button
+            type="button"
+            onClick={() => setProvider('firebase')}
+            className={`px-2 py-0.5 rounded-[2px] transition-colors ${
+              provider === 'firebase' ? 'bg-[#071B63] text-white' : 'text-[#68738A] hover:text-[#071B63]'
+            }`}
+          >
+            Firebase
+          </button>
+        </div>
+      </div>
 
       <div className="flex flex-wrap gap-2">
         <input
@@ -108,7 +208,7 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
           {uploading ? (
             <>
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {progress}%
+              {stageText || `${progress}%`}
             </>
           ) : (
             <>
@@ -118,12 +218,23 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
           )}
         </button>
 
-        {showLibrary && mediaKind !== 'document' && (
+        {uploading && abortRef.current && (
+          <button
+            type="button"
+            onClick={() => abortRef.current?.abort()}
+            className="inline-flex items-center gap-1 px-2 py-2 rounded-[2px] border border-red-200 bg-red-50 text-red-700 text-xs font-semibold shrink-0"
+            title="Cancel upload"
+          >
+            <XCircle className="h-3.5 w-3.5" />
+          </button>
+        )}
+
+        {showLibrary && (
           <button
             type="button"
             onClick={() => setLibraryOpen(true)}
             className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-[2px] border border-[#E4E9F2] bg-white text-xs font-semibold text-[#17213A] hover:border-[#1554C7] hover:text-[#1554C7] shrink-0"
-            title="Reuse existing Media Library file"
+            title="Choose from R2 & Media Library"
           >
             <FolderOpen className="h-3.5 w-3.5" />
             Library
@@ -212,8 +323,12 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
           >
             <div className="flex items-center justify-between border-b border-[#E4E9F2] pb-3 mb-4">
               <h3 className="font-serif text-xl text-[#071B63] inline-flex items-center gap-2">
-                <ImageIcon className="h-4 w-4 text-[#1554C7]" />
-                Select from Media Library
+                {mediaKind === 'document' ? (
+                  <FileText className="h-4 w-4 text-[#1554C7]" />
+                ) : (
+                  <ImageIcon className="h-4 w-4 text-[#1554C7]" />
+                )}
+                Select from Media Manager &amp; Library
               </h3>
               <button
                 type="button"
@@ -223,13 +338,13 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
                 Close
               </button>
             </div>
-            {libraryItems.length === 0 ? (
+            {combinedLibrary.length === 0 ? (
               <p className="py-10 text-center text-xs text-[#68738A]">
-                No uploaded {mediaKind} items in the Media Library yet. Use the Upload button or add items in Photo / Video Gallery.
+                No public uploaded {mediaKind} items yet. Use Upload above or manage assets in Media Manager (R2).
               </p>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-80 overflow-y-auto">
-                {libraryItems.map((item) => (
+                {combinedLibrary.map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -243,18 +358,26 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
                     {mediaKind === 'image' ? (
                       <img
                         src={safeUrl(item.url)}
-                        alt={item.altText || item.title}
+                        alt={item.altText}
                         className="h-24 w-full object-cover bg-[#F5F7FC]"
                         referrerPolicy="no-referrer"
                       />
-                    ) : (
+                    ) : mediaKind === 'video' ? (
                       <div className="h-24 w-full bg-[#071B63] text-white text-[10px] flex items-center justify-center p-2 text-center">
                         Video: {item.title}
                       </div>
+                    ) : (
+                      <div className="h-24 w-full bg-[#F5F7FC] text-[#071B63] text-[10px] flex flex-col items-center justify-center gap-1 p-2 text-center">
+                        <FileText className="w-6 h-6 text-[#1554C7]" />
+                        <span className="truncate w-full">{item.title}</span>
+                      </div>
                     )}
-                    <p className="p-2 text-[11px] font-medium text-[#071B63] truncate">
-                      {item.title}
-                    </p>
+                    <div className="p-2 flex items-center justify-between gap-1">
+                      <p className="text-[11px] font-medium text-[#071B63] truncate">{item.title}</p>
+                      <span className="text-[9px] uppercase tracking-wider font-semibold text-[#68738A] shrink-0">
+                        {item.source}
+                      </span>
+                    </div>
                   </button>
                 ))}
               </div>

@@ -22,7 +22,9 @@ export function safeUrl(url?: string): string {
     trimmed.startsWith('https://') ||
     trimmed.startsWith('http://') ||
     trimmed.startsWith('/src/assets/') ||
-    trimmed.startsWith('/assets/')
+    trimmed.startsWith('/assets/') ||
+    (/^\/api\/r2\/media\?key=public(%2F|\/)[a-zA-Z0-9%._-]+$/.test(trimmed) &&
+      !trimmed.includes('..'))
   ) {
     return trimmed.slice(0, 1000);
   }

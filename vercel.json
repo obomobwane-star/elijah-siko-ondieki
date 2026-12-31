@@ -17,9 +17,17 @@
       "permanent": true
     }
   ],
+  "functions": {
+    "api/r2/migrate-url.js": {
+      "maxDuration": 30
+    },
+    "api/r2/*.js": {
+      "maxDuration": 15
+    }
+  },
   "rewrites": [
     {
-      "source": "/((?!assets/|favicon.ico|robots.txt|sitemap.xml).*)",
+      "source": "/((?!api/|assets/|favicon.ico|robots.txt|sitemap.xml).*)",
       "destination": "/index.html"
     }
   ],

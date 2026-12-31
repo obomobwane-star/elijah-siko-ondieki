@@ -4,6 +4,7 @@ import { doc, writeBatch } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
+  Cloud,
   Database,
   FileText,
   FolderKanban,
@@ -44,6 +45,7 @@ import {
 import { AdminPublishingStudio } from './AdminPublishingStudio';
 import { AdminPageBuilderModule } from './AdminPageBuilderModule';
 import { AdminWebsiteCmsModule } from './AdminWebsiteCmsModule';
+import { AdminMediaManagerModule } from './AdminMediaManagerModule';
 import {
   AdminAuditModule,
   AdminMessagesModule,
@@ -59,6 +61,7 @@ type AdminTab =
   | 'locations'
   | 'subLocations'
   | 'pollingCentres'
+  | 'mediaManager'
   | 'photos'
   | 'videos'
   | 'reports'
@@ -77,6 +80,7 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ clas
   { id: 'locations', label: 'Locations', icon: MapPin },
   { id: 'subLocations', label: 'Sub-locations', icon: MapPin },
   { id: 'pollingCentres', label: 'Polling Centres', icon: Shield },
+  { id: 'mediaManager', label: 'Media Manager (R2)', icon: Cloud },
   { id: 'photos', label: 'Photo Gallery', icon: Image },
   { id: 'videos', label: 'Video Gallery', icon: Video },
   { id: 'reports', label: 'Reports', icon: FileText },
@@ -102,6 +106,7 @@ export const AdminDashboardPage: React.FC = () => {
     subLocations,
     pollingCentres,
     mediaItems,
+    r2Assets,
     pageLayouts,
     locationsFromDb,
     settings,
@@ -223,6 +228,7 @@ export const AdminDashboardPage: React.FC = () => {
       case 'locations': return <AdminLocationsModule />;
       case 'subLocations': return <AdminSubLocationsModule />;
       case 'pollingCentres': return <AdminPollingCentresModule />;
+      case 'mediaManager': return <AdminMediaManagerModule />;
       case 'photos': return <AdminMediaModule filterType="photo" />;
       case 'videos': return <AdminMediaModule filterType="video" />;
       case 'reports': return <AdminReportsModule defaultType="annual" />;
@@ -242,7 +248,7 @@ export const AdminDashboardPage: React.FC = () => {
           { label: 'Draft / Archived', val: newsArticles.filter((n) => n.status === 'draft' || n.status === 'archived').length },
           { label: 'Activities Logged', val: activities.length },
           { label: 'Managed Pages', val: pageLayouts.length },
-          { label: 'Media Uploads', val: mediaItems.length },
+          { label: 'Media Uploads', val: mediaItems.length + r2Assets.length },
         ];
         return (
           <div className="space-y-8">

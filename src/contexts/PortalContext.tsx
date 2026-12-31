@@ -45,6 +45,7 @@ import {
   type PollingCentreRecord,
   type ProjectRecord,
   type ProjectUpdateRecord,
+  type R2MediaAssetRecord,
   type ReportRecord,
   type SiteSettings,
   type SubLocationRecord,
@@ -83,6 +84,7 @@ interface PortalContextValue {
   newsArticles: NewsArticleRecord[];
   activities: ActivityRecord[];
   mediaItems: MediaItemRecord[];
+  r2Assets: R2MediaAssetRecord[];
   reports: ReportRecord[];
   locationsFromDb: boolean;
   signInWithEmail: (email: string, password: string, rememberSession: boolean) => Promise<void>;
@@ -125,6 +127,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [newsArticles, setNewsArticles] = useState<NewsArticleRecord[]>([]);
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const [mediaItems, setMediaItems] = useState<MediaItemRecord[]>([]);
+  const [r2Assets, setR2Assets] = useState<R2MediaAssetRecord[]>([]);
   const [reports, setReports] = useState<ReportRecord[]>([]);
 
   const isBootstrapSuperAdmin = Boolean(
@@ -330,7 +333,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       const staffMode = isStaff;
 
-      const [projSnap, updSnap, newsSnap, actSnap, mediaSnap, repSnap, layoutSnap] =
+      const [projSnap, updSnap, newsSnap, actSnap, mediaSnap, r2Snap, repSnap, layoutSnap] =
         await Promise.all([
           safeRead('projects', () =>
             getDocs(
@@ -359,6 +362,18 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               staffMode
                 ? query(collection(db, 'mediaItems'), limit(250))
                 : query(collection(db, 'mediaItems'), where('isPublished', '==', true), limit(250))
+            )
+          ),
+          safeRead('r2MediaAssets', () =>
+            getDocs(
+              staffMode
+                ? query(collection(db, 'r2MediaAssets'), limit(250))
+                : query(
+                    collection(db, 'r2MediaAssets'),
+                    where('visibility', '==', 'public'),
+                    where('status', '==', 'ready'),
+                    limit(150)
+                  )
             )
           ),
           safeRead('reports', () =>
@@ -430,6 +445,13 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           ? mediaSnap.docs
               .map((d) => ({ id: d.id, ...(d.data() as Omit<MediaItemRecord, 'id'>) }))
               .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+          : []
+      );
+      setR2Assets(
+        r2Snap
+          ? r2Snap.docs
+              .map((d) => ({ id: d.id, ...(d.data() as Omit<R2MediaAssetRecord, 'id'>) }))
+              .sort((a, b) => (b.uploadedAt || b.createdAt || '').localeCompare(a.uploadedAt || a.createdAt || ''))
           : []
       );
       setReports(
@@ -600,6 +622,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         newsArticles,
         activities,
         mediaItems,
+        r2Assets,
         reports,
         locationsFromDb,
         signInWithEmail,
