@@ -1288,9 +1288,6 @@ export const HomePage: React.FC = () => {
               </div>
               <div className="md:col-span-4 p-6 flex flex-col justify-between">
                 <div>
-                  <p className="text-xs font-mono-data font-bold text-[#8B5CF6] mb-2">
-                    {lightboxIdx + 1} / {previewPhotos.length}
-                  </p>
                   <h3 className="font-display text-xl font-bold text-[#111827] mb-2">
                     {activeLightboxPhoto.title}
                   </h3>

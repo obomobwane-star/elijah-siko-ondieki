@@ -13,32 +13,64 @@ import { usePortal } from '../contexts/PortalContext';
 import { EASE_PREMIUM } from './MotionPrimitives';
 
 function mapAuthError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
   const raw = err instanceof Error ? err.message : String(err || '');
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+
   if (raw === 'ACCOUNT_SUSPENDED') {
     return 'This account has been suspended. Please contact the portal administrator.';
   }
-  if (raw.includes('auth/invalid-credential') || raw.includes('auth/wrong-password') || raw.includes('auth/user-not-found')) {
-    return 'Incorrect email or password. Please check your details and try again.';
+  switch (code) {
+    case 'auth/unauthorized-domain':
+      return `Google sign-in is blocked for "${host}". Please add "${host}" under Firebase Console → Authentication → Settings → Authorized domains.`;
+    case 'auth/operation-not-allowed':
+      return 'Google sign-in is not yet enabled in Firebase Console → Authentication → Sign-in method.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Incorrect email or password. Please check your details and try again.';
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Switch to Sign In instead.';
+    case 'auth/account-exists-with-different-credential':
+      return 'An account with this email already exists using another sign-in method. Try signing in with email and password.';
+    case 'auth/weak-password':
+      return 'Please choose a password with at least 6 characters.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Sign-in window was closed before completing.';
+    case 'auth/popup-blocked':
+      return 'Pop-up was blocked by your browser. Please allow pop-ups for this site or sign in with email.';
+    case 'auth/web-storage-unsupported':
+      return 'Your browser is blocking storage needed for Google sign-in. Allow cookies for this site or try email sign-in.';
+    case 'auth/network-request-failed':
+      return 'Network error during sign-in. Please check your internet connection and try again.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/internal-error':
+      return `Google sign-in failed due to a configuration or browser issue (${code}). Confirm "${host}" is in Firebase Authorized domains, or sign in with email.`;
+    default:
+      break;
   }
-  if (raw.includes('auth/email-already-in-use')) {
-    return 'An account with this email already exists. Switch to Sign In instead.';
+  if (raw.includes('auth/unauthorized-domain')) {
+    return `Google sign-in is blocked for "${host}". Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains.`;
   }
-  if (raw.includes('auth/weak-password')) {
-    return 'Please choose a password with at least 6 characters.';
-  }
-  if (raw.includes('auth/invalid-email')) {
-    return 'Please enter a valid email address.';
-  }
-  if (raw.includes('auth/popup-closed-by-user') || raw.includes('auth/cancelled-popup-request')) {
-    return 'Sign-in window was closed before completing.';
+  if (raw.includes('auth/operation-not-allowed')) {
+    return 'Google sign-in is not yet enabled in Firebase Console → Authentication → Sign-in method.';
   }
   if (raw.includes('auth/popup-blocked')) {
     return 'Pop-up was blocked by your browser. Please allow pop-ups or sign in with email.';
   }
-  if (raw.includes('auth/too-many-requests')) {
-    return 'Too many attempts. Please wait a moment and try again.';
+  if (raw.includes('auth/popup-closed-by-user') || raw.includes('auth/cancelled-popup-request')) {
+    return 'Sign-in window was closed before completing.';
   }
-  return 'Could not complete sign-in. Please check your connection and try again.';
+  return code
+    ? `Could not complete sign-in (${code}). Please try email sign-in or check your connection.`
+    : 'Could not complete sign-in. Please check your connection and try again.';
 }
 
 export const CommunityAuthModal: React.FC = () => {
@@ -86,6 +118,7 @@ export const CommunityAuthModal: React.FC = () => {
       await signInWithGoogle();
       closeCommunityAuth();
     } catch (err) {
+      console.error('[auth] Google sign-in error:', err);
       setError(mapAuthError(err));
     } finally {
       setBusy(false);

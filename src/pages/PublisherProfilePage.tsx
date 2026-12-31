@@ -8,7 +8,6 @@ import {
   Grid3X3,
   Heart,
   Images,
-  Layers,
   MapPin,
   MessageCircle,
   Play,
@@ -333,12 +332,6 @@ export const PublisherProfilePage: React.FC = () => {
                     </div>
                   )}
 
-                  {item.media.length > 1 && (
-                    <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/65 text-white text-[10px] font-semibold">
-                      <Layers className="w-3 h-3" />
-                      {item.media.length}
-                    </span>
-                  )}
                   {item.publicationType === 'video' && (
                     <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/65 text-white flex items-center justify-center">
                       <Play className="w-3.5 h-3.5 fill-white ml-0.5" />

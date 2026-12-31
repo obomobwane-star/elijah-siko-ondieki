@@ -5,7 +5,6 @@ import {
   ChevronRight,
   Heart,
   Images,
-  Layers,
   MapPin,
   MessageCircle,
   Share2,
@@ -230,12 +229,6 @@ export const PhotoFeedPage: React.FC = () => {
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  {post.photos.length > 1 && (
-                    <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/65 text-white text-[10px] font-semibold">
-                      <Layers className="w-3 h-3" />
-                      {post.photos.length}
-                    </span>
-                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-3 sm:p-4 flex flex-col justify-end text-white">
                     <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold mb-1.5">
                       <span className="inline-flex items-center gap-1">
@@ -291,9 +284,6 @@ export const PhotoFeedPage: React.FC = () => {
               />
               {selectedPost.photos.length > 1 && (
                 <>
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 text-white text-[11px] font-mono-data">
-                    {lightboxIdx + 1} / {selectedPost.photos.length}
-                  </span>
                   <button
                     type="button"
                     onClick={() =>

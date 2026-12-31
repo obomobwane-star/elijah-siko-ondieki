@@ -230,9 +230,6 @@ export const PhotoGalleryPage: React.FC = () => {
                     <MapPin className="w-3.5 h-3.5 text-[#F4726B]" />
                     {locationNameBySlug(activePhoto.locationSlug)}
                   </span>
-                  <span className="text-[11px] font-mono-data text-[#F5ECD9] tabular-nums">
-                    {lightboxIdx + 1} / {photos.length}
-                  </span>
                 </div>
                 <h2 className="type-editorial-serif text-2xl text-white leading-snug">
                   {activePhoto.title}

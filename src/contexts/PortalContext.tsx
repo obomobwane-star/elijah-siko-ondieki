@@ -527,10 +527,13 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const signInWithGoogle = useCallback(async () => {
-    await setPersistence(auth, browserLocalPersistence);
     const provider = new GoogleAuthProvider();
+    provider.addScope('email');
+    provider.addScope('profile');
     provider.setCustomParameters({ prompt: 'select_account' });
+    // Call signInWithPopup immediately inside the user click gesture (avoiding async work before it prevents iframe popup blocking)
     const cred = await signInWithPopup(auth, provider);
+    setUser(cred.user);
     if (cred.user.emailVerified) {
       const acct = await loadUserAccount(cred.user, true);
       const tokenResult = await cred.user.getIdTokenResult(false).catch(() => null);

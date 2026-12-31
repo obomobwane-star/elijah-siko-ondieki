@@ -149,9 +149,6 @@ export const PostDetailPage: React.FC = () => {
               />
               {item.media.length > 1 && (
                 <>
-                  <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/65 text-white text-xs font-mono-data">
-                    {slideIdx + 1} / {item.media.length}
-                  </span>
                   <button
                     type="button"
                     onClick={() => setSlideIdx((prev) => (prev - 1 + item.media.length) % item.media.length)}

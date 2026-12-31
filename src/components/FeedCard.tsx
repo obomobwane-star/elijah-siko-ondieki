@@ -176,9 +176,6 @@ export const FeedCard: React.FC<FeedCardProps> = ({
 
             {hasMultipleMedia && (
               <>
-                <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/65 text-white text-[11px] font-mono-data">
-                  {slideIdx + 1}/{item.media.length}
-                </span>
                 <button
                   type="button"
                   onClick={(e) => {

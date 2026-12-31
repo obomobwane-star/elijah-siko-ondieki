@@ -41,6 +41,8 @@ export const ShareSheetModal: React.FC<ShareSheetModalProps> = ({
     permanentUrl,
   });
 
+  const safeThumb = safeUrl(thumbnailUrl);
+  const displayCaption = (caption || '').trim() || title;
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export const ShareSheetModal: React.FC<ShareSheetModalProps> = ({
     try {
       await navigator.clipboard.writeText(permanentUrl);
       setCopied(true);
-      setStatusMessage('Permanent publication link copied to clipboard.');
+      setStatusMessage('Link copied to clipboard.');
       window.setTimeout(() => setCopied(false), 2600);
     } catch {
       setStatusMessage('Copy failed — please select and copy the link manually.');
@@ -68,7 +70,7 @@ export const ShareSheetModal: React.FC<ShareSheetModalProps> = ({
   const handleCopyWithCaption = async () => {
     try {
       await navigator.clipboard.writeText(message);
-      setStatusMessage('Caption and publication link copied.');
+      setStatusMessage('Caption and link copied.');
     } catch {
       setStatusMessage('Copy failed — please select and copy the text manually.');
     }
@@ -77,12 +79,34 @@ export const ShareSheetModal: React.FC<ShareSheetModalProps> = ({
   const handleNativeShare = async () => {
     if (!canNativeShare) return;
     try {
+      // Try attaching the photo card image when browser supports file sharing and CORS permits
+      if (safeThumb && typeof navigator.canShare === 'function') {
+        try {
+          const resp = await fetch(safeThumb, { mode: 'cors' });
+          if (resp.ok) {
+            const blob = await resp.blob();
+            if (blob.type.startsWith('image/')) {
+              const ext = blob.type.split('/')[1]?.split('+')[0] || 'jpg';
+              const file = new File([blob], `photo.${ext}`, { type: blob.type });
+              if (navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                  files: [file],
+                  text: message,
+                });
+                setStatusMessage('Shared photo card, caption, and link.');
+                return;
+              }
+            }
+          }
+        } catch {
+          // Fall back gracefully to URL + caption share
+        }
+      }
       await navigator.share({
-        title,
-        text: (caption || '').trim().slice(0, 180) || title,
+        text: displayCaption,
         url: permanentUrl,
       });
-      setStatusMessage('Shared successfully using your device share sheet.');
+      setStatusMessage('Shared caption and link.');
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return;
       setStatusMessage('Unable to open device share sheet. Try copying the link instead.');
@@ -109,18 +133,13 @@ export const ShareSheetModal: React.FC<ShareSheetModalProps> = ({
             exit={{ opacity: 0, y: 18, scale: 0.98 }}
             transition={{ duration: 0.22, ease: EASE_PREMIUM }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-[440px] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#E5E7EB] overflow-hidden"
+            className="w-full sm:max-w-[440px] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#E5E7EB] overflow-hidden max-h-[92vh] overflow-y-auto"
           >
             {/* Header */}
-            <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-3 border-b border-[#F1F2F4]">
-              <div>
-                <h2 id="share-sheet-title" className="font-display text-xl font-bold text-[#111827]">
-                  Share publication
-                </h2>
-                <p className="text-xs text-[#6B7280] mt-0.5">
-                  Send this exact post to groups, friends, or social channels.
-                </p>
-              </div>
+            <div className="px-6 pt-5 pb-4 flex items-center justify-between gap-3 border-b border-[#F1F2F4]">
+              <h2 id="share-sheet-title" className="font-display text-xl font-bold text-[#111827]">
+                Share
+              </h2>
               <button
                 type="button"
                 onClick={onClose}
@@ -131,28 +150,27 @@ export const ShareSheetModal: React.FC<ShareSheetModalProps> = ({
               </button>
             </div>
 
-            {/* Post Preview */}
-            <div className="px-6 py-4 bg-[#FAF9F6] border-b border-[#F1F2F4] flex items-center gap-3">
-              {safeUrl(thumbnailUrl) ? (
-                <img
-                  src={safeUrl(thumbnailUrl)}
-                  alt={title}
-                  referrerPolicy="no-referrer"
-                  className="w-14 h-14 rounded-xl object-cover shrink-0 border border-[#E5E7EB]"
-                />
-              ) : (
-                <div className="w-14 h-14 rounded-xl ig-gradient text-white flex items-center justify-center shrink-0">
-                  <Share2 className="w-6 h-6" />
-                </div>
-              )}
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-[#111827] line-clamp-1">{title}</p>
-                {caption && (
-                  <p className="text-xs text-[#6B7280] line-clamp-1 mt-0.5">{caption}</p>
+            {/* Clean Photo Card Preview (Photo + Caption + Link) */}
+            <div className="px-6 pt-5 pb-4 bg-[#FAF9F6] border-b border-[#F1F2F4]">
+              <div className="rounded-2xl overflow-hidden bg-white border border-[#E5E7EB] shadow-sm">
+                {safeThumb && (
+                  <div className="w-full aspect-[16/10] bg-[#111827] overflow-hidden">
+                    <img
+                      src={safeThumb}
+                      alt={displayCaption}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 )}
-                <p className="text-[11px] font-mono-data text-[#3156A6] truncate mt-0.5">
-                  {permanentUrl}
-                </p>
+                <div className="p-3.5 space-y-1.5">
+                  <p className="text-[13px] text-[#111827] leading-relaxed line-clamp-3">
+                    {displayCaption}
+                  </p>
+                  <p className="text-[11px] font-mono-data text-[#3156A6] truncate">
+                    {permanentUrl}
+                  </p>
+                </div>
               </div>
             </div>
 

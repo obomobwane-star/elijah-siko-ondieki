@@ -274,11 +274,13 @@ export function buildShareLinks(params: {
   caption?: string;
   permanentUrl: string;
 }) {
-  const summary = (params.caption || '').trim().slice(0, 180);
-  const message = [params.title, summary, params.permanentUrl].filter(Boolean).join('\n\n');
+  const cleanCaption = (params.caption || '').trim().slice(0, 280);
+  const cleanTitle = (params.title || '').trim();
+  const bodyText = cleanCaption || cleanTitle;
+  const message = [bodyText, params.permanentUrl].filter(Boolean).join('\n\n');
   const encodedMsg = encodeURIComponent(message);
   const encodedUrl = encodeURIComponent(params.permanentUrl);
-  const encodedText = encodeURIComponent([params.title, summary].filter(Boolean).join(' — '));
+  const encodedText = encodeURIComponent(bodyText);
   return {
     message,
     whatsappUrl: `https://wa.me/?text=${encodedMsg}`,

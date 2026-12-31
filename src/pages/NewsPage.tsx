@@ -691,9 +691,6 @@ export const NewsDetailPage: React.FC = () => {
             </div>
             <div className="md:col-span-4 p-6 flex flex-col justify-between bg-white border-t md:border-t-0 md:border-l border-[#E5E7EB]">
               <div>
-                <p className="text-[11px] font-mono-data uppercase tracking-wider text-[#8B5CF6] font-bold mb-2 tabular-nums">
-                  Photo {lightboxIdx + 1} of {galleryUrls.length}
-                </p>
                 <h3 className="type-editorial-serif text-xl text-[#111827] mb-2 leading-snug">
                   {article.title}
                 </h3>
