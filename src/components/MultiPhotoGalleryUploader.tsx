@@ -270,6 +270,10 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
 
     const rejected: string[] = [];
     const acceptedEntries: PendingUploadItem[] = [];
+    const seenFingerprints = new Set<string>([
+      ...itemsRef.current.map((it) => `${(it.originalFilename || '').toLowerCase()}|${it.fileSize || 0}`),
+      ...pendingRef.current.map((p) => `${(p.file.name || '').toLowerCase()}|${p.file.size || 0}`),
+    ]);
 
     for (const file of incomingFiles) {
       if (acceptedEntries.length >= availableSlots) {
@@ -281,6 +285,12 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
         rejected.push(err);
         continue;
       }
+      const fp = `${(file.name || '').toLowerCase()}|${file.size || 0}`;
+      if (seenFingerprints.has(fp)) {
+        rejected.push(`"${file.name}" is already selected or attached to this post (duplicate skipped).`);
+        continue;
+      }
+      seenFingerprints.add(fp);
       const previewUrl = URL.createObjectURL(file);
       previewUrlsRef.current.add(previewUrl);
       acceptedEntries.push({
@@ -480,7 +490,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#071B63]">
-              Publication Photo Gallery
+              Post Photo Gallery
             </p>
             <span
               className={`inline-flex items-center rounded-[2px] px-2 py-0.5 text-[11px] font-semibold font-mono-data ${
@@ -535,21 +545,21 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
         className="hidden"
       />
 
-      {/* Shared Gallery Caption — ONE caption for the entire photo group */}
+      {/* Gallery Caption — ONE shared caption for the entire photo collection */}
       <div className="rounded-[2px] border border-[#1554C7]/25 bg-white p-3">
         <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#071B63] mb-1">
-          Shared Gallery Caption (Applies to all photos in this publication)
+          Gallery Caption
         </label>
         <input
           type="text"
           maxLength={500}
           value={sharedCaption}
           onChange={(e) => onSharedCaptionChange(e.target.value)}
-          placeholder="e.g. Community members participating in a public engagement activity in Esise Ward."
+          placeholder="e.g. Together, we continue working towards a better community."
           className="w-full px-3 py-2 border border-[#E4E9F2] rounded-[2px] text-xs bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15"
         />
         <p className="mt-1 text-[10px] text-[#68738A]">
-          One shared caption is stored once for the entire gallery group. Individual photos do not have separate captions or capture-date fields.
+          One shared caption applies to all photos in this post&apos;s gallery and is displayed once beneath the collection.
         </p>
       </div>
 

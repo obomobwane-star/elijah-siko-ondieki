@@ -290,7 +290,9 @@ test('safeUrl allows encoded and literal slashes for public R2 keys and rejects 
 // 5. UI Contract Checks: Single Shared Caption, No Capture Date UI, No Silent Firebase Fallback
 test('MultiPhotoGalleryUploader enforces one shared caption, R2-only uploads, no capturedDate, max 15 photos', () => {
   assert.match(uploaderSrc, /MAX_GALLERY_PHOTOS\s*=\s*15/);
-  assert.match(uploaderSrc, /Shared Gallery Caption/);
+  assert.match(uploaderSrc, /Post Photo Gallery/);
+  assert.match(uploaderSrc, /Gallery Caption/);
+  assert.match(uploaderSrc, /seenFingerprints/);
   assert.match(uploaderSrc, /uploadFileToR2/);
   assert.doesNotMatch(uploaderSrc, /firebase\/storage|uploadBytesResumable/i);
   assert.doesNotMatch(uploaderSrc, /capturedDate|Date Captured|Captured Date/i);
@@ -498,6 +500,12 @@ test('Photo Gallery batch saves 5 independent mediaItems records, handles partia
   }
   assert.equal(mediaDb.size, 5);
   assert.equal(batch.every((b) => b.status === 'saved'), true);
+});
+
+test('AdminPublishingStudio keeps Post Photo Gallery persistently mounted and visible on Content and Media tabs', () => {
+  assert.match(studioSrc, /composerTab === 'content' \|\| composerTab === 'media' \? 'block' : 'hidden'/);
+  const mounts = studioSrc.match(/<MultiPhotoGalleryUploader/g) || [];
+  assert.equal(mounts.length, 1, 'Expected exactly one MultiPhotoGalleryUploader mount in AdminPublishingStudio');
 });
 
 console.log(`\nALL ${passed} PUBLISHING STUDIO TESTS PASSED.`);

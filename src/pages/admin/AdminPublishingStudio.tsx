@@ -836,21 +836,6 @@ export const AdminPublishingStudio: React.FC = () => {
                 <div><label className={labelCls}>Image Alt Text (Accessibility)</label><input className={inputCls} value={form.coverAltText || ''} onChange={(e) => setForm({ ...form, coverAltText: e.target.value })} placeholder="Describe what is visible in the photo" /></div>
                 <div><label className={labelCls}>Cover Photo Caption</label><input className={inputCls} value={form.coverCaption || ''} onChange={(e) => setForm({ ...form, coverCaption: e.target.value })} placeholder="Photo credit or context" /></div>
               </div>
-              <MultiPhotoGalleryUploader
-                items={galleryItems}
-                onChange={(next) => {
-                  setGalleryItems(next);
-                  setForm((prev) => ({
-                    ...prev,
-                    galleryMedia: next,
-                    galleryImageUrls: next.map((m) => m.url),
-                  }));
-                }}
-                sharedCaption={form.galleryCaption || ''}
-                onSharedCaptionChange={(galleryCaption) => setForm((prev) => ({ ...prev, galleryCaption }))}
-                linkedArticleId={editingId || draftArticleId}
-                onBusyChange={setGalleryBusy}
-              />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                 <MediaUploadInput
                   label="Video Attachment (YouTube / Vimeo / Upload)"
@@ -870,6 +855,25 @@ export const AdminPublishingStudio: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* Persistent Post Photo Gallery — immediately visible on New Post/Edit Post (Content tab) and Media tab; stays mounted across all tabs so in-flight R2 uploads never abort */}
+          <div className={composerTab === 'content' || composerTab === 'media' ? 'block' : 'hidden'}>
+            <MultiPhotoGalleryUploader
+              items={galleryItems}
+              onChange={(next) => {
+                setGalleryItems(next);
+                setForm((prev) => ({
+                  ...prev,
+                  galleryMedia: next,
+                  galleryImageUrls: next.map((m) => m.url),
+                }));
+              }}
+              sharedCaption={form.galleryCaption || ''}
+              onSharedCaptionChange={(galleryCaption) => setForm((prev) => ({ ...prev, galleryCaption }))}
+              linkedArticleId={editingId || draftArticleId}
+              onBusyChange={setGalleryBusy}
+            />
+          </div>
 
           {composerTab === 'location' && (
             <div className="space-y-4">
