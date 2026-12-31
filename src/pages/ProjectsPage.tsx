@@ -5,6 +5,8 @@ import { usePortal } from '../contexts/PortalContext';
 import { GeoFilterBar } from '../components/GeoFilterBar';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { Reveal, StaggerGrid, StaggerItem } from '../components/MotionPrimitives';
+import { PublicationActionBar } from '../components/PublicationActionBar';
+import { CommentSection } from '../components/CommentSection';
 import { formatDate, safeUrl, statusBadgeClass } from '../lib/utils';
 import {
   OWNERSHIP_LABELS,
@@ -402,6 +404,23 @@ export const ProjectDetailPage: React.FC = () => {
               </div>
             )}
           </div>
+        </div>
+
+        <div className="space-y-5" id="comments">
+          <PublicationActionBar
+            publicationId={project.id}
+            publicationType="project"
+            title={project.title}
+            caption={project.description}
+            href={`/projects/${project.slug || project.id}`}
+            thumbnailUrl={project.coverImageUrl || (project.afterImageUrls || [])[0]}
+          />
+          <CommentSection
+            publicationId={project.id}
+            publicationType="project"
+            publicationTitle={project.title}
+            title="Project Discussion"
+          />
         </div>
       </section>
     </div>

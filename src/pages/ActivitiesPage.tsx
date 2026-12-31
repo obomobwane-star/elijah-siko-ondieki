@@ -5,6 +5,8 @@ import { usePortal } from '../contexts/PortalContext';
 import { GeoFilterBar } from '../components/GeoFilterBar';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { Reveal, StaggerGrid, StaggerItem } from '../components/MotionPrimitives';
+import { CommentSection } from '../components/CommentSection';
+import { PublicationActionBar } from '../components/PublicationActionBar';
 import { EDITORIAL_ASSETS } from '../lib/assets';
 import { formatDate } from '../lib/utils';
 import { ACTIVITY_CATEGORIES } from '../lib/types';
@@ -272,6 +274,23 @@ export const ActivityDetailPage: React.FC = () => {
               )}
             </div>
           )}
+        </div>
+
+        <div className="space-y-5" id="comments">
+          <PublicationActionBar
+            publicationId={activity.id}
+            publicationType="activity"
+            title={activity.title}
+            caption={activity.description}
+            href={`/activities/${activity.id}`}
+            thumbnailUrl={(activity.imageUrls || [])[0]}
+          />
+          <CommentSection
+            publicationId={activity.id}
+            publicationType="activity"
+            publicationTitle={activity.title}
+            title="Community Comments"
+          />
         </div>
 
         {related.length > 0 && (

@@ -13,6 +13,11 @@ import { NewsDetailPage, NewsListPage } from './pages/NewsPage';
 import { ActivitiesPage, ActivityDetailPage } from './pages/ActivitiesPage';
 import { PollingCentresPage } from './pages/PollingCentresPage';
 import { PhotoGalleryPage, VideoGalleryPage } from './pages/MediaPages';
+import { CommunityFeedPage } from './pages/CommunityFeedPage';
+import { PhotoFeedPage } from './pages/PhotoFeedPage';
+import { VideoDetailPage } from './pages/VideoDetailPage';
+import { PostDetailPage } from './pages/PostDetailPage';
+import { PublisherProfilePage } from './pages/PublisherProfilePage';
 import { ReportsPage } from './pages/ReportsPage';
 import { ContactPage } from './pages/ContactPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
@@ -56,9 +61,16 @@ export function App() {
             <Route path="/activities" element={<PublicPage><ActivitiesPage /></PublicPage>} />
             <Route path="/activities/:slug" element={<PublicPage><ActivityDetailPage /></PublicPage>} />
 
+            <Route path="/feed" element={<PublicPage><CommunityFeedPage /></PublicPage>} />
+            <Route path="/profile" element={<PublicPage><PublisherProfilePage /></PublicPage>} />
+            <Route path="/profile/:publisherSlug" element={<PublicPage><PublisherProfilePage /></PublicPage>} />
+            <Route path="/photos" element={<PublicPage><PhotoFeedPage /></PublicPage>} />
+            <Route path="/posts/:postId" element={<PublicPage><PostDetailPage /></PublicPage>} />
+
             <Route path="/gallery" element={<PublicPage><PhotoGalleryPage /></PublicPage>} />
             <Route path="/photo-gallery" element={<PublicPage><PhotoGalleryPage /></PublicPage>} />
             <Route path="/videos" element={<PublicPage><VideoGalleryPage /></PublicPage>} />
+            <Route path="/videos/:videoId" element={<PublicPage><VideoDetailPage /></PublicPage>} />
             <Route path="/video-gallery" element={<PublicPage><VideoGalleryPage /></PublicPage>} />
             <Route path="/documents" element={<PublicPage><ReportsPage /></PublicPage>} />
             <Route path="/reports" element={<PublicPage><ReportsPage /></PublicPage>} />

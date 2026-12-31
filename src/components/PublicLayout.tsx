@@ -4,12 +4,16 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   CalendarDays,
+  Camera,
   Compass,
   FileText,
   FolderKanban,
   Home,
   Images,
+  LayoutGrid,
   Lock,
+  LogIn,
+  LogOut,
   Mail,
   MapPin,
   Megaphone,
@@ -25,6 +29,7 @@ import {
 import { usePortal } from '../contexts/PortalContext';
 import { EASE_PREMIUM, PageTransition, ScrollProgressBar } from './MotionPrimitives';
 import { GlobalSearchModal } from './GlobalSearchModal';
+import { CommunityAuthModal } from './CommunityAuthModal';
 import { safeUrl } from '../lib/utils';
 import { getCanonicalUrl } from '../lib/siteConfig';
 
@@ -37,7 +42,7 @@ interface NavEntry {
 }
 
 export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { settings, locations, isStaff, navLabel } = usePortal();
+  const { settings, locations, isStaff, navLabel, user, openCommunityAuth, logout } = usePortal();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const location = useLocation();
@@ -56,6 +61,9 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
   const primaryNav: NavEntry[] = [
     { to: '/', label: navLabel('home') || 'Home', matchPrefixes: ['/'], icon: Home, desc: 'Platform showcase' },
+    { to: '/feed', label: 'Feed', matchPrefixes: ['/feed', '/posts'], icon: LayoutGrid, desc: 'Community social stream' },
+    { to: '/photos', label: 'Photos', matchPrefixes: ['/photos'], icon: Camera, desc: 'Photo posts & comments' },
+    { to: '/videos', label: 'Videos', matchPrefixes: ['/videos', '/video-gallery'], icon: PlaySquare, desc: 'Speeches & clips' },
     { to: '/about', label: navLabel('about') || 'About', matchPrefixes: ['/about', '/leadership-journey'], icon: UserRound, desc: 'Profile & journey' },
     { to: '/vision', label: 'Vision & Agenda', matchPrefixes: ['/vision', '/development-agenda'], icon: Sparkles, desc: 'Priorities & proposals' },
     { to: '/news', label: navLabel('news') || 'News', matchPrefixes: ['/news'], icon: Newspaper, desc: 'Articles & updates' },
@@ -63,18 +71,17 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
     { to: '/projects', label: navLabel('projects') || 'Projects', matchPrefixes: ['/projects'], icon: FolderKanban, desc: 'Development register' },
     { to: '/locations', label: 'Locations', matchPrefixes: ['/locations', '/esise-ward'], icon: MapPin, desc: 'Esise Ward map & areas' },
     { to: '/polling-centres', label: 'Polling Centres', matchPrefixes: ['/polling-centres'], icon: Compass, desc: '23 electoral centres' },
-    { to: '/gallery', label: 'Gallery', matchPrefixes: ['/gallery', '/photo-gallery'], icon: Images, desc: 'Photo publications' },
-    { to: '/videos', label: 'Videos', matchPrefixes: ['/videos', '/video-gallery'], icon: PlaySquare, desc: 'Speeches & clips' },
+    { to: '/gallery', label: 'Gallery', matchPrefixes: ['/gallery', '/photo-gallery'], icon: Images, desc: 'Classic archive grid' },
     { to: '/documents', label: 'Documents', matchPrefixes: ['/documents', '/reports'], icon: FileText, desc: 'Reports & exports' },
     { to: '/contact', label: navLabel('contact') || 'Contact', matchPrefixes: ['/contact'], icon: Mail, desc: 'Reach the office' },
   ];
 
   const mobileBottomTabs: NavEntry[] = [
     { to: '/', label: 'Home', matchPrefixes: ['/'], icon: Home },
+    { to: '/feed', label: 'Feed', matchPrefixes: ['/feed', '/posts'], icon: LayoutGrid },
+    { to: '/photos', label: 'Photos', matchPrefixes: ['/photos'], icon: Camera },
     { to: '/news', label: 'News', matchPrefixes: ['/news'], icon: Newspaper },
-    { to: '/locations', label: 'Explore', matchPrefixes: ['/locations', '/esise-ward', '/polling-centres'], icon: Compass },
-    { to: '/projects', label: 'Projects', matchPrefixes: ['/projects'], icon: FolderKanban },
-    { to: '/gallery', label: 'Gallery', matchPrefixes: ['/gallery', '/photo-gallery', '/videos', '/video-gallery'], icon: Images },
+    { to: '/videos', label: 'Videos', matchPrefixes: ['/videos', '/video-gallery'], icon: PlaySquare },
   ];
 
   const isRouteActive = (entry: NavEntry) => {
@@ -270,8 +277,58 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
           })}
         </nav>
 
-        {/* Bottom Admin Portal Link */}
+        {/* Bottom Community Account & Admin Portal Links */}
         <div className="pt-3 mt-2 border-t border-[#E5E7EB] space-y-1">
+          {user ? (
+            <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 rounded-full bg-[#111827] text-white text-[10px] font-bold flex items-center justify-center shrink-0 overflow-hidden">
+                  {safeUrl(user.photoURL || undefined) ? (
+                    <img
+                      src={safeUrl(user.photoURL || undefined)}
+                      alt={user.displayName || 'Account'}
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    (user.displayName || user.email || 'U').charAt(0).toUpperCase()
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[12px] font-semibold text-[#111827] truncate">
+                    {user.displayName || user.email?.split('@')[0]}
+                  </p>
+                  {!user.emailVerified && (
+                    <button
+                      type="button"
+                      onClick={() => openCommunityAuth('Please verify your email address.')}
+                      className="text-[10px] font-semibold text-amber-600 hover:underline block"
+                    >
+                      Verify email
+                    </button>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                aria-label="Sign out"
+                title="Sign out"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-[#6B7280] hover:bg-[#E5E7EB] hover:text-[#111827] shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openCommunityAuth('Sign in with Google or email to like and comment.')}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-[#8B5CF6] hover:bg-[#8B5CF6]/10 transition-colors"
+            >
+              <LogIn className="w-[18px] h-[18px] shrink-0" />
+              <span className="truncate">Sign In / Join</span>
+            </button>
+          )}
           <Link
             to={isStaff ? '/admin/dashboard' : '/admin/login'}
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium text-[#4B5563] hover:bg-[#F1F2F4] hover:text-[#111827] transition-colors"
@@ -388,7 +445,32 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
                 );
               })}
 
-              <div className="pt-4 mt-3 border-t border-[#E5E7EB]">
+              <div className="pt-4 mt-3 border-t border-[#E5E7EB] space-y-2.5">
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await logout();
+                      setMenuOpen(false);
+                    }}
+                    className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-[#F1F2F4] text-[#111827] text-sm font-semibold min-h-[48px]"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Sign Out ({user.displayName || user.email?.split('@')[0]})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openCommunityAuth('Sign in with Google or email to like and comment.');
+                    }}
+                    className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl ig-gradient text-white text-sm font-semibold min-h-[48px]"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    Sign In / Join Community
+                  </button>
+                )}
                 <Link
                   to={isStaff ? '/admin/dashboard' : '/admin/login'}
                   className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-[#111827] text-white text-sm font-semibold min-h-[48px]"
@@ -520,9 +602,11 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
                   Media &amp; Office
                 </h3>
                 <ul className="space-y-2.5 text-[13px] text-[#6B7280]">
-                  <li><Link to="/about" className="hover:text-[#3156A6] transition-colors">About Elijah</Link></li>
+                  <li><Link to="/feed" className="hover:text-[#3156A6] transition-colors">Community Feed</Link></li>
+                  <li><Link to="/photos" className="hover:text-[#3156A6] transition-colors">Photo Feed</Link></li>
+                  <li><Link to="/videos" className="hover:text-[#3156A6] transition-colors">Video Feed</Link></li>
                   <li><Link to="/gallery" className="hover:text-[#3156A6] transition-colors">Photo Gallery</Link></li>
-                  <li><Link to="/videos" className="hover:text-[#3156A6] transition-colors">Video Gallery</Link></li>
+                  <li><Link to="/about" className="hover:text-[#3156A6] transition-colors">About Elijah</Link></li>
                   <li><Link to="/contact" className="hover:text-[#3156A6] transition-colors">Contact Office</Link></li>
                   <li>
                     <Link
@@ -588,6 +672,7 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
       </nav>
 
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <CommunityAuthModal />
     </div>
   );
 };

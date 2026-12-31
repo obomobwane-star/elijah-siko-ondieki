@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ExternalLink, MapPin,
 import { isArticlePubliclyVisible, usePortal } from '../contexts/PortalContext';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { Reveal, StaggerGrid, StaggerItem } from '../components/MotionPrimitives';
+import { CommentSection } from '../components/CommentSection';
+import { PublicationActionBar } from '../components/PublicationActionBar';
 import { EDITORIAL_ASSETS, locationFallbackImage } from '../lib/assets';
 import { formatDate, getVideoEmbedUrl, safeUrl } from '../lib/utils';
 import { NEWS_CATEGORIES } from '../lib/types';
@@ -558,6 +560,23 @@ export const NewsDetailPage: React.FC = () => {
             )}
           </div>
         )}
+
+        <div className="mb-10 space-y-5" id="comments">
+          <PublicationActionBar
+            publicationId={article.id}
+            publicationType="news"
+            title={article.title}
+            caption={article.caption || article.summary}
+            href={`/news/${article.slug || article.id}`}
+            thumbnailUrl={article.coverImageUrl || galleryUrls[0]}
+          />
+          <CommentSection
+            publicationId={article.id}
+            publicationType="news"
+            publicationTitle={article.title}
+            title="Community Comments"
+          />
+        </div>
 
         {relatedActivities.length > 0 && (
           <div className="mb-10">

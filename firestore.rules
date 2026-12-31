@@ -154,7 +154,9 @@ service cloud.firestore {
           'contactEmail', 'contactPhone', 'officeLocation', 'footerText', 'footerCopyright',
           'navLabels', 'socialLinks', 'announcementBanner', 'themeColors', 'typography',
           'seoTitle', 'seoDescription', 'maintenanceMode', 'maintenanceMessage',
-          'priorities', 'faqs', 'testimonials', 'pageTexts', 'directoryImported', 'updatedAt'
+          'priorities', 'faqs', 'testimonials', 'pageTexts', 'directoryImported',
+          'defaultLikesBaseline', 'defaultLovesBaseline', 'storyExpiryHours', 'showBaselineCounters',
+          'updatedAt'
         ])
         && data.siteTitle is string && data.siteTitle.size() > 0 && data.siteTitle.size() <= 120
         && data.leaderName is string && data.leaderName.size() > 0 && data.leaderName.size() <= 120
@@ -194,6 +196,10 @@ service cloud.firestore {
         && (!( 'faqs' in data) || (data.faqs is list && data.faqs.size() <= 30))
         && (!( 'testimonials' in data) || (data.testimonials is list && data.testimonials.size() <= 20))
         && (!( 'pageTexts' in data) || (data.pageTexts is map && data.pageTexts.size() <= 150))
+        && (!('defaultLikesBaseline' in data) || (data.defaultLikesBaseline is number && data.defaultLikesBaseline >= 0 && data.defaultLikesBaseline <= 10000000))
+        && (!('defaultLovesBaseline' in data) || (data.defaultLovesBaseline is number && data.defaultLovesBaseline >= 0 && data.defaultLovesBaseline <= 10000000))
+        && (!('storyExpiryHours' in data) || (data.storyExpiryHours is number && data.storyExpiryHours >= 1 && data.storyExpiryHours <= 720))
+        && isOptBool(data, 'showBaselineCounters')
         && isOptString(data, 'updatedAt', 40);
     }
 
@@ -549,6 +555,104 @@ service cloud.firestore {
         && data.createdAt is string && data.createdAt.size() <= 40;
     }
 
+    function isValidComment(data) {
+      return data.keys().hasAll([
+          'publicationId', 'publicationType', 'userId', 'displayName',
+          'text', 'parentCommentId', 'status', 'isEdited', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'publicationId', 'publicationType', 'publicationTitle', 'userId', 'displayName',
+          'photoURL', 'text', 'parentCommentId', 'status', 'isEdited', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.publicationId)
+        && data.publicationType in ['news', 'photo', 'video', 'activity', 'post', 'project']
+        && isOptString(data, 'publicationTitle', 220)
+        && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 120
+        && isOptUrl(data, 'photoURL')
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 2000
+        && data.parentCommentId is string && data.parentCommentId.size() <= 128
+        && (data.parentCommentId == '' || isValidId(data.parentCommentId))
+        && data.status in ['published', 'hidden', 'reported']
+        && data.isEdited is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommentReport(data) {
+      return data.keys().hasAll([
+          'commentId', 'publicationId', 'publicationType', 'reporterUid', 'reason', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'commentId', 'publicationId', 'publicationType', 'reporterUid', 'reason', 'status', 'createdAt'
+        ])
+        && isValidId(data.commentId)
+        && isValidId(data.publicationId)
+        && data.publicationType in ['news', 'photo', 'video', 'activity', 'post', 'project']
+        && isValidId(data.reporterUid)
+        && data.reason is string && data.reason.size() > 0 && data.reason.size() <= 500
+        && data.status in ['open', 'resolved', 'dismissed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicationLike(data) {
+      return data.keys().hasAll(['publicationId', 'publicationType', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['publicationId', 'publicationType', 'userId', 'createdAt'])
+        && isValidId(data.publicationId)
+        && data.publicationType in ['news', 'photo', 'video', 'activity', 'post', 'project']
+        && isValidId(data.userId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicationReaction(data) {
+      return data.keys().hasAll(['publicationId', 'publicationType', 'userId', 'reactionType', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['publicationId', 'publicationType', 'userId', 'reactionType', 'createdAt', 'updatedAt'])
+        && isValidId(data.publicationId)
+        && data.publicationType in ['news', 'photo', 'video', 'activity', 'post', 'project']
+        && isValidId(data.userId)
+        && data.reactionType in ['like', 'love']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStory(data) {
+      return data.keys().hasAll([
+          'publisherId', 'publisherName', 'publisherVerified', 'mediaType',
+          'mediaUrl', 'isActive', 'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'publisherId', 'publisherName', 'publisherAvatarUrl', 'publisherVerified',
+          'mediaType', 'mediaUrl', 'thumbnailUrl', 'caption', 'locationSlug',
+          'isActive', 'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.publisherId)
+        && data.publisherName is string && data.publisherName.size() > 0 && data.publisherName.size() <= 120
+        && isOptUrl(data, 'publisherAvatarUrl')
+        && data.publisherVerified is bool
+        && data.mediaType in ['photo', 'video']
+        && data.mediaUrl is string && data.mediaUrl.size() > 0 && data.mediaUrl.size() <= 1000 && (
+          data.mediaUrl.matches('^https?://.*')
+          || data.mediaUrl.matches('^/src/assets/.*')
+          || data.mediaUrl.matches('^/assets/.*')
+          || data.mediaUrl.matches('^/api/r2/media\\?key=public(%2F|/).*')
+        )
+        && isOptUrl(data, 'thumbnailUrl')
+        && isOptString(data, 'caption', 400)
+        && isOptString(data, 'locationSlug', 80)
+        && data.isActive is bool
+        && data.expiresAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoryView(data) {
+      return data.keys().hasAll(['storyId', 'userId', 'viewedAt'])
+        && data.keys().hasOnly(['storyId', 'userId', 'viewedAt'])
+        && isValidId(data.storyId)
+        && isValidId(data.userId)
+        && data.viewedAt is timestamp;
+    }
+
     // Settings
     match /settings/{settingId} {
       allow get: if isValidId(settingId);
@@ -714,6 +818,153 @@ service cloud.firestore {
       allow create: if isStaff() && isValidId(logId) && isValidAuditLog(incoming()) && incoming().actorUid == request.auth.uid;
       allow update: if false;
       allow delete: if false;
+    }
+
+    // Community Comments & Threaded Replies (verified users create/manage own; editors moderate)
+    match /comments/{commentId} {
+      allow get: if isValidId(commentId) && (
+        existing().status == 'published'
+        || isEditor()
+        || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if existing().status == 'published'
+        || isEditor()
+        || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(commentId)
+        && isValidComment(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'published'
+        && incoming().isEdited == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().parentCommentId == '' || exists(/databases/$(database)/documents/comments/$(incoming().parentCommentId)));
+      allow update: if isValidId(commentId)
+        && isValidComment(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().userId == existing().userId
+        && incoming().publicationId == existing().publicationId
+        && incoming().publicationType == existing().publicationType
+        && incoming().parentCommentId == existing().parentCommentId
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Author edits own comment text (cannot unhide or alter status)
+          (isSignedIn()
+            && existing().userId == request.auth.uid
+            && existing().status != 'hidden'
+            && incoming().isEdited == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'isEdited', 'updatedAt']))
+          // Action 2: Authenticated user flags a published comment atomically with a commentReports record
+          || (isSignedIn()
+            && existing().status == 'published'
+            && incoming().status == 'reported'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/commentReports/$(commentId + '_' + request.auth.uid)))
+          // Action 3: Authorized editor/admin moderates status
+          || (isEditor()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isValidId(commentId) && isSignedIn() && (
+        existing().userId == request.auth.uid || isEditor()
+      );
+    }
+
+    // Comment Moderation Reports (one report per user per comment; editors review & resolve)
+    match /commentReports/{reportId} {
+      allow get: if isValidId(reportId) && (
+        isEditor() || (isSignedIn() && existing().reporterUid == request.auth.uid)
+      );
+      allow list: if isEditor() || (isSignedIn() && existing().reporterUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidCommentReport(incoming())
+        && incoming().reporterUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && reportId == (incoming().commentId + '_' + request.auth.uid)
+        && exists(/databases/$(database)/documents/comments/$(incoming().commentId));
+      allow update: if isEditor()
+        && isValidId(reportId)
+        && isValidCommentReport(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().commentId == existing().commentId
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isEditor() && isValidId(reportId);
+    }
+
+    // Publication Likes (legacy collection preserved; authenticated users toggle own deterministic like record)
+    match /publicationLikes/{likeId} {
+      allow get: if isValidId(likeId);
+      allow list: if existing().publicationType in ['news', 'photo', 'video', 'activity', 'post', 'project'];
+      allow create: if isSignedIn()
+        && isValidId(likeId)
+        && isValidPublicationLike(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(likeId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Publication Reactions (single active 'like' or 'love' per user per publication)
+    match /publicationReactions/{reactionId} {
+      allow get: if isValidId(reactionId);
+      allow list: if existing().publicationType in ['news', 'photo', 'video', 'activity', 'post', 'project'];
+      allow create: if isSignedIn()
+        && isValidId(reactionId)
+        && isValidPublicationReaction(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(reactionId)
+        && isValidPublicationReaction(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().publicationId == existing().publicationId
+        && incoming().publicationType == existing().publicationType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['reactionType', 'updatedAt']);
+      allow delete: if isValidId(reactionId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Instagram-style Circular Stories (server timestamps, configurable expiry, editor/admin managed)
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId) && (existing().isActive == true || isEditor());
+      allow list: if existing().isActive == true || isEditor();
+      allow create: if isEditor()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().publisherId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEditor()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().publisherId == existing().publisherId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isEditor() && isValidId(storyId);
+    }
+
+    // Story Viewed State (per authenticated user per story)
+    match /storyViews/{viewId} {
+      allow get: if isValidId(viewId) && (
+        isEditor() || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isEditor() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(viewId)
+        && isValidStoryView(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().viewedAt == request.time
+        && viewId == (incoming().storyId + '_' + request.auth.uid)
+        && exists(/databases/$(database)/documents/stories/$(incoming().storyId));
+      allow update: if false;
+      allow delete: if isValidId(viewId) && isSignedIn() && (
+        existing().userId == request.auth.uid || isEditor()
+      );
     }
   }
 }

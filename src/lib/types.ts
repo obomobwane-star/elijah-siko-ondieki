@@ -118,6 +118,10 @@ export interface SiteSettings {
   testimonials?: TestimonialItem[];
   pageTexts?: Record<string, string>;
   directoryImported?: boolean;
+  defaultLikesBaseline?: number;
+  defaultLovesBaseline?: number;
+  storyExpiryHours?: number;
+  showBaselineCounters?: boolean;
   updatedAt?: string;
 }
 
@@ -477,6 +481,79 @@ export interface AuditLogRecord {
   entityId: string;
   summary: string;
   createdAt: string;
+}
+
+export type PublicationType = 'news' | 'photo' | 'video' | 'activity' | 'post' | 'project';
+export type CommentStatus = 'published' | 'hidden' | 'reported';
+export type ReactionType = 'like' | 'love';
+
+export interface CommentRecord {
+  id: string;
+  publicationId: string;
+  publicationType: PublicationType;
+  publicationTitle?: string;
+  userId: string;
+  displayName: string;
+  photoURL?: string;
+  text: string;
+  parentCommentId: string;
+  status: CommentStatus;
+  isEdited: boolean;
+  createdAt: unknown;
+  updatedAt: unknown;
+}
+
+export interface CommentReportRecord {
+  id: string;
+  commentId: string;
+  publicationId: string;
+  publicationType: PublicationType;
+  reporterUid: string;
+  reason: string;
+  status: 'open' | 'resolved' | 'dismissed';
+  createdAt: unknown;
+}
+
+export interface PublicationLikeRecord {
+  id: string;
+  publicationId: string;
+  publicationType: PublicationType;
+  userId: string;
+  createdAt: unknown;
+}
+
+export interface PublicationReactionRecord {
+  id: string;
+  publicationId: string;
+  publicationType: PublicationType;
+  userId: string;
+  reactionType: ReactionType;
+  createdAt: unknown;
+  updatedAt: unknown;
+}
+
+export interface StoryRecord {
+  id: string;
+  publisherId: string;
+  publisherName: string;
+  publisherAvatarUrl?: string;
+  publisherVerified: boolean;
+  mediaType: 'photo' | 'video';
+  mediaUrl: string;
+  thumbnailUrl?: string;
+  caption?: string;
+  locationSlug?: string;
+  isActive: boolean;
+  expiresAt: unknown;
+  createdAt: unknown;
+  updatedAt: unknown;
+}
+
+export interface StoryViewRecord {
+  id: string;
+  storyId: string;
+  userId: string;
+  viewedAt: unknown;
 }
 
 export const PROJECT_CATEGORIES = [

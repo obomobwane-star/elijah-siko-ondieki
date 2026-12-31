@@ -7,6 +7,7 @@ import {
   Cloud,
   Database,
   FileText,
+  Flame,
   FolderKanban,
   Image,
   LayoutDashboard,
@@ -14,6 +15,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  MessageCircle,
   MessageSquare,
   Newspaper,
   ScrollText,
@@ -46,6 +48,8 @@ import { AdminPublishingStudio } from './AdminPublishingStudio';
 import { AdminPageBuilderModule } from './AdminPageBuilderModule';
 import { AdminWebsiteCmsModule } from './AdminWebsiteCmsModule';
 import { AdminMediaManagerModule } from './AdminMediaManagerModule';
+import { AdminCommentsModule } from './AdminCommentsModule';
+import { AdminStoriesEngagementModule } from './AdminStoriesEngagementModule';
 import {
   AdminAuditModule,
   AdminMessagesModule,
@@ -66,6 +70,8 @@ type AdminTab =
   | 'videos'
   | 'reports'
   | 'documents'
+  | 'comments'
+  | 'stories'
   | 'messages'
   | 'users'
   | 'settings'
@@ -85,6 +91,8 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ clas
   { id: 'videos', label: 'Video Gallery', icon: Video },
   { id: 'reports', label: 'Reports', icon: FileText },
   { id: 'documents', label: 'Documents', icon: ScrollText },
+  { id: 'stories', label: 'Stories & Engagement', icon: Flame },
+  { id: 'comments', label: 'Comment Moderation', icon: MessageCircle },
   { id: 'messages', label: 'Contact Messages', icon: MessageSquare },
   { id: 'users', label: 'Users & Permissions', icon: Users },
   { id: 'settings', label: 'Website CMS', icon: Settings },
@@ -233,6 +241,8 @@ export const AdminDashboardPage: React.FC = () => {
       case 'videos': return <AdminMediaModule filterType="video" />;
       case 'reports': return <AdminReportsModule defaultType="annual" />;
       case 'documents': return <AdminReportsModule defaultType="document" />;
+      case 'stories': return <AdminStoriesEngagementModule />;
+      case 'comments': return <AdminCommentsModule />;
       case 'messages': return <AdminMessagesModule />;
       case 'users': return <AdminUsersModule />;
       case 'settings': return <AdminWebsiteCmsModule />;

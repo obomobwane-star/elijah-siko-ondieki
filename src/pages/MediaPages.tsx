@@ -1,9 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Play, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, ExternalLink, Heart, MapPin, MessageCircle, Play, Search, X } from 'lucide-react';
 import { usePortal } from '../contexts/PortalContext';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { Reveal } from '../components/MotionPrimitives';
 import { EDITORIAL_ASSETS } from '../lib/assets';
+import {
+  buildPublicationKey,
+  isDirectVideoUrl,
+  useCommunityCounts,
+} from '../lib/community';
 import { formatDate, getVideoEmbedUrl, safeUrl } from '../lib/utils';
 
 export const PhotoGalleryPage: React.FC = () => {
@@ -257,8 +263,25 @@ export const PhotoGalleryPage: React.FC = () => {
 };
 
 export const VideoGalleryPage: React.FC = () => {
-  const { mediaItems, locationNameBySlug, pageText } = usePortal();
-  const videos = mediaItems.filter((m) => m.isPublished && m.mediaType === 'video');
+  const { mediaItems, locations, locationNameBySlug, pageText, user } = usePortal();
+  const { commentCountByKey, likeCountByKey } = useCommunityCounts(
+    user?.emailVerified ? user.uid : null
+  );
+  const [locFilter, setLocFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const videos = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return mediaItems.filter((m) => {
+      if (!m.isPublished || m.mediaType !== 'video') return false;
+      if (locFilter && m.locationSlug !== locFilter) return false;
+      if (!q) return true;
+      return (
+        m.title.toLowerCase().includes(q) ||
+        (m.caption || '').toLowerCase().includes(q)
+      );
+    });
+  }, [mediaItems, locFilter, searchQuery]);
 
   return (
     <div className="surface-midnight min-h-[100svh] text-white relative overflow-hidden">
@@ -273,7 +296,7 @@ export const VideoGalleryPage: React.FC = () => {
 
       <div className="relative max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-10 py-14 sm:py-18">
         <Reveal>
-          <div className="pb-8 border-b border-white/10 mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="pb-8 border-b border-white/10 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <p className="text-[11px] uppercase tracking-[0.22em] text-[#F5ECD9] font-semibold mb-3">
                 {pageText('videos.eyebrow')}
@@ -291,6 +314,48 @@ export const VideoGalleryPage: React.FC = () => {
           </div>
         </Reveal>
 
+        {/* Search & Location Filter Strip */}
+        <div className="mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button
+              type="button"
+              onClick={() => setLocFilter('')}
+              className={`px-4 py-2 text-xs font-semibold rounded-full shrink-0 transition-all min-h-[38px] ${
+                !locFilter
+                  ? 'ig-gradient text-white shadow-ig-glow'
+                  : 'bg-white/10 text-white/80 hover:bg-white/18 hover:text-white'
+              }`}
+            >
+              All Locations
+            </button>
+            {locations.map((loc) => (
+              <button
+                key={loc.id}
+                type="button"
+                onClick={() => setLocFilter(loc.slug)}
+                className={`px-4 py-2 text-xs font-semibold rounded-full shrink-0 transition-all min-h-[38px] ${
+                  locFilter === loc.slug
+                    ? 'ig-gradient text-white shadow-ig-glow'
+                    : 'bg-white/10 text-white/80 hover:bg-white/18 hover:text-white'
+                }`}
+              >
+                {loc.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-72 shrink-0">
+            <Search className="w-4 h-4 text-white/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search videos..."
+              className="w-full min-h-[40px] pl-10 pr-4 rounded-full bg-white/10 border border-white/15 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/50"
+            />
+          </div>
+        </div>
+
         {videos.length === 0 ? (
           <div className="bg-white/6 border border-white/12 rounded-3xl p-16 text-center">
             <div className="w-16 h-16 rounded-full ig-gradient flex items-center justify-center mx-auto mb-5 shadow-ig-glow">
@@ -307,10 +372,14 @@ export const VideoGalleryPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
             {videos.map((v) => {
               const embed = getVideoEmbedUrl(v.url);
+              const direct = isDirectVideoUrl(v.url);
+              const key = buildPublicationKey('video', v.id);
+              const likeCount = likeCountByKey[key] || 0;
+              const commentCount = commentCountByKey[key] || 0;
               return (
                 <article
                   key={v.id}
-                  className="bg-[#1E293B] border border-white/12 rounded-3xl overflow-hidden shadow-xl hover:border-[#8B5CF6]/50 transition-colors"
+                  className="bg-[#1E293B] border border-white/12 rounded-3xl overflow-hidden shadow-xl hover:border-[#8B5CF6]/50 transition-colors flex flex-col"
                 >
                   {embed ? (
                     <div className="aspect-video w-full bg-[#0B1220]">
@@ -322,29 +391,82 @@ export const VideoGalleryPage: React.FC = () => {
                         allowFullScreen
                       />
                     </div>
-                  ) : (
-                    <div className="aspect-video bg-[#0B1220] flex items-center justify-center p-6 text-center">
-                      <a
-                        href={safeUrl(v.url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-6 py-3 rounded-full ig-gradient text-white text-sm font-semibold hover:opacity-95 transition-opacity shadow-ig-glow"
+                  ) : direct ? (
+                    <div className="aspect-video w-full bg-[#0B1220]">
+                      <video
+                        controls
+                        preload="metadata"
+                        poster={safeUrl(v.thumbnailUrl) || undefined}
+                        className="w-full h-full object-contain bg-black"
                       >
-                        Open external video <ExternalLink className="w-4 h-4" />
-                      </a>
+                        <source src={safeUrl(v.url)} />
+                      </video>
                     </div>
+                  ) : (
+                    <Link
+                      to={`/videos/${v.id}`}
+                      className="relative aspect-video bg-[#0B1220] flex items-center justify-center p-6 text-center overflow-hidden group"
+                    >
+                      {v.thumbnailUrl && (
+                        <img
+                          src={safeUrl(v.thumbnailUrl)}
+                          alt={v.title}
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition-transform duration-500"
+                        />
+                      )}
+                      <span className="relative z-10 inline-flex items-center gap-2 px-6 py-3 rounded-full ig-gradient text-white text-sm font-semibold shadow-ig-glow">
+                        <Play className="w-4 h-4 fill-white" /> Watch video
+                      </span>
+                    </Link>
                   )}
-                  <div className="p-6 sm:p-7">
-                    <p className="text-[11px] uppercase tracking-[0.14em] text-[#F4726B] font-semibold mb-2">
-                      {locationNameBySlug(v.locationSlug)}
-                      {v.createdAt ? ` · ${formatDate(v.createdAt)}` : ''}
-                    </p>
-                    <h2 className="type-editorial-serif text-2xl text-white leading-snug">
-                      {v.title}
-                    </h2>
-                    {v.caption && (
-                      <p className="text-sm text-white/70 mt-2 leading-relaxed">{v.caption}</p>
-                    )}
+                  <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.14em] text-[#F4726B] font-semibold mb-2">
+                        {locationNameBySlug(v.locationSlug)}
+                        {v.createdAt ? ` · ${formatDate(v.createdAt)}` : ''}
+                      </p>
+                      <Link to={`/videos/${v.id}`} className="block group">
+                        <h2 className="type-editorial-serif text-2xl text-white leading-snug group-hover:text-[#F5ECD9] transition-colors">
+                          {v.title}
+                        </h2>
+                      </Link>
+                      {v.caption && (
+                        <p className="text-sm text-white/70 mt-2 leading-relaxed line-clamp-3">
+                          {v.caption}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-4 text-white/75">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Heart className="w-3.5 h-3.5" /> {likeCount}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <MessageCircle className="w-3.5 h-3.5" /> {commentCount}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Link
+                          to={`/videos/${v.id}`}
+                          className="font-semibold text-[#F5ECD9] hover:text-white transition-colors"
+                        >
+                          Open &amp; Comment &rarr;
+                        </Link>
+                        {!embed && !direct && (
+                          <a
+                            href={safeUrl(v.url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Open external video link"
+                            className="text-white/60 hover:text-white"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </article>
               );

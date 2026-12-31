@@ -12,7 +12,9 @@ import {
   FileText,
   FolderKanban,
   Images,
+  LayoutGrid,
   MapPin,
+  MessageCircle,
   Newspaper,
   Pin,
   Play,
@@ -22,7 +24,9 @@ import {
   X,
 } from 'lucide-react';
 import { isArticlePubliclyVisible, usePortal } from '../contexts/PortalContext';
+import { buildUnifiedFeedItems, formatRelativeTime } from '../lib/communityHelpers';
 import { EsiseWardMap } from '../components/EsiseWardMap';
+import { StoriesBar } from '../components/StoriesBar';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import {
   AnimatedCounter,
@@ -105,6 +109,18 @@ export const HomePage: React.FC = () => {
     }
     return [];
   }, [publishedPhotos]);
+
+  const communityFeedPreview = useMemo(
+    () =>
+      buildUnifiedFeedItems({
+        newsArticles,
+        mediaItems,
+        activities,
+        projects,
+        defaultAuthorName: settings.leaderName,
+      }).slice(0, 3),
+    [newsArticles, mediaItems, activities, projects, settings.leaderName]
+  );
 
   useEffect(() => {
     if (lightboxIdx === null || previewPhotos.length === 0) return;
@@ -615,6 +631,108 @@ export const HomePage: React.FC = () => {
                   ))}
                 </StaggerGrid>
               )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* COMMUNITY FEED PREVIEW STRIP */}
+      <section className="bg-[#FAF9F6] border-b border-[#E5E7EB] py-14 sm:py-20">
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
+          <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-9">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8B5CF6] mb-2">
+                Live Community Stream
+              </p>
+              <h2 className="type-section text-[#111827]">Join the Community Feed</h2>
+              <p className="text-sm text-[#6B7280] mt-1.5 max-w-xl">
+                Browse the latest published stories, multi-photo posts, videos, and activities — and
+                share your comments with neighbours across {settings.wardName}.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                to="/feed"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full ig-gradient text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity min-h-[40px]"
+              >
+                <LayoutGrid className="w-3.5 h-3.5" /> Open Feed
+              </Link>
+              <Link
+                to="/photos"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-[#E5E7EB] hover:border-[#8B5CF6] text-xs font-semibold text-[#111827] min-h-[40px]"
+              >
+                Photos
+              </Link>
+              <Link
+                to="/videos"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-[#E5E7EB] hover:border-[#8B5CF6] text-xs font-semibold text-[#111827] min-h-[40px]"
+              >
+                Videos
+              </Link>
+            </div>
+          </Reveal>
+
+          <div className="mb-8">
+            <StoriesBar />
+          </div>
+
+          {communityFeedPreview.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-[#D1D5DB] bg-white p-10 text-center">
+              <MessageCircle className="w-8 h-8 text-[#9CA3AF] mx-auto mb-2.5" />
+              <p className="font-display text-lg font-bold text-[#111827]">
+                The community feed is ready for updates
+              </p>
+              <p className="text-xs text-[#6B7280] mt-1">
+                Once articles, photos, videos, or activities are published, they appear here automatically.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {communityFeedPreview.map((post) => {
+                const thumb = post.media[0]?.url;
+                return (
+                  <Link
+                    key={post.key}
+                    to={post.href}
+                    className="card-ig-hover flex flex-col bg-white border border-[#E5E7EB] rounded-3xl overflow-hidden group"
+                  >
+                    <div className="aspect-[4/3] bg-[#111827] overflow-hidden relative">
+                      {thumb ? (
+                        <img
+                          src={safeUrl(thumb)}
+                          alt={post.title}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-white/60">
+                          <LayoutGrid className="w-8 h-8" />
+                        </div>
+                      )}
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 text-white text-[10px] font-semibold uppercase tracking-wider">
+                        {post.publicationType}
+                      </span>
+                    </div>
+                    <div className="p-5 flex flex-col flex-1">
+                      <p className="text-[11px] font-medium text-[#6B7280] mb-1.5">
+                        {locationNameBySlug(post.locationSlug)} · {formatRelativeTime(post.publishedAt)}
+                      </p>
+                      <h3 className="font-display text-base font-bold text-[#111827] leading-snug group-hover:text-[#3156A6] line-clamp-2">
+                        {post.title}
+                      </h3>
+                      {post.caption && (
+                        <p className="mt-1.5 text-xs text-[#6B7280] line-clamp-2 flex-1">
+                          {post.caption}
+                        </p>
+                      )}
+                      <span className="mt-4 pt-3 border-t border-[#F1F2F4] inline-flex items-center gap-1.5 text-xs font-semibold text-[#8B5CF6]">
+                        <MessageCircle className="w-3.5 h-3.5" /> View &amp; Join Discussion
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </div>

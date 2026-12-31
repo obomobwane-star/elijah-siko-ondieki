@@ -43,6 +43,10 @@
         "testimonials": { "type": "array" },
         "pageTexts": { "type": "object" },
         "directoryImported": { "type": "boolean" },
+        "defaultLikesBaseline": { "type": "number", "minimum": 0, "maximum": 10000000 },
+        "defaultLovesBaseline": { "type": "number", "minimum": 0, "maximum": 10000000 },
+        "storyExpiryHours": { "type": "number", "minimum": 1, "maximum": 720 },
+        "showBaselineCounters": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["siteTitle", "leaderName", "position", "wardName", "constituency", "county"]
@@ -392,6 +396,99 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["actorUid", "actorEmail", "action", "entityType", "entityId", "summary", "createdAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Public community comment or threaded reply linked to a published item.",
+      "type": "object",
+      "properties": {
+        "publicationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "publicationType": { "type": "string", "enum": ["news", "photo", "video", "activity", "post"] },
+        "publicationTitle": { "type": "string", "maxLength": 220 },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "parentCommentId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["published", "hidden", "reported"] },
+        "isEdited": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["publicationId", "publicationType", "userId", "displayName", "text", "parentCommentId", "status", "isEdited", "createdAt", "updatedAt"]
+    },
+    "CommentReport": {
+      "title": "CommentReport",
+      "description": "User-submitted moderation flag referencing a community comment.",
+      "type": "object",
+      "properties": {
+        "commentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "publicationId": { "type": "string", "maxLength": 128 },
+        "publicationType": { "type": "string", "enum": ["news", "photo", "video", "activity", "post"] },
+        "reporterUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["commentId", "publicationId", "publicationType", "reporterUid", "reason", "status", "createdAt"]
+    },
+    "PublicationLike": {
+      "title": "PublicationLike",
+      "description": "Legacy authenticated user like on a published item keyed deterministically to prevent duplicates.",
+      "type": "object",
+      "properties": {
+        "publicationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "publicationType": { "type": "string", "enum": ["news", "photo", "video", "activity", "post", "project"] },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["publicationId", "publicationType", "userId", "createdAt"]
+    },
+    "PublicationReaction": {
+      "title": "PublicationReaction",
+      "description": "Single active reaction (like or love) per authenticated user per publication.",
+      "type": "object",
+      "properties": {
+        "publicationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "publicationType": { "type": "string", "enum": ["news", "photo", "video", "activity", "post", "project"] },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reactionType": { "type": "string", "enum": ["like", "love"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["publicationId", "publicationType", "userId", "reactionType", "createdAt", "updatedAt"]
+    },
+    "Story": {
+      "title": "Story",
+      "description": "Chronological circular photo or video Story with server-generated UTC timestamp and configurable expiry.",
+      "type": "object",
+      "properties": {
+        "publisherId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "publisherName": { "type": "string", "maxLength": 120 },
+        "publisherAvatarUrl": { "type": "string", "maxLength": 1000 },
+        "publisherVerified": { "type": "boolean" },
+        "mediaType": { "type": "string", "enum": ["photo", "video"] },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "thumbnailUrl": { "type": "string", "maxLength": 1000 },
+        "caption": { "type": "string", "maxLength": 400 },
+        "locationSlug": { "type": "string", "maxLength": 80 },
+        "isActive": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["publisherId", "publisherName", "publisherVerified", "mediaType", "mediaUrl", "isActive", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "StoryView": {
+      "title": "StoryView",
+      "description": "Per-user viewed record for a Story.",
+      "type": "object",
+      "properties": {
+        "storyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "viewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storyId", "userId", "viewedAt"]
     }
   },
   "firestore": {
@@ -458,6 +555,30 @@
     "/auditLogs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
       "description": "Immutable admin audit trail."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Public community comments and threaded replies on published items."
+    },
+    "/commentReports/{reportId}": {
+      "schema": { "$ref": "#/entities/CommentReport" },
+      "description": "Moderation reports submitted for comments."
+    },
+    "/publicationLikes/{likeId}": {
+      "schema": { "$ref": "#/entities/PublicationLike" },
+      "description": "Per-user likes on published items (legacy collection preserved)."
+    },
+    "/publicationReactions/{reactionId}": {
+      "schema": { "$ref": "#/entities/PublicationReaction" },
+      "description": "Single active reaction (like or love) per authenticated user per publication."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/Story" },
+      "description": "Instagram-style circular photo and video Stories with UTC server timestamps and configurable expiry."
+    },
+    "/storyViews/{viewId}": {
+      "schema": { "$ref": "#/entities/StoryView" },
+      "description": "Per-user Story viewed state."
     }
   }
 }

@@ -14,14 +14,18 @@ import {
   auth,
   browserLocalPersistence,
   browserSessionPersistence,
+  createUserWithEmailAndPassword,
   db,
+  GoogleAuthProvider,
   handleFirestoreError,
   OperationType,
   sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
+  updateProfile,
 } from '../lib/firebase';
 import {
   DEFAULT_NAV_LABELS,
@@ -90,6 +94,12 @@ interface PortalContextValue {
   reports: ReportRecord[];
   locationsFromDb: boolean;
   signInWithEmail: (email: string, password: string, rememberSession: boolean) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
+  registerWithEmail: (displayName: string, email: string, password: string) => Promise<void>;
+  communityAuthOpen: boolean;
+  communityAuthReason: string | null;
+  openCommunityAuth: (reason?: string) => void;
+  closeCommunityAuth: () => void;
   sendPasswordReset: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   reloadAuthUser: () => Promise<boolean>;
@@ -115,6 +125,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [accountSuspended, setAccountSuspended] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState<string | null>(null);
+  const [communityAuthOpen, setCommunityAuthOpen] = useState(false);
+  const [communityAuthReason, setCommunityAuthReason] = useState<string | null>(null);
 
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [pageLayouts, setPageLayouts] = useState<PageLayoutRecord[]>(DEFAULT_PAGE_LAYOUTS);
@@ -514,6 +526,48 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [loadUserAccount]
   );
 
+  const signInWithGoogle = useCallback(async () => {
+    await setPersistence(auth, browserLocalPersistence);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const cred = await signInWithPopup(auth, provider);
+    if (cred.user.emailVerified) {
+      const acct = await loadUserAccount(cred.user, true);
+      const tokenResult = await cred.user.getIdTokenResult(false).catch(() => null);
+      const isProtectedSuper =
+        cred.user.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() ||
+        tokenResult?.claims.role === 'super_admin';
+      if (acct && !acct.active && !isProtectedSuper) {
+        await signOut(auth);
+        throw new Error('ACCOUNT_SUSPENDED');
+      }
+    }
+  }, [loadUserAccount]);
+
+  const registerWithEmail = useCallback(
+    async (displayName: string, email: string, password: string) => {
+      await setPersistence(auth, browserLocalPersistence);
+      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      const cleanedName = displayName.trim().slice(0, 80);
+      if (cleanedName) {
+        await updateProfile(cred.user, { displayName: cleanedName });
+      }
+      await sendEmailVerification(cred.user);
+      setUser(cred.user);
+    },
+    []
+  );
+
+  const openCommunityAuth = useCallback((reason?: string) => {
+    setCommunityAuthReason(reason || null);
+    setCommunityAuthOpen(true);
+  }, []);
+
+  const closeCommunityAuth = useCallback(() => {
+    setCommunityAuthOpen(false);
+    setCommunityAuthReason(null);
+  }, []);
+
   const sendPasswordReset = useCallback(async (email: string) => {
     await sendPasswordResetEmail(auth, email.trim());
   }, []);
@@ -643,6 +697,12 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         reports,
         locationsFromDb,
         signInWithEmail,
+        signInWithGoogle,
+        registerWithEmail,
+        communityAuthOpen,
+        communityAuthReason,
+        openCommunityAuth,
+        closeCommunityAuth,
         sendPasswordReset,
         resendVerificationEmail,
         reloadAuthUser,
