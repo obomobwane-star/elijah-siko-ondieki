@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ExternalLink, MapPin, Pin, Search, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ExternalLink, MapPin, Pin, Search, Star, X } from 'lucide-react';
 import { isArticlePubliclyVisible, usePortal } from '../contexts/PortalContext';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { HoverCard, Reveal, StaggerGrid, StaggerItem } from '../components/MotionPrimitives';
@@ -188,8 +188,33 @@ export const NewsListPage: React.FC = () => {
 export const NewsDetailPage: React.FC = () => {
   const { slug } = useParams();
   const { newsArticles, projects, activities, locationNameBySlug, pollingCentreNameById, pageText } = usePortal();
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   const article = newsArticles.find((n) => n.slug === slug || n.id === slug);
+
+  const galleryUrls = useMemo(() => {
+    if (!article) return [];
+    return Array.isArray(article.galleryMedia) && article.galleryMedia.length > 0
+      ? [...article.galleryMedia]
+          .filter((m) => m && m.url && safeUrl(m.url))
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+          .map((m) => m.url)
+      : (article.galleryImageUrls || []).filter((u) => Boolean(safeUrl(u)));
+  }, [article]);
+
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxIdx(null);
+      else if (e.key === 'ArrowRight' && galleryUrls.length > 1) {
+        setLightboxIdx((prev) => (prev === null ? null : (prev + 1) % galleryUrls.length));
+      } else if (e.key === 'ArrowLeft' && galleryUrls.length > 1) {
+        setLightboxIdx((prev) => (prev === null ? null : (prev - 1 + galleryUrls.length) % galleryUrls.length));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxIdx, galleryUrls.length]);
 
   if (!article) {
     return (
@@ -349,41 +374,105 @@ export const NewsDetailPage: React.FC = () => {
         </div>
       )}
 
-      {(() => {
-        const gallery =
-          Array.isArray(article.galleryMedia) && article.galleryMedia.length > 0
-            ? [...article.galleryMedia]
-                .filter((m) => m && m.url && safeUrl(m.url))
-                .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-                .map((m) => m.url)
-            : (article.galleryImageUrls || []).filter((u) => Boolean(safeUrl(u)));
-        if (gallery.length === 0) return null;
-        return (
-          <section className="mb-12">
-            <h2 className="font-serif-display text-2xl font-semibold text-[#071B63] mb-4">
+      {galleryUrls.length > 0 && (
+        <section className="mb-12">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <h2 className="font-serif-display text-2xl font-semibold text-[#071B63]">
               {pageText('news.galleryHeading')}
             </h2>
-            <figure>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {gallery.map((url, idx) => (
+            <span className="text-xs font-mono-data text-[#68738A]">
+              {galleryUrls.length} {galleryUrls.length === 1 ? 'photo' : 'photos'}
+            </span>
+          </div>
+          <figure>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {galleryUrls.map((url, idx) => (
+                <button
+                  key={`${url}-${idx}`}
+                  type="button"
+                  onClick={() => setLightboxIdx(idx)}
+                  className="group block w-full text-left rounded-xl overflow-hidden border border-[#E4E9F2] hover:border-[#1554C7] focus:outline-none focus:ring-2 focus:ring-[#1554C7]/30 transition-colors"
+                  aria-label={`View photo ${idx + 1} of ${galleryUrls.length}`}
+                >
                   <ImageWithFallback
-                    key={`${url}-${idx}`}
                     src={url}
                     alt={`${article.title} photo ${idx + 1}`}
                     aspectClass="aspect-[4/3]"
-                    className="rounded-xl overflow-hidden border border-[#E4E9F2]"
+                    className="transition-transform duration-300 group-hover:scale-[1.03]"
                   />
-                ))}
-              </div>
-              {article.galleryCaption && (
-                <figcaption className="mt-3 text-sm italic text-[#68738A] border-l-2 border-[#1554C7] pl-3">
-                  {article.galleryCaption}
-                </figcaption>
+                </button>
+              ))}
+            </div>
+            {article.galleryCaption && (
+              <figcaption className="mt-3 text-sm italic text-[#68738A] border-l-2 border-[#1554C7] pl-3">
+                {article.galleryCaption}
+              </figcaption>
+            )}
+          </figure>
+        </section>
+      )}
+
+      {lightboxIdx !== null && galleryUrls[lightboxIdx] && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Article gallery photo viewer"
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-[#041142]/92 p-4"
+          onClick={() => setLightboxIdx(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-5xl rounded-xl bg-white p-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[#E4E9F2] pb-2.5 mb-3">
+              <p className="text-xs font-semibold text-[#071B63]">
+                {article.title} · Photo {lightboxIdx + 1} of {galleryUrls.length}
+              </p>
+              <button
+                type="button"
+                onClick={() => setLightboxIdx(null)}
+                className="p-1.5 rounded-lg border border-[#E4E9F2] text-[#68738A] hover:text-[#071B63]"
+                aria-label="Close photo viewer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="relative bg-[#F5F7FC] rounded-lg overflow-hidden flex items-center justify-center max-h-[70vh]">
+              <img
+                src={safeUrl(galleryUrls[lightboxIdx])}
+                alt={`${article.title} photo ${lightboxIdx + 1}`}
+                className="max-h-[70vh] w-auto object-contain"
+                referrerPolicy="no-referrer"
+              />
+              {galleryUrls.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx((lightboxIdx - 1 + galleryUrls.length) % galleryUrls.length)}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-[#071B63]/85 p-2.5 text-white hover:bg-[#1554C7]"
+                    aria-label="Previous photo"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx((lightboxIdx + 1) % galleryUrls.length)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-[#071B63]/85 p-2.5 text-white hover:bg-[#1554C7]"
+                    aria-label="Next photo"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
               )}
-            </figure>
-          </section>
-        );
-      })()}
+            </div>
+            {article.galleryCaption && (
+              <p className="mt-3 text-sm italic text-[#68738A] border-l-2 border-[#1554C7] pl-3">
+                {article.galleryCaption}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {((article.hashtags || []).length > 0 || (article.tags || []).length > 0) && (
         <div className="pb-8 border-b border-[#E4E9F2] mb-10 space-y-2">

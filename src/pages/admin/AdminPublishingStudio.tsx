@@ -234,6 +234,7 @@ export const AdminPublishingStudio: React.FC = () => {
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerTab, setComposerTab] = useState<ComposerTab>('content');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftArticleId, setDraftArticleId] = useState<string>(() => makeDocId('news'));
   const [form, setForm] = useState<Partial<NewsArticleRecord>>(() =>
     createBlankForm(user?.uid || '', user?.displayName || user?.email || 'Author')
   );
@@ -277,6 +278,7 @@ export const AdminPublishingStudio: React.FC = () => {
 
   const openNew = () => {
     setEditingId(null);
+    setDraftArticleId(makeDocId('news'));
     setForm(createBlankForm(user?.uid || '', user?.displayName || user?.email || 'Author'));
     setGalleryItems([]);
     setTagsText('');
@@ -289,6 +291,7 @@ export const AdminPublishingStudio: React.FC = () => {
 
   const openEdit = (article: NewsArticleRecord) => {
     setEditingId(article.id);
+    setDraftArticleId(article.id);
     setForm({ ...article });
     setGalleryItems(extractGalleryMedia(article));
     setTagsText((article.tags || []).join(', '));
@@ -359,7 +362,7 @@ export const AdminPublishingStudio: React.FC = () => {
 
     setSaving(true);
     const now = new Date().toISOString();
-    const id = editingId || makeDocId('news');
+    const id = editingId || draftArticleId || makeDocId('news');
     const operation =
       finalStatus === 'published'
         ? editingId
@@ -702,7 +705,7 @@ export const AdminPublishingStudio: React.FC = () => {
           <div className="flex flex-wrap gap-1.5 border-b border-[#E4E9F2] pb-2">
             {([
               ['content', '1. Content & CTA'],
-              ['media', '2. Media & Video'],
+              ['media', galleryItems.length > 0 ? `2. Media & Video (${galleryItems.length})` : '2. Media & Video'],
               ['location', '3. Location & GPS'],
               ['classification', '4. Tags & Relations'],
               ['publish_seo', '5. Status, Schedule & SEO'],
@@ -845,7 +848,7 @@ export const AdminPublishingStudio: React.FC = () => {
                 }}
                 sharedCaption={form.galleryCaption || ''}
                 onSharedCaptionChange={(galleryCaption) => setForm((prev) => ({ ...prev, galleryCaption }))}
-                linkedArticleId={editingId || ''}
+                linkedArticleId={editingId || draftArticleId}
                 onBusyChange={setGalleryBusy}
               />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
@@ -1182,6 +1185,7 @@ export const AdminPublishingStudio: React.FC = () => {
                       </p>
                       <p className="text-[11px] text-[#68738A] truncate mt-0.5">
                         {n.authorName} · v{n.revisionCount || 1}
+                        {extractGalleryMedia(n).length > 0 ? ` · ${extractGalleryMedia(n).length} photos` : ''}
                       </p>
                     </div>
                   </div>

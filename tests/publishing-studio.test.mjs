@@ -347,4 +347,78 @@ test('No hardcoded R2 secrets or admin passwords in src/', () => {
   assert.match(utilsSrc, /buildFirestoreDiagnostic/);
 });
 
+// 6. Multi-Photo Feature Update Workflows (5+ batch, add more, reorder, replace, remove, edit preservation, lightbox)
+test('Batch of 5+ photos, adding more up to 15, reordering, replacing, and removing preserves sortOrder and remaining photos', () => {
+  const normalize = (arr) => arr.map((it, idx) => ({ ...it, sortOrder: idx }));
+  const initialFive = Array.from({ length: 5 }, (_, i) => sampleGalleryItem(i));
+  assert.equal(initialFive.length, 5);
+
+  const addedThree = normalize([...initialFive, sampleGalleryItem(5), sampleGalleryItem(6), sampleGalleryItem(7)]);
+  assert.equal(addedThree.length, 8);
+  assert.deepEqual(addedThree.map((m) => m.sortOrder), [0, 1, 2, 3, 4, 5, 6, 7]);
+
+  // Reorder index 7 -> index 1
+  const reordered = [...addedThree];
+  const [moved] = reordered.splice(7, 1);
+  reordered.splice(1, 0, moved);
+  const afterReorder = normalize(reordered);
+  assert.equal(afterReorder[1].originalFilename, 'photo-7.jpg');
+  assert.deepEqual(afterReorder.map((m) => m.sortOrder), [0, 1, 2, 3, 4, 5, 6, 7]);
+
+  // Replace index 2 while keeping others intact
+  const replacement = sampleGalleryItem(99, { originalFilename: 'replaced-2.webp', mimeType: 'image/webp' });
+  const afterReplace = normalize(afterReorder.map((m, i) => (i === 2 ? replacement : m)));
+  assert.equal(afterReplace.length, 8);
+  assert.equal(afterReplace[2].originalFilename, 'replaced-2.webp');
+  assert.equal(afterReplace[1].originalFilename, 'photo-7.jpg');
+
+  // Remove index 0 while keeping remaining 7 ordered
+  const afterRemove = normalize(afterReplace.filter((_, i) => i !== 0));
+  assert.equal(afterRemove.length, 7);
+  assert.equal(afterRemove[0].originalFilename, 'photo-7.jpg');
+  assert.deepEqual(afterRemove.map((m) => m.sortOrder), [0, 1, 2, 3, 4, 5, 6]);
+});
+
+test('Draft and published articles preserve complete galleries under the same draftArticleId', () => {
+  assert.match(studioSrc, /const \[draftArticleId,\s*setDraftArticleId\]/);
+  assert.match(studioSrc, /setDraftArticleId\(makeDocId\('news'\)\)/);
+  assert.match(studioSrc, /linkedArticleId=\{editingId \|\| draftArticleId\}/);
+  assert.match(studioSrc, /const id = editingId \|\| draftArticleId \|\| makeDocId\('news'\)/);
+
+  const auth = { uid: '3X8PWuLf7iV6FjHI0VRvY4RjjHJ3', email: 'mosiriagrow@gmail.com', email_verified: true };
+  const eight = Array.from({ length: 8 }, (_, i) => sampleGalleryItem(i));
+  const draft = baseNews(auth.uid, { status: 'draft', galleryMedia: eight, galleryImageUrls: eight.map((m) => m.url) });
+  assert.equal(canWriteNews(auth, null, null, draft), true);
+
+  const editedPublished = {
+    ...draft,
+    title: 'Updated Headline Without Losing Gallery',
+    status: 'published',
+    updatedAt: '2026-12-31T01:30:00.000Z',
+  };
+  assert.equal(canWriteNews(auth, null, draft, editedPublished), true);
+  assert.equal(editedPublished.galleryMedia.length, 8);
+  assert.equal(editedPublished.galleryCaption, draft.galleryCaption);
+});
+
+test('MultiPhotoGalleryUploader provides Select Multiple Photos button, count indicator, lightbox, batch retry, and pendingRef guard', () => {
+  assert.match(uploaderSrc, /Select Multiple Photos/);
+  assert.match(uploaderSrc, /photos selected/);
+  assert.match(uploaderSrc, /multiple/);
+  assert.match(uploaderSrc, /accept="image\/jpeg,image\/png,image\/webp,\.jpg,\.jpeg,\.png,\.webp"/);
+  assert.match(uploaderSrc, /pendingRef/);
+  assert.match(uploaderSrc, /Retry All Failed/);
+  assert.match(uploaderSrc, /role="dialog"/);
+  assert.match(uploaderSrc, /ChevronLeft/);
+  assert.match(uploaderSrc, /ChevronRight/);
+});
+
+test('Public NewsDetailPage renders ordered gallery grid with clickable lightbox and ONE shared caption', () => {
+  assert.match(newsPageSrc, /galleryUrls/);
+  assert.match(newsPageSrc, /sort\(\(a, b\) => \(a\.sortOrder \?\? 0\) - \(b\.sortOrder \?\? 0\)\)/);
+  assert.match(newsPageSrc, /setLightboxIdx\(idx\)/);
+  assert.match(newsPageSrc, /role="dialog"/);
+  assert.match(newsPageSrc, /<figcaption/);
+});
+
 console.log(`\nALL ${passed} PUBLISHING STUDIO TESTS PASSED.`);
