@@ -196,7 +196,6 @@ export const AdminLoginPage: React.FC = () => {
     setBusy(true);
     try {
       await sendPasswordReset(trimmedEmail);
-      // Intentionally generic message to prevent account enumeration
       setInfoMsg(
         'If an administrator account exists for that email address, a password reset link has been sent. Please check your inbox and spam folder.'
       );
@@ -252,8 +251,8 @@ export const AdminLoginPage: React.FC = () => {
 
     if (!user.emailVerified) {
       return (
-        <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-sm">
+        <div className="space-y-3">
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-sm">
             <p className="font-semibold flex items-center gap-2 mb-1">
               <Mail className="w-4 h-4 text-amber-700" />
               Verify Your Email Address
@@ -266,7 +265,7 @@ export const AdminLoginPage: React.FC = () => {
             type="button"
             disabled={busy}
             onClick={() => void handleResendVerification()}
-            className="w-full py-2.5 rounded-lg bg-[#1554C7] text-white text-sm font-semibold hover:bg-[#071B63] disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-full ig-gradient text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60 transition-opacity inline-flex items-center justify-center gap-2 min-h-[44px]"
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
             Send Verification Email
@@ -275,14 +274,14 @@ export const AdminLoginPage: React.FC = () => {
             type="button"
             disabled={busy}
             onClick={() => void handleCheckVerification()}
-            className="w-full py-2.5 rounded-lg border border-[#1554C7] text-[#1554C7] text-sm font-semibold hover:bg-[#F5F7FC] disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-full border border-[#E5E7EB] text-[#111827] text-sm font-medium hover:bg-[#F1F2F4] disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2 min-h-[44px]"
           >
             <RefreshCw className="w-4 h-4" /> I’ve Verified My Email
           </button>
           <button
             type="button"
             onClick={() => void logout()}
-            className="w-full py-2.5 rounded-lg border border-[#E4E9F2] text-[#071B63] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#F5F7FC] transition-colors"
+            className="w-full py-3 rounded-full border border-[#E5E7EB] text-[#6B7280] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#F1F2F4] hover:text-[#111827] transition-colors min-h-[44px]"
           >
             <LogOut className="w-4 h-4" /> Sign Out
           </button>
@@ -292,8 +291,8 @@ export const AdminLoginPage: React.FC = () => {
 
     if (accountSuspended) {
       return (
-        <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 text-sm">
+        <div className="space-y-3">
+          <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 text-sm">
             <p className="font-semibold mb-1">Account Suspended</p>
             <p className="text-xs leading-relaxed">
               Your account (<strong>{user.email}</strong>) is currently suspended. Contact the Super Administrator ({SUPER_ADMIN_EMAIL}) to restore access.
@@ -302,7 +301,7 @@ export const AdminLoginPage: React.FC = () => {
           <button
             type="button"
             onClick={() => void logout()}
-            className="w-full py-2.5 rounded-lg border border-[#E4E9F2] text-[#071B63] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#F5F7FC] transition-colors"
+            className="w-full py-3 rounded-full border border-[#E5E7EB] text-[#111827] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#F1F2F4] transition-colors min-h-[44px]"
           >
             <LogOut className="w-4 h-4" /> Sign Out
           </button>
@@ -311,20 +310,20 @@ export const AdminLoginPage: React.FC = () => {
     }
 
     return (
-      <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-[#F5F7FC] border border-[#E4E9F2] text-[#17213A] text-sm">
-          <p className="font-semibold text-[#071B63] mb-1">Access Not Yet Assigned</p>
-          <p className="text-xs text-[#68738A] leading-relaxed">
-            Signed in as <strong className="text-[#17213A]">{user.email}</strong>, which does not currently hold an active editorial role. Share your UID below with the Super Administrator ({SUPER_ADMIN_EMAIL}) so they can assign your role in Users &amp; Permissions.
+      <div className="space-y-3">
+        <div className="p-4 rounded-2xl bg-[#F1F2F4] border border-[#E5E7EB] text-[#111827] text-sm">
+          <p className="font-semibold text-[#111827] mb-1">Access Not Yet Assigned</p>
+          <p className="text-xs text-[#6B7280] leading-relaxed">
+            Signed in as <strong className="text-[#111827]">{user.email}</strong>, which does not currently hold an active editorial role. Share your UID below with the Super Administrator ({SUPER_ADMIN_EMAIL}) so they can assign your role in Users &amp; Permissions.
           </p>
-          <p className="font-mono-data text-[11px] mt-2 break-all text-[#1554C7]">
+          <p className="font-mono-data text-[11px] mt-2.5 break-all text-[#3156A6]">
             UID: {user.uid}
           </p>
         </div>
         <button
           type="button"
           onClick={() => void logout()}
-          className="w-full py-2.5 rounded-lg border border-[#E4E9F2] text-[#071B63] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#F5F7FC] transition-colors"
+          className="w-full py-3 rounded-full border border-[#E5E7EB] text-[#111827] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#F1F2F4] transition-colors min-h-[44px]"
         >
           <LogOut className="w-4 h-4" /> Sign Out
         </button>
@@ -335,50 +334,58 @@ export const AdminLoginPage: React.FC = () => {
   const logoSrc = safeUrl(settings.logoUrl);
 
   return (
-    <div className="min-h-screen bg-navy-gradient flex items-center justify-center p-5 relative overflow-hidden">
-      <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#E6007E]/20 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-[#7025D6]/25 blur-3xl pointer-events-none" />
+    <div className="surface-ig-hero min-h-[100svh] flex items-center justify-center p-5 sm:p-8 relative overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#3156A6]/35 blur-3xl animate-float-slow"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-[#F4726B]/28 blur-3xl animate-float-delayed"
+      />
 
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: EASE_PREMIUM }}
-        className="relative w-full max-w-md bg-white border border-[#E4E9F2] rounded-2xl p-8 md:p-10 shadow-2xl"
+        className="relative w-full max-w-[440px] bg-white rounded-3xl p-8 sm:p-10 shadow-2xl"
       >
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#1554C7] hover:text-[#E6007E] font-semibold mb-7 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B7280] hover:text-[#111827] mb-7 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Return to Public Portal
         </Link>
 
         {/* Platform Brand Identity */}
-        <div className="flex items-center gap-3.5 mb-6 pb-5 border-b border-[#E4E9F2]">
+        <div className="flex items-center gap-3.5 mb-7 pb-6 border-b border-[#E5E7EB]">
           {logoSrc ? (
-            <img
-              src={logoSrc}
-              alt={settings.leaderName}
-              className="h-12 w-12 rounded-xl object-contain border border-[#E4E9F2] bg-white p-1"
-            />
+            <div className="story-ring rounded-2xl p-[2px] shrink-0">
+              <img
+                src={logoSrc}
+                alt={settings.leaderName}
+                className="h-11 w-11 rounded-[14px] object-contain bg-white p-1"
+              />
+            </div>
           ) : (
-            <div className="w-12 h-12 rounded-xl bg-brand-gradient text-white flex items-center justify-center shadow-md shrink-0">
-              <ShieldCheck className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-2xl ig-gradient text-white flex items-center justify-center shrink-0 shadow-ig-glow">
+              <ShieldCheck className="w-5 h-5" />
             </div>
           )}
           <div className="min-w-0">
-            <p className="font-serif-display text-lg font-bold text-[#071B63] leading-tight truncate">
+            <p className="font-semibold text-[15px] text-[#111827] leading-tight truncate tracking-tight">
               {settings.leaderName}
             </p>
-            <p className="text-[11px] text-[#68738A] uppercase tracking-[0.12em] font-medium truncate">
+            <p className="text-[11px] text-[#8B5CF6] uppercase tracking-[0.14em] font-semibold truncate mt-0.5">
               {settings.wardName} · {settings.constituency}
             </p>
           </div>
         </div>
 
-        <h1 className="font-serif-display text-3xl font-semibold text-[#071B63] mb-1.5">
+        <h1 className="type-editorial-serif text-3xl text-[#111827] mb-2 tracking-tight">
           {mode === 'forgot' ? 'Reset Password' : 'Administrator Login'}
         </h1>
-        <p className="text-sm text-[#68738A] leading-relaxed mb-6">
+        <p className="text-sm text-[#6B7280] leading-relaxed mb-6">
           {mode === 'forgot'
             ? 'Enter your administrator email address to receive a secure password reset link.'
             : 'Sign in with your authorized email and password to manage platform content, locations, projects, and reports.'}
@@ -392,7 +399,7 @@ export const AdminLoginPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               role="alert"
-              className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs mb-5 leading-relaxed"
+              className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs mb-5 leading-relaxed"
             >
               {error}
             </motion.div>
@@ -404,7 +411,7 @@ export const AdminLoginPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               role="status"
-              className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs mb-5 leading-relaxed flex items-start gap-2"
+              className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs mb-5 leading-relaxed flex items-start gap-2"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
               <span>{infoMsg}</span>
@@ -417,11 +424,11 @@ export const AdminLoginPage: React.FC = () => {
         ) : mode === 'forgot' ? (
           <form onSubmit={handlePasswordReset} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="reset-email" className="block text-xs font-semibold text-[#17213A] mb-1.5">
+              <label htmlFor="reset-email" className="block text-xs font-semibold text-[#111827] mb-1.5">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[#68738A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="reset-email"
                   type="email"
@@ -430,7 +437,7 @@ export const AdminLoginPage: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full pl-10 pr-3.5 py-2.5 border border-[#E4E9F2] rounded-lg text-sm text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15"
+                  className="w-full pl-10 pr-4 py-3 bg-[#F1F2F4] border border-transparent rounded-xl text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#8B5CF6] transition-colors min-h-[44px]"
                 />
               </div>
             </div>
@@ -438,7 +445,7 @@ export const AdminLoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-3 rounded-lg bg-[#1554C7] text-white text-sm font-semibold hover:bg-[#071B63] disabled:opacity-60 transition-colors shadow-sm inline-flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-full ig-gradient text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60 transition-opacity inline-flex items-center justify-center gap-2 min-h-[46px] shadow-ig-glow"
             >
               {busy ? (
                 <>
@@ -456,7 +463,7 @@ export const AdminLoginPage: React.FC = () => {
                 setError(null);
                 setInfoMsg(null);
               }}
-              className="w-full py-2 text-xs font-semibold text-[#1554C7] hover:text-[#E6007E] transition-colors"
+              className="w-full py-2 text-xs font-semibold text-[#3156A6] hover:text-[#8B5CF6] transition-colors"
             >
               &larr; Back to Administrator Login
             </button>
@@ -464,11 +471,11 @@ export const AdminLoginPage: React.FC = () => {
         ) : (
           <form onSubmit={handleLogin} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="admin-email" className="block text-xs font-semibold text-[#17213A] mb-1.5">
+              <label htmlFor="admin-email" className="block text-xs font-semibold text-[#111827] mb-1.5">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[#68738A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="admin-email"
                   type="email"
@@ -477,14 +484,14 @@ export const AdminLoginPage: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter administrator email"
-                  className="w-full pl-10 pr-3.5 py-2.5 border border-[#E4E9F2] rounded-lg text-sm text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15"
+                  className="w-full pl-10 pr-4 py-3 bg-[#F1F2F4] border border-transparent rounded-xl text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#8B5CF6] transition-colors min-h-[44px]"
                 />
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="admin-password" className="block text-xs font-semibold text-[#17213A]">
+                <label htmlFor="admin-password" className="block text-xs font-semibold text-[#111827]">
                   Password
                 </label>
                 <button
@@ -494,13 +501,13 @@ export const AdminLoginPage: React.FC = () => {
                     setError(null);
                     setInfoMsg(null);
                   }}
-                  className="text-xs font-semibold text-[#1554C7] hover:text-[#E6007E] transition-colors"
+                  className="text-xs font-semibold text-[#3156A6] hover:text-[#8B5CF6] transition-colors"
                 >
                   Forgot Password?
                 </button>
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#68738A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="admin-password"
                   type={showPassword ? 'text' : 'password'}
@@ -509,12 +516,12 @@ export const AdminLoginPage: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full pl-10 pr-11 py-2.5 border border-[#E4E9F2] rounded-lg text-sm text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15"
+                  className="w-full pl-10 pr-11 py-3 bg-[#F1F2F4] border border-transparent rounded-xl text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#8B5CF6] transition-colors min-h-[44px]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#68738A] hover:text-[#071B63] rounded"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#9CA3AF] hover:text-[#111827] rounded-lg"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -522,12 +529,12 @@ export const AdminLoginPage: React.FC = () => {
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-[#68738A] cursor-pointer select-none pt-0.5">
+            <label className="flex items-center gap-2 text-xs text-[#6B7280] cursor-pointer select-none pt-0.5">
               <input
                 type="checkbox"
                 checked={rememberSession}
                 onChange={(e) => setRememberSession(e.target.checked)}
-                className="rounded border-[#E4E9F2] text-[#1554C7] focus:ring-[#1554C7]"
+                className="rounded border-[#E5E7EB] text-[#8B5CF6] focus:ring-[#8B5CF6]"
               />
               Remember session on this device
             </label>
@@ -535,7 +542,7 @@ export const AdminLoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={busy || !authReady || isLocked}
-              className="w-full py-3 rounded-lg bg-accent-gradient text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60 transition-opacity shadow-sm inline-flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-full ig-gradient text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60 transition-opacity inline-flex items-center justify-center gap-2 min-h-[46px] shadow-ig-glow"
             >
               {busy ? (
                 <>
@@ -550,7 +557,7 @@ export const AdminLoginPage: React.FC = () => {
           </form>
         )}
 
-        <p className="text-[11px] text-[#68738A] mt-6 leading-relaxed border-t border-[#E4E9F2] pt-4">
+        <p className="text-[11px] text-[#9CA3AF] mt-7 leading-relaxed border-t border-[#E5E7EB] pt-5">
           Protected by Firebase Authentication and database security rules. Public visitors cannot access administrative functions or assign themselves privileges.
         </p>
       </motion.div>

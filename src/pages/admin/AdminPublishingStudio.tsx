@@ -45,8 +45,8 @@ import { MediaUploadInput } from '../../components/MediaUploadInput';
 import { MultiPhotoGalleryUploader } from '../../components/MultiPhotoGalleryUploader';
 
 const inputCls =
-  'w-full px-3 py-2 border border-[#E4E9F2] rounded-[2px] text-xs bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15';
-const labelCls = 'block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1';
+  'w-full px-3 py-2 border border-[#E5E7EB] rounded-xl text-xs bg-white text-[#111827] focus:outline-none focus:border-[#3156A6] focus:ring-2 focus:ring-[#3156A6]/15';
+const labelCls = 'block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1';
 
 type ComposerTab = 'content' | 'media' | 'location' | 'classification' | 'publish_seo';
 
@@ -617,15 +617,15 @@ export const AdminPublishingStudio: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border border-[#E4E9F2] bg-white p-5 rounded-[2px]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border border-[#E5E7EB] bg-white p-5 rounded-xl">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-[#E6007E]">
+          <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-[#9A7B42]">
             Advanced Publishing Studio · 30 Fields
           </p>
-          <h2 className="mt-1 font-serif text-2xl text-[#071B63]">
+          <h2 className="mt-1 font-serif text-2xl text-[#111827]">
             Newsroom, Articles, Media & Announcements
           </h2>
-          <p className="text-xs text-[#68738A] mt-0.5">
+          <p className="text-xs text-[#6B7280] mt-0.5">
             Full lifecycle publishing with location tagging, verified coordinates, scheduling, revisions, SEO, and CSV export.
           </p>
         </div>
@@ -633,14 +633,14 @@ export const AdminPublishingStudio: React.FC = () => {
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#E4E9F2] bg-white px-3 py-2 text-xs font-semibold text-[#17213A] hover:bg-[#F5F7FC]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F1F2F4]"
           >
             <Download className="h-3.5 w-3.5" /> Export CSV
           </button>
           <button
             type="button"
             onClick={openNew}
-            className="inline-flex items-center gap-1.5 rounded-[2px] bg-accent-gradient px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:opacity-95"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#111827] hover:bg-[#111827] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:opacity-95"
           >
             <Plus className="h-4 w-4" /> New Post
           </button>
@@ -649,7 +649,7 @@ export const AdminPublishingStudio: React.FC = () => {
 
       {notice && (
         <div
-          className={`rounded-[2px] border px-4 py-3 text-xs ${
+          className={`rounded-xl border px-4 py-3 text-xs ${
             notice.tone === 'ok'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900 font-medium'
               : 'border-red-300 bg-red-50 text-red-950'
@@ -657,25 +657,25 @@ export const AdminPublishingStudio: React.FC = () => {
         >
           <p className="font-semibold">{notice.text}</p>
           {diagnostic && (
-            <div className="mt-3 rounded-[2px] border border-red-200 bg-white/90 p-3 space-y-2 text-[11px] text-[#17213A]">
+            <div className="mt-3 rounded-xl border border-red-200 bg-white/90 p-3 space-y-2 text-[11px] text-[#111827]">
               <p className="font-semibold uppercase tracking-wider text-red-800">
                 Firestore Diagnostic Details
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 font-mono-data">
-                <div><span className="text-[#68738A]">UID:</span> {diagnostic.uid}</div>
-                <div><span className="text-[#68738A]">Email verified (Auth):</span> {diagnostic.emailVerified}</div>
-                <div><span className="text-[#68738A]">Email verified (Token):</span> {diagnostic.tokenEmailVerified}</div>
-                <div><span className="text-[#68738A]">Recognized role:</span> {diagnostic.role} ({diagnostic.roleSource})</div>
-                <div><span className="text-[#68738A]">Operation:</span> {diagnostic.operation}</div>
-                <div><span className="text-[#68738A]">Target path:</span> {diagnostic.targetPath}</div>
-                <div className="sm:col-span-2 lg:col-span-3"><span className="text-[#68738A]">Error code:</span> <strong className="text-red-700">{diagnostic.code}</strong></div>
+                <div><span className="text-[#6B7280]">UID:</span> {diagnostic.uid}</div>
+                <div><span className="text-[#6B7280]">Email verified (Auth):</span> {diagnostic.emailVerified}</div>
+                <div><span className="text-[#6B7280]">Email verified (Token):</span> {diagnostic.tokenEmailVerified}</div>
+                <div><span className="text-[#6B7280]">Recognized role:</span> {diagnostic.role} ({diagnostic.roleSource})</div>
+                <div><span className="text-[#6B7280]">Operation:</span> {diagnostic.operation}</div>
+                <div><span className="text-[#6B7280]">Target path:</span> {diagnostic.targetPath}</div>
+                <div className="sm:col-span-2 lg:col-span-3"><span className="text-[#6B7280]">Error code:</span> <strong className="text-red-700">{diagnostic.code}</strong></div>
               </div>
-              <p className="text-[#17213A]">{diagnostic.hint}</p>
+              <p className="text-[#111827]">{diagnostic.hint}</p>
               <button
                 type="button"
                 disabled={refreshingAuth}
                 onClick={() => void handleRefreshSession()}
-                className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#1554C7] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1554C7] hover:bg-[#F5F7FC] disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#3156A6] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#3156A6] hover:bg-[#F1F2F4] disabled:opacity-60"
               >
                 <RefreshCw className={`h-3 w-3 ${refreshingAuth ? 'animate-spin' : ''}`} />
                 {refreshingAuth ? 'Refreshing...' : 'Refresh Auth Session & Token'}
@@ -687,22 +687,22 @@ export const AdminPublishingStudio: React.FC = () => {
 
       {/* Composer Panel */}
       {composerOpen && (
-        <form onSubmit={(e) => void saveArticle(e)} className="border border-[#1554C7]/40 bg-white rounded-[2px] p-5 space-y-5 shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#E4E9F2] pb-3">
-            <h3 className="font-serif text-2xl text-[#071B63]">
+        <form onSubmit={(e) => void saveArticle(e)} className="border border-[#3156A6]/40 bg-white rounded-xl p-5 space-y-5 shadow-sm">
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+            <h3 className="font-serif text-2xl text-[#111827]">
               {editingId ? 'Edit Publication' : 'Compose New Publication'}
             </h3>
             <button
               type="button"
               onClick={() => setComposerOpen(false)}
-              className="text-xs font-semibold text-[#68738A] hover:text-[#071B63]"
+              className="text-xs font-semibold text-[#6B7280] hover:text-[#111827]"
             >
               Cancel
             </button>
           </div>
 
           {/* 5 Composer Tabs */}
-          <div className="flex flex-wrap gap-1.5 border-b border-[#E4E9F2] pb-2">
+          <div className="flex flex-wrap gap-1.5 border-b border-[#E5E7EB] pb-2">
             {([
               ['content', '1. Content & CTA'],
               ['media', galleryItems.length > 0 ? `2. Media & Video (${galleryItems.length})` : '2. Media & Video'],
@@ -714,10 +714,10 @@ export const AdminPublishingStudio: React.FC = () => {
                 key={id}
                 type="button"
                 onClick={() => setComposerTab(id)}
-                className={`rounded-[2px] px-3 py-1.5 text-xs font-semibold ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
                   composerTab === id
-                    ? 'bg-[#071B63] text-white'
-                    : 'border border-[#E4E9F2] bg-[#F5F7FC] text-[#17213A]'
+                    ? 'bg-[#111827] text-white'
+                    : 'border border-[#E5E7EB] bg-[#F1F2F4] text-[#111827]'
                 }`}
               >
                 {label}
@@ -781,7 +781,7 @@ export const AdminPublishingStudio: React.FC = () => {
                         key={label}
                         type="button"
                         onClick={() => applyFormat(snip)}
-                        className="rounded-[2px] border border-[#E4E9F2] bg-[#F5F7FC] px-2 py-0.5 text-[10px] font-semibold text-[#071B63] hover:border-[#1554C7]"
+                        className="rounded-xl border border-[#E5E7EB] bg-[#F1F2F4] px-2 py-0.5 text-[10px] font-semibold text-[#111827] hover:border-[#3156A6]"
                       >
                         + {label}
                       </button>
@@ -797,7 +797,7 @@ export const AdminPublishingStudio: React.FC = () => {
                   placeholder="Write the complete verified article or public notice..."
                 />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-[#E4E9F2]">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-[#E5E7EB]">
                 <div>
                   <label className={labelCls}>Optional CTA Button Label</label>
                   <input className={inputCls} value={form.ctaLabel || ''} onChange={(e) => setForm({ ...form, ctaLabel: e.target.value })} placeholder="e.g. View Project" />
@@ -824,11 +824,11 @@ export const AdminPublishingStudio: React.FC = () => {
                   folder="images"
                   showPresets
                 />
-                <div className="aspect-[16/9] border border-[#E4E9F2] bg-[#F5F7FC] overflow-hidden rounded-[2px] flex items-center justify-center">
+                <div className="aspect-[16/9] border border-[#E5E7EB] bg-[#F1F2F4] overflow-hidden rounded-xl flex items-center justify-center">
                   {form.coverImageUrl ? (
                     <ImageWithFallback src={form.coverImageUrl} alt={form.coverAltText || 'Cover'} className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-xs text-[#68738A]">Cover preview</span>
+                    <span className="text-xs text-[#6B7280]">Cover preview</span>
                   )}
                 </div>
               </div>
@@ -848,7 +848,7 @@ export const AdminPublishingStudio: React.FC = () => {
                   placeholder="https://youtube.com/watch?v=... or upload video"
                 />
                 {form.videoUrl && toEmbedVideoUrl(form.videoUrl) && (
-                  <div className="aspect-video border border-[#E4E9F2] rounded-[2px] overflow-hidden">
+                  <div className="aspect-video border border-[#E5E7EB] rounded-xl overflow-hidden">
                     <iframe src={toEmbedVideoUrl(form.videoUrl)} title="Video preview" className="h-full w-full" allowFullScreen />
                   </div>
                 )}
@@ -907,7 +907,7 @@ export const AdminPublishingStudio: React.FC = () => {
                   {locations.map((loc) => {
                     const checked = (form.locationSlugs || []).includes(loc.slug);
                     return (
-                      <label key={loc.id} className="inline-flex items-center gap-1.5 text-xs text-[#17213A]">
+                      <label key={loc.id} className="inline-flex items-center gap-1.5 text-xs text-[#111827]">
                         <input
                           type="checkbox"
                           checked={checked}
@@ -925,22 +925,22 @@ export const AdminPublishingStudio: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 pt-3 border-t border-[#E4E9F2]">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 pt-3 border-t border-[#E5E7EB]">
                 <div><label className={labelCls}>County</label><input className={inputCls} value={form.county || ''} onChange={(e) => setForm({ ...form, county: e.target.value })} /></div>
                 <div><label className={labelCls}>Sub-County</label><input className={inputCls} value={form.subCounty || ''} onChange={(e) => setForm({ ...form, subCounty: e.target.value })} /></div>
                 <div><label className={labelCls}>Town / Village</label><input className={inputCls} value={form.townVillage || ''} onChange={(e) => setForm({ ...form, townVillage: e.target.value })} /></div>
                 <div><label className={labelCls}>Specific Venue / Place</label><input className={inputCls} value={form.venue || ''} onChange={(e) => setForm({ ...form, venue: e.target.value })} /></div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-[#E4E9F2] items-end">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-[#E5E7EB] items-end">
                 <div><label className={labelCls}>Verified Latitude (optional)</label><input type="number" step="any" className={inputCls} value={form.lat ?? ''} onChange={(e) => setForm({ ...form, lat: e.target.value === '' ? null : Number(e.target.value) })} placeholder="-0.7100" /></div>
                 <div><label className={labelCls}>Verified Longitude (optional)</label><input type="number" step="any" className={inputCls} value={form.lng ?? ''} onChange={(e) => setForm({ ...form, lng: e.target.value === '' ? null : Number(e.target.value) })} placeholder="35.0200" /></div>
-                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#071B63] pb-2">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#111827] pb-2">
                   <input type="checkbox" checked={Boolean(form.coordinatesVerified)} onChange={(e) => setForm({ ...form, coordinatesVerified: e.target.checked })} />
                   Coordinates verified on ground
                 </label>
               </div>
-              <p className="text-[11px] text-[#68738A]">Leave coordinates blank unless verified. Never enter approximate or guessed GPS positions.</p>
+              <p className="text-[11px] text-[#6B7280]">Leave coordinates blank unless verified. Never enter approximate or guessed GPS positions.</p>
             </div>
           )}
 
@@ -961,14 +961,14 @@ export const AdminPublishingStudio: React.FC = () => {
                 <div><label className={labelCls}>Search Tags (comma separated)</label><input className={inputCls} value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="roads, water, education" /></div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#E4E9F2]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#E5E7EB]">
                 <div>
                   <label className={labelCls}>Related Posts</label>
-                  <div className="max-h-32 overflow-y-auto border border-[#E4E9F2] rounded-[2px] p-2 space-y-1">
+                  <div className="max-h-32 overflow-y-auto border border-[#E5E7EB] rounded-xl p-2 space-y-1">
                     {newsArticles.filter((n) => n.id !== editingId).slice(0, 20).map((n) => {
                       const checked = (form.relatedPostIds || []).includes(n.id);
                       return (
-                        <label key={n.id} className="flex items-center gap-2 text-xs text-[#17213A]">
+                        <label key={n.id} className="flex items-center gap-2 text-xs text-[#111827]">
                           <input
                             type="checkbox"
                             checked={checked}
@@ -984,20 +984,20 @@ export const AdminPublishingStudio: React.FC = () => {
                       );
                     })}
                     {newsArticles.filter((n) => n.id !== editingId).length === 0 && (
-                      <p className="text-[11px] text-[#68738A]">No other posts yet.</p>
+                      <p className="text-[11px] text-[#6B7280]">No other posts yet.</p>
                     )}
                   </div>
                 </div>
                 <div>
                   <label className={labelCls}>Related Projects / Activities</label>
-                  <div className="max-h-32 overflow-y-auto border border-[#E4E9F2] rounded-[2px] p-2 space-y-1">
+                  <div className="max-h-32 overflow-y-auto border border-[#E5E7EB] rounded-xl p-2 space-y-1">
                     {[
                       ...projects.map((p) => ({ id: `project:${p.id}`, label: `Project: ${p.title}` })),
                       ...activities.map((a) => ({ id: `activity:${a.id}`, label: `Activity: ${a.title}` })),
                     ].slice(0, 20).map((item) => {
                       const checked = (form.relatedEntityIds || []).includes(item.id);
                       return (
-                        <label key={item.id} className="flex items-center gap-2 text-xs text-[#17213A]">
+                        <label key={item.id} className="flex items-center gap-2 text-xs text-[#111827]">
                           <input
                             type="checkbox"
                             checked={checked}
@@ -1013,7 +1013,7 @@ export const AdminPublishingStudio: React.FC = () => {
                       );
                     })}
                     {projects.length === 0 && activities.length === 0 && (
-                      <p className="text-[11px] text-[#68738A]">No projects or activities yet.</p>
+                      <p className="text-[11px] text-[#6B7280]">No projects or activities yet.</p>
                     )}
                   </div>
                 </div>
@@ -1055,37 +1055,37 @@ export const AdminPublishingStudio: React.FC = () => {
 
               {isEditor && (
                 <div className="flex flex-wrap gap-6 pt-2">
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#071B63]">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#111827]">
                     <input type="checkbox" checked={Boolean(form.isFeatured)} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} />
                     Featured Post (Highlighted)
                   </label>
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#E6007E]">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#9A7B42]">
                     <input type="checkbox" checked={Boolean(form.isPinned)} onChange={(e) => setForm({ ...form, isPinned: e.target.checked })} />
                     Pinned Post (Always on Top)
                   </label>
                 </div>
               )}
 
-              <div className="pt-3 border-t border-[#E4E9F2] space-y-3">
+              <div className="pt-3 border-t border-[#E5E7EB] space-y-3">
                 <div><label className={labelCls}>SEO Meta Title</label><input className={inputCls} value={form.seoTitle || ''} onChange={(e) => setForm({ ...form, seoTitle: e.target.value })} placeholder={form.title || 'SEO Title'} /></div>
                 <div><label className={labelCls}>SEO Meta Description</label><textarea rows={2} className={inputCls} value={form.seoDescription || ''} onChange={(e) => setForm({ ...form, seoDescription: e.target.value })} placeholder={form.summary || 'SEO Description'} /></div>
-                <div className="rounded-[2px] border border-[#E4E9F2] bg-[#F5F7FC] p-3">
-                  <p className="text-[10px] uppercase tracking-wider font-semibold text-[#68738A]">Search Preview</p>
-                  <p className="text-sm font-medium text-[#1554C7] mt-1">{form.seoTitle || form.title || 'Post Title'}</p>
+                <div className="rounded-xl border border-[#E5E7EB] bg-[#F1F2F4] p-3">
+                  <p className="text-[10px] uppercase tracking-wider font-semibold text-[#6B7280]">Search Preview</p>
+                  <p className="text-sm font-medium text-[#3156A6] mt-1">{form.seoTitle || form.title || 'Post Title'}</p>
                   <p className="text-[11px] text-emerald-700">/news/{form.slug || slugify(form.title || 'post-slug')}</p>
-                  <p className="text-xs text-[#68738A] mt-0.5 line-clamp-2">{form.seoDescription || form.summary}</p>
+                  <p className="text-xs text-[#6B7280] mt-0.5 line-clamp-2">{form.seoDescription || form.summary}</p>
                 </div>
               </div>
             </div>
           )}
 
           {/* Composer Actions */}
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E4E9F2] pt-4">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E5E7EB] pt-4">
             <button
               type="button"
               disabled={saving || galleryBusy}
               onClick={(e) => void saveArticle(e, 'draft')}
-              className="rounded-[2px] border border-[#E4E9F2] bg-white px-4 py-2 text-xs font-semibold text-[#17213A] hover:bg-[#F5F7FC] disabled:opacity-50"
+              className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F1F2F4] disabled:opacity-50"
             >
               Save Draft
             </button>
@@ -1094,7 +1094,7 @@ export const AdminPublishingStudio: React.FC = () => {
                 type="button"
                 disabled={saving || galleryBusy}
                 onClick={(e) => void saveArticle(e, 'pending_review')}
-                className="rounded-[2px] bg-[#1554C7] px-4 py-2 text-xs font-semibold text-white hover:bg-[#071B63] disabled:opacity-50"
+                className="rounded-xl bg-[#3156A6] px-4 py-2 text-xs font-semibold text-white hover:bg-[#111827] disabled:opacity-50"
               >
                 Submit for Review
               </button>
@@ -1104,7 +1104,7 @@ export const AdminPublishingStudio: React.FC = () => {
                 type="button"
                 disabled={saving || galleryBusy}
                 onClick={(e) => void saveArticle(e, 'published')}
-                className="inline-flex items-center gap-1.5 rounded-[2px] bg-emerald-700 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:bg-emerald-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:bg-emerald-800 disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" />
                 Publish Now
@@ -1113,7 +1113,7 @@ export const AdminPublishingStudio: React.FC = () => {
             <button
               type="submit"
               disabled={saving || galleryBusy}
-              className="inline-flex items-center gap-1.5 rounded-[2px] bg-accent-gradient px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:opacity-95 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#111827] hover:bg-[#111827] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:opacity-95 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               {saving ? 'Saving...' : galleryBusy ? 'Uploading Photos...' : 'Save Post'}
@@ -1123,9 +1123,9 @@ export const AdminPublishingStudio: React.FC = () => {
       )}
 
       {/* Search & Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 border border-[#E4E9F2] bg-white p-4 rounded-[2px]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 border border-[#E5E7EB] bg-white p-4 rounded-xl">
         <div className="relative lg:col-span-2">
-          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#68738A]" />
+          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#6B7280]" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -1152,7 +1152,7 @@ export const AdminPublishingStudio: React.FC = () => {
           <button
             type="button"
             onClick={() => setFilterFeaturedOnly((v) => !v)}
-            className={`px-2.5 rounded-[2px] border ${filterFeaturedOnly ? 'border-[#E6007E] bg-[#E6007E] text-white' : 'border-[#E4E9F2] text-[#68738A]'}`}
+            className={`px-2.5 rounded-xl border ${filterFeaturedOnly ? 'border-[#9A7B42] bg-[#9A7B42] text-white' : 'border-[#E5E7EB] text-[#6B7280]'}`}
             title="Featured / Pinned only"
           >
             <Star className="h-3.5 w-3.5" />
@@ -1161,10 +1161,10 @@ export const AdminPublishingStudio: React.FC = () => {
       </div>
 
       {/* Posts Table */}
-      <div className="border border-[#E4E9F2] bg-white rounded-[2px] overflow-x-auto">
+      <div className="border border-[#E5E7EB] bg-white rounded-xl overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-[10px] uppercase tracking-wider text-[#68738A]">
+            <tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-[10px] uppercase tracking-wider text-[#6B7280]">
               <th className="py-3 px-4 font-semibold">Post</th>
               <th className="py-3 px-3 font-semibold">Status</th>
               <th className="py-3 px-3 font-semibold">Location</th>
@@ -1173,21 +1173,21 @@ export const AdminPublishingStudio: React.FC = () => {
               <th className="py-3 px-4 font-semibold text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <tbody className="divide-y divide-[#E5E7EB]">
             {filtered.map((n) => (
-              <tr key={n.id} className="hover:bg-[#F5F7FC]/60">
+              <tr key={n.id} className="hover:bg-[#F1F2F4]/60">
                 <td className="py-3 px-4 max-w-xs">
                   <div className="flex items-start gap-2.5">
                     {n.coverImageUrl && (
-                      <img src={n.coverImageUrl} alt="" className="h-10 w-14 rounded-[2px] object-cover shrink-0 border border-[#E4E9F2]" />
+                      <img src={n.coverImageUrl} alt="" className="h-10 w-14 rounded-xl object-cover shrink-0 border border-[#E5E7EB]" />
                     )}
                     <div className="min-w-0">
-                      <p className="font-semibold text-[#071B63] truncate flex items-center gap-1">
-                        {n.isPinned && <Pin className="h-3 w-3 text-[#E6007E] shrink-0" />}
+                      <p className="font-semibold text-[#111827] truncate flex items-center gap-1">
+                        {n.isPinned && <Pin className="h-3 w-3 text-[#9A7B42] shrink-0" />}
                         {n.isFeatured && <Star className="h-3 w-3 text-amber-500 shrink-0" />}
                         <span className="truncate">{n.title}</span>
                       </p>
-                      <p className="text-[11px] text-[#68738A] truncate mt-0.5">
+                      <p className="text-[11px] text-[#6B7280] truncate mt-0.5">
                         {n.authorName} · v{n.revisionCount || 1}
                         {extractGalleryMedia(n).length > 0 ? ` · ${extractGalleryMedia(n).length} photos` : ''}
                       </p>
@@ -1195,39 +1195,39 @@ export const AdminPublishingStudio: React.FC = () => {
                   </div>
                 </td>
                 <td className="py-3 px-3">
-                  <span className={`inline-block rounded-[2px] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${STATUS_BADGE[n.status] || 'bg-slate-100'}`}>
+                  <span className={`inline-block rounded-xl px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${STATUS_BADGE[n.status] || 'bg-slate-100'}`}>
                     {NEWS_STATUS_LABELS[n.status] || n.status}
                   </span>
                 </td>
-                <td className="py-3 px-3 text-[#17213A]">
+                <td className="py-3 px-3 text-[#111827]">
                   <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3 w-3 text-[#1554C7]" />
+                    <MapPin className="h-3 w-3 text-[#3156A6]" />
                     {locationNameBySlug(n.primaryLocationSlug)}
                   </span>
                 </td>
-                <td className="py-3 px-3 text-[#68738A]">{n.category}</td>
-                <td className="py-3 px-3 font-mono-data text-[#68738A] whitespace-nowrap">
+                <td className="py-3 px-3 text-[#6B7280]">{n.category}</td>
+                <td className="py-3 px-3 font-mono-data text-[#6B7280] whitespace-nowrap">
                   {formatDate(n.publishedAt || n.scheduledAt || n.createdAt)}
                 </td>
                 <td className="py-3 px-4">
                   <div className="flex items-center justify-end gap-1">
-                    <button type="button" onClick={() => setPreviewArticle(n)} className="p-1.5 text-[#68738A] hover:text-[#1554C7]" title="Preview"><Eye className="h-3.5 w-3.5" /></button>
-                    <button type="button" onClick={() => openEdit(n)} className="p-1.5 text-[#68738A] hover:text-[#071B63]" title="Edit"><Edit3 className="h-3.5 w-3.5" /></button>
-                    <button type="button" onClick={() => void duplicateArticle(n)} className="p-1.5 text-[#68738A] hover:text-[#1554C7]" title="Duplicate"><Copy className="h-3.5 w-3.5" /></button>
-                    <button type="button" onClick={() => void openRevisions(n)} className="p-1.5 text-[#68738A] hover:text-[#7025D6]" title="Revisions"><History className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => setPreviewArticle(n)} className="p-1.5 text-[#6B7280] hover:text-[#3156A6]" title="Preview"><Eye className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => openEdit(n)} className="p-1.5 text-[#6B7280] hover:text-[#111827]" title="Edit"><Edit3 className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => void duplicateArticle(n)} className="p-1.5 text-[#6B7280] hover:text-[#3156A6]" title="Duplicate"><Copy className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => void openRevisions(n)} className="p-1.5 text-[#6B7280] hover:text-[#6D28D9]" title="Revisions"><History className="h-3.5 w-3.5" /></button>
                     {isEditor && (
                       <>
-                        <button type="button" onClick={() => void quickPatch(n, { isFeatured: !n.isFeatured }, 'toggle_feature')} className={`p-1.5 ${n.isFeatured ? 'text-amber-500' : 'text-[#68738A] hover:text-amber-500'}`} title="Toggle Feature"><Star className="h-3.5 w-3.5" /></button>
-                        <button type="button" onClick={() => void quickPatch(n, { isPinned: !n.isPinned }, 'toggle_pin')} className={`p-1.5 ${n.isPinned ? 'text-[#E6007E]' : 'text-[#68738A] hover:text-[#E6007E]'}`} title="Toggle Pin"><Pin className="h-3.5 w-3.5" /></button>
+                        <button type="button" onClick={() => void quickPatch(n, { isFeatured: !n.isFeatured }, 'toggle_feature')} className={`p-1.5 ${n.isFeatured ? 'text-amber-500' : 'text-[#6B7280] hover:text-amber-500'}`} title="Toggle Feature"><Star className="h-3.5 w-3.5" /></button>
+                        <button type="button" onClick={() => void quickPatch(n, { isPinned: !n.isPinned }, 'toggle_pin')} className={`p-1.5 ${n.isPinned ? 'text-[#9A7B42]' : 'text-[#6B7280] hover:text-[#9A7B42]'}`} title="Toggle Pin"><Pin className="h-3.5 w-3.5" /></button>
                         {n.status !== 'published' ? (
-                          <button type="button" onClick={() => void quickPatch(n, { status: 'published', publishedAt: new Date().toISOString() }, 'publish')} className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-[2px]" title="Publish Now"><Send className="h-3.5 w-3.5" /></button>
+                          <button type="button" onClick={() => void quickPatch(n, { status: 'published', publishedAt: new Date().toISOString() }, 'publish')} className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-xl" title="Publish Now"><Send className="h-3.5 w-3.5" /></button>
                         ) : (
-                          <button type="button" onClick={() => void quickPatch(n, { status: 'draft' }, 'unpublish')} className="px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-50 rounded-[2px]" title="Unpublish">Unpub</button>
+                          <button type="button" onClick={() => void quickPatch(n, { status: 'draft' }, 'unpublish')} className="px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-50 rounded-xl" title="Unpublish">Unpub</button>
                         )}
-                        <button type="button" onClick={() => void quickPatch(n, { status: n.status === 'archived' ? 'draft' : 'archived' }, n.status === 'archived' ? 'restore' : 'archive')} className="p-1.5 text-[#68738A] hover:text-[#071B63]" title={n.status === 'archived' ? 'Restore' : 'Archive'}>
+                        <button type="button" onClick={() => void quickPatch(n, { status: n.status === 'archived' ? 'draft' : 'archived' }, n.status === 'archived' ? 'restore' : 'archive')} className="p-1.5 text-[#6B7280] hover:text-[#111827]" title={n.status === 'archived' ? 'Restore' : 'Archive'}>
                           {n.status === 'archived' ? <RotateCcw className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
                         </button>
-                        <button type="button" onClick={() => setDeleteTarget(n)} className="p-1.5 text-[#68738A] hover:text-red-700" title="Delete"><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button type="button" onClick={() => setDeleteTarget(n)} className="p-1.5 text-[#6B7280] hover:text-red-700" title="Delete"><Trash2 className="h-3.5 w-3.5" /></button>
                       </>
                     )}
                   </div>
@@ -1236,7 +1236,7 @@ export const AdminPublishingStudio: React.FC = () => {
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={6} className="py-10 text-center text-[#68738A]">
+                <td colSpan={6} className="py-10 text-center text-[#6B7280]">
                   No posts match your current filters. Click <strong>New Post</strong> to publish verified news or updates.
                 </td>
               </tr>
@@ -1247,48 +1247,48 @@ export const AdminPublishingStudio: React.FC = () => {
 
       {/* Preview Modal */}
       {previewArticle && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-[#041142]/75 p-4" onClick={() => setPreviewArticle(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-[4px] bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E9F2] pb-3">
-              <span className={`rounded-[2px] px-2 py-0.5 text-[10px] font-semibold uppercase ${STATUS_BADGE[previewArticle.status]}`}>
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-[#0B1220]/75 p-4" onClick={() => setPreviewArticle(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+              <span className={`rounded-xl px-2 py-0.5 text-[10px] font-semibold uppercase ${STATUS_BADGE[previewArticle.status]}`}>
                 Preview · {NEWS_STATUS_LABELS[previewArticle.status]}
               </span>
-              <button type="button" onClick={() => setPreviewArticle(null)} className="text-xs font-semibold text-[#68738A]">Close</button>
+              <button type="button" onClick={() => setPreviewArticle(null)} className="text-xs font-semibold text-[#6B7280]">Close</button>
             </div>
             {previewArticle.coverImageUrl && (
-              <div className="mt-4 overflow-hidden rounded-[2px] border border-[#E4E9F2]">
+              <div className="mt-4 overflow-hidden rounded-xl border border-[#E5E7EB]">
                 <ImageWithFallback src={previewArticle.coverImageUrl} alt={previewArticle.coverAltText || previewArticle.title} className="w-full max-h-80 object-cover" />
               </div>
             )}
-            <h2 className="mt-4 font-serif text-3xl text-[#071B63]">{previewArticle.title}</h2>
-            {previewArticle.caption && <p className="mt-1 text-sm italic text-[#1554C7]">{previewArticle.caption}</p>}
-            <p className="mt-2 text-xs text-[#68738A]">
+            <h2 className="mt-4 font-serif text-3xl text-[#111827]">{previewArticle.title}</h2>
+            {previewArticle.caption && <p className="mt-1 text-sm italic text-[#3156A6]">{previewArticle.caption}</p>}
+            <p className="mt-2 text-xs text-[#6B7280]">
               {previewArticle.category} · {locationNameBySlug(previewArticle.primaryLocationSlug)}
               {previewArticle.venue ? ` · ${previewArticle.venue}` : ''} · {previewArticle.authorName}
             </p>
-            <p className="mt-4 text-sm font-medium text-[#17213A]">{previewArticle.summary}</p>
-            <div className="mt-4 text-sm text-[#17213A] whitespace-pre-line leading-relaxed">{previewArticle.content}</div>
+            <p className="mt-4 text-sm font-medium text-[#111827]">{previewArticle.summary}</p>
+            <div className="mt-4 text-sm text-[#111827] whitespace-pre-line leading-relaxed">{previewArticle.content}</div>
             {extractGalleryMedia(previewArticle).length > 0 && (
-              <div className="mt-6 space-y-2 border-t border-[#E4E9F2] pt-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#071B63]">
+              <div className="mt-6 space-y-2 border-t border-[#E5E7EB] pt-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#111827]">
                   Photo Gallery ({extractGalleryMedia(previewArticle).length})
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {extractGalleryMedia(previewArticle).map((item, idx) => (
-                    <div key={`${item.objectKey || item.url}-${idx}`} className="overflow-hidden rounded-[2px] border border-[#E4E9F2]">
+                    <div key={`${item.objectKey || item.url}-${idx}`} className="overflow-hidden rounded-xl border border-[#E5E7EB]">
                       <ImageWithFallback src={item.url} alt={`${previewArticle.title} photo ${idx + 1}`} className="w-full aspect-[4/3] object-cover" />
                     </div>
                   ))}
                 </div>
                 {previewArticle.galleryCaption && (
-                  <p className="text-xs italic text-[#68738A] pt-1">{previewArticle.galleryCaption}</p>
+                  <p className="text-xs italic text-[#6B7280] pt-1">{previewArticle.galleryCaption}</p>
                 )}
               </div>
             )}
             {(previewArticle.hashtags || []).length > 0 && (
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {previewArticle.hashtags!.map((h) => (
-                  <span key={h} className="rounded-[2px] bg-[#F5F7FC] px-2 py-0.5 text-[11px] font-medium text-[#1554C7]">#{h}</span>
+                  <span key={h} className="rounded-xl bg-[#F1F2F4] px-2 py-0.5 text-[11px] font-medium text-[#3156A6]">#{h}</span>
                 ))}
               </div>
             )}
@@ -1298,24 +1298,24 @@ export const AdminPublishingStudio: React.FC = () => {
 
       {/* Revisions Drawer Modal */}
       {revisionArticle && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-[#041142]/75 p-4" onClick={() => setRevisionArticle(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-[4px] bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E9F2] pb-3">
-              <h3 className="font-serif text-2xl text-[#071B63]">Revision History</h3>
-              <button type="button" onClick={() => setRevisionArticle(null)} className="text-xs font-semibold text-[#68738A]">Close</button>
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-[#0B1220]/75 p-4" onClick={() => setRevisionArticle(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+              <h3 className="font-serif text-2xl text-[#111827]">Revision History</h3>
+              <button type="button" onClick={() => setRevisionArticle(null)} className="text-xs font-semibold text-[#6B7280]">Close</button>
             </div>
-            <p className="mt-2 text-xs text-[#68738A]">{revisionArticle.title}</p>
+            <p className="mt-2 text-xs text-[#6B7280]">{revisionArticle.title}</p>
             {loadingRevs ? (
-              <p className="py-6 text-center text-xs text-[#68738A]">Loading revisions...</p>
+              <p className="py-6 text-center text-xs text-[#6B7280]">Loading revisions...</p>
             ) : revisions.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#68738A]">No archived revisions recorded yet (saved on updates after rules deploy).</p>
+              <p className="py-6 text-center text-xs text-[#6B7280]">No archived revisions recorded yet (saved on updates after rules deploy).</p>
             ) : (
               <div className="mt-4 max-h-72 space-y-2 overflow-y-auto">
                 {revisions.map((r) => (
-                  <div key={r.id} className="rounded-[2px] border border-[#E4E9F2] p-3 flex items-center justify-between gap-2">
+                  <div key={r.id} className="rounded-xl border border-[#E5E7EB] p-3 flex items-center justify-between gap-2">
                     <div>
-                      <p className="text-xs font-semibold text-[#071B63]">v{r.version} · {r.title}</p>
-                      <p className="text-[11px] text-[#68738A]">{new Date(r.createdAt).toLocaleString()} · {r.authorEmail} · {r.status}</p>
+                      <p className="text-xs font-semibold text-[#111827]">v{r.version} · {r.title}</p>
+                      <p className="text-[11px] text-[#6B7280]">{new Date(r.createdAt).toLocaleString()} · {r.authorEmail} · {r.status}</p>
                     </div>
                     <button
                       type="button"
@@ -1328,7 +1328,7 @@ export const AdminPublishingStudio: React.FC = () => {
                         setRevisionArticle(null);
                         setComposerOpen(true);
                       }}
-                      className="rounded-[2px] border border-[#1554C7] px-2.5 py-1 text-[11px] font-semibold text-[#1554C7]"
+                      className="rounded-xl border border-[#3156A6] px-2.5 py-1 text-[11px] font-semibold text-[#3156A6]"
                     >
                       Restore
                     </button>

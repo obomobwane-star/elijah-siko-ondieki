@@ -25,21 +25,21 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F5F7FC] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-white border border-[#E4E9F2] rounded-xl p-8 shadow-sm">
-            <p className="text-xs uppercase tracking-[0.18em] text-[#E6007E] font-semibold mb-2">
+        <div className="min-h-[100svh] bg-[#F1F2F4] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-white border border-[#E5E7EB] rounded-2xl p-8 shadow-apple-md">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#B42318] mb-2">
               Portal Notice
             </p>
-            <h1 className="text-3xl font-semibold text-[#071B63] mb-3">
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-[#111827] mb-3">
               Unable to render this view
             </h1>
-            <p className="text-sm text-[#68738A] leading-relaxed mb-6 break-words">
+            <p className="text-sm text-[#6B7280] leading-relaxed mb-6 break-words">
               {this.state.message}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-5 py-2.5 bg-[#1554C7] text-white text-sm font-medium rounded-lg hover:bg-[#071B63] transition-colors"
+              className="px-5 py-2.5 bg-[#111827] text-white text-sm font-medium rounded-full hover:bg-[#3156A6] transition-colors"
             >
               Reload Page
             </button>

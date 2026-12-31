@@ -10,7 +10,8 @@ import { LocationProfilePage } from './pages/LocationProfilePage';
 import { AboutPage, DevelopmentAgendaPage, LeadershipJourneyPage } from './pages/AboutPages';
 import { ProjectDetailPage, ProjectsPage } from './pages/ProjectsPage';
 import { NewsDetailPage, NewsListPage } from './pages/NewsPage';
-import { ActivitiesPage } from './pages/ActivitiesPage';
+import { ActivitiesPage, ActivityDetailPage } from './pages/ActivitiesPage';
+import { PollingCentresPage } from './pages/PollingCentresPage';
 import { PhotoGalleryPage, VideoGalleryPage } from './pages/MediaPages';
 import { ReportsPage } from './pages/ReportsPage';
 import { ContactPage } from './pages/ContactPage';
@@ -32,11 +33,18 @@ export function App() {
             <Route path="/" element={<PublicPage><HomePage /></PublicPage>} />
             <Route path="/about" element={<PublicPage><AboutPage /></PublicPage>} />
             <Route path="/leadership-journey" element={<PublicPage><LeadershipJourneyPage /></PublicPage>} />
+            <Route path="/vision" element={<PublicPage><DevelopmentAgendaPage /></PublicPage>} />
             <Route path="/development-agenda" element={<PublicPage><DevelopmentAgendaPage /></PublicPage>} />
+
+            <Route path="/locations" element={<PublicPage><EsiseWardPage /></PublicPage>} />
+            <Route path="/locations/:locationSlug" element={<PublicPage><LocationProfilePage /></PublicPage>} />
+            <Route path="/locations/:locationSlug/:subLocationSlug" element={<PublicPage><LocationProfilePage /></PublicPage>} />
 
             <Route path="/esise-ward" element={<PublicPage><EsiseWardPage /></PublicPage>} />
             <Route path="/esise-ward/:locationSlug" element={<PublicPage><LocationProfilePage /></PublicPage>} />
             <Route path="/esise-ward/:locationSlug/:subLocationSlug" element={<PublicPage><LocationProfilePage /></PublicPage>} />
+
+            <Route path="/polling-centres" element={<PublicPage><PollingCentresPage /></PublicPage>} />
 
             <Route path="/projects" element={<PublicPage><ProjectsPage /></PublicPage>} />
             <Route path="/projects/:projectId" element={<PublicPage><ProjectDetailPage /></PublicPage>} />
@@ -46,8 +54,13 @@ export function App() {
             <Route path="/news/:slug" element={<PublicPage><NewsDetailPage /></PublicPage>} />
 
             <Route path="/activities" element={<PublicPage><ActivitiesPage /></PublicPage>} />
+            <Route path="/activities/:slug" element={<PublicPage><ActivityDetailPage /></PublicPage>} />
+
+            <Route path="/gallery" element={<PublicPage><PhotoGalleryPage /></PublicPage>} />
             <Route path="/photo-gallery" element={<PublicPage><PhotoGalleryPage /></PublicPage>} />
+            <Route path="/videos" element={<PublicPage><VideoGalleryPage /></PublicPage>} />
             <Route path="/video-gallery" element={<PublicPage><VideoGalleryPage /></PublicPage>} />
+            <Route path="/documents" element={<PublicPage><ReportsPage /></PublicPage>} />
             <Route path="/reports" element={<PublicPage><ReportsPage /></PublicPage>} />
             <Route path="/contact" element={<PublicPage><ContactPage /></PublicPage>} />
 

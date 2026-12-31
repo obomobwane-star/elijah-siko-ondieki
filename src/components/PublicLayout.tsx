@@ -1,48 +1,111 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, ChevronDown, Lock, Megaphone, Menu, X } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarDays,
+  Compass,
+  FileText,
+  FolderKanban,
+  Home,
+  Images,
+  Lock,
+  Mail,
+  MapPin,
+  Megaphone,
+  Menu,
+  Newspaper,
+  PlaySquare,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { usePortal } from '../contexts/PortalContext';
-import { EASE_PREMIUM, PageTransition } from './MotionPrimitives';
+import { EASE_PREMIUM, PageTransition, ScrollProgressBar } from './MotionPrimitives';
+import { GlobalSearchModal } from './GlobalSearchModal';
 import { safeUrl } from '../lib/utils';
 import { getCanonicalUrl } from '../lib/siteConfig';
+
+interface NavEntry {
+  to: string;
+  label: string;
+  matchPrefixes: string[];
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  desc?: string;
+}
 
 export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { settings, locations, isStaff, navLabel } = usePortal();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const location = useLocation();
 
-  const moreLinks = [
-    { to: '/about', label: navLabel('about') },
-    { to: '/leadership-journey', label: navLabel('journey') },
-    { to: '/development-agenda', label: navLabel('agenda') },
-    { to: '/photo-gallery', label: navLabel('photos') },
-    { to: '/video-gallery', label: navLabel('videos') },
-    { to: '/reports', label: navLabel('reports') },
+  const portraitSrc = safeUrl(settings.portraitUrl);
+  const logoSrc = safeUrl(settings.logoUrl);
+  const avatarSrc = portraitSrc || logoSrc;
+  const shortWordmark = settings.leaderName.replace(/^Hon\.\s*/i, '');
+  const initials = shortWordmark
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase();
+
+  const primaryNav: NavEntry[] = [
+    { to: '/', label: navLabel('home') || 'Home', matchPrefixes: ['/'], icon: Home, desc: 'Platform showcase' },
+    { to: '/about', label: navLabel('about') || 'About', matchPrefixes: ['/about', '/leadership-journey'], icon: UserRound, desc: 'Profile & journey' },
+    { to: '/vision', label: 'Vision & Agenda', matchPrefixes: ['/vision', '/development-agenda'], icon: Sparkles, desc: 'Priorities & proposals' },
+    { to: '/news', label: navLabel('news') || 'News', matchPrefixes: ['/news'], icon: Newspaper, desc: 'Articles & updates' },
+    { to: '/activities', label: navLabel('activities') || 'Activities', matchPrefixes: ['/activities'], icon: CalendarDays, desc: 'Community chronicle' },
+    { to: '/projects', label: navLabel('projects') || 'Projects', matchPrefixes: ['/projects'], icon: FolderKanban, desc: 'Development register' },
+    { to: '/locations', label: 'Locations', matchPrefixes: ['/locations', '/esise-ward'], icon: MapPin, desc: 'Esise Ward map & areas' },
+    { to: '/polling-centres', label: 'Polling Centres', matchPrefixes: ['/polling-centres'], icon: Compass, desc: '23 electoral centres' },
+    { to: '/gallery', label: 'Gallery', matchPrefixes: ['/gallery', '/photo-gallery'], icon: Images, desc: 'Photo publications' },
+    { to: '/videos', label: 'Videos', matchPrefixes: ['/videos', '/video-gallery'], icon: PlaySquare, desc: 'Speeches & clips' },
+    { to: '/documents', label: 'Documents', matchPrefixes: ['/documents', '/reports'], icon: FileText, desc: 'Reports & exports' },
+    { to: '/contact', label: navLabel('contact') || 'Contact', matchPrefixes: ['/contact'], icon: Mail, desc: 'Reach the office' },
   ];
 
-  const allMobileLinks = [
-    { to: '/', label: navLabel('home') },
-    { to: '/about', label: navLabel('about') },
-    { to: '/leadership-journey', label: navLabel('journey') },
-    { to: '/esise-ward', label: navLabel('ward') },
-    { to: '/projects', label: navLabel('projects') },
-    { to: '/news', label: navLabel('news') },
-    { to: '/activities', label: navLabel('activities') },
-    { to: '/development-agenda', label: navLabel('agenda') },
-    { to: '/photo-gallery', label: navLabel('photos') },
-    { to: '/video-gallery', label: navLabel('videos') },
-    { to: '/reports', label: navLabel('reports') },
-    { to: '/contact', label: navLabel('contact') },
+  const mobileBottomTabs: NavEntry[] = [
+    { to: '/', label: 'Home', matchPrefixes: ['/'], icon: Home },
+    { to: '/news', label: 'News', matchPrefixes: ['/news'], icon: Newspaper },
+    { to: '/locations', label: 'Explore', matchPrefixes: ['/locations', '/esise-ward', '/polling-centres'], icon: Compass },
+    { to: '/projects', label: 'Projects', matchPrefixes: ['/projects'], icon: FolderKanban },
+    { to: '/gallery', label: 'Gallery', matchPrefixes: ['/gallery', '/photo-gallery', '/videos', '/video-gallery'], icon: Images },
   ];
+
+  const isRouteActive = (entry: NavEntry) => {
+    if (entry.to === '/') return location.pathname === '/';
+    return entry.matchPrefixes.some(
+      (prefix) => prefix !== '/' && (location.pathname === prefix || location.pathname.startsWith(`${prefix}/`))
+    );
+  };
 
   useEffect(() => {
     setMenuOpen(false);
-    setMoreOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     const canonicalUrl = getCanonicalUrl(location.pathname);
@@ -79,38 +142,27 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
     setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
   }, [location.pathname, settings.seoTitle, settings.seoDescription, settings.siteTitle, settings.tagline]);
 
-  useEffect(() => {
-    function handleOutside(e: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setMoreOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
-
-  // Maintenance gate for non-staff public visitors
   if (settings.maintenanceMode && !isStaff) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F5F7FC] px-6 py-12">
-        <div className="max-w-lg w-full rounded-[4px] border border-[#E4E9F2] bg-white p-10 text-center shadow-sm">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#071B63] text-white">
-            <Lock className="h-5 w-5" />
+      <div className="min-h-[100svh] flex items-center justify-center surface-ig-hero text-white px-6 py-12">
+        <div className="max-w-lg w-full rounded-3xl glass-card-dark p-10 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ig-gradient text-white shadow-ig-glow">
+            <Lock className="h-6 w-6" />
           </div>
-          <p className="mt-5 text-[11px] uppercase tracking-[0.22em] font-semibold text-[#E6007E]">
+          <p className="mt-5 text-xs font-semibold tracking-[0.18em] uppercase text-[#C6A46A]">
             Scheduled Portal Update
           </p>
-          <h1 className="mt-2 font-serif-display text-3xl font-semibold text-[#071B63]">
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-white">
             {settings.leaderName}
           </h1>
-          <p className="mt-3 text-sm text-[#68738A] leading-relaxed">
+          <p className="mt-3 text-sm text-white/75 leading-relaxed">
             {settings.maintenanceMessage ||
               'This public portal is currently undergoing scheduled updates. Please check back shortly.'}
           </p>
-          <div className="mt-7 pt-5 border-t border-[#E4E9F2]">
+          <div className="mt-8 pt-6 border-t border-white/12">
             <Link
               to="/admin/login"
-              className="text-xs font-semibold uppercase tracking-wider text-[#1554C7] hover:text-[#E6007E]"
+              className="text-sm font-semibold text-[#F4726B] hover:text-white transition-colors"
             >
               Administrator Sign In &rarr;
             </Link>
@@ -120,273 +172,422 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
     );
   }
 
-  const navLinkClass = (path: string) =>
-    `text-sm whitespace-nowrap shrink-0 transition-colors pb-0.5 ${
-      location.pathname === path || (path !== '/' && location.pathname.startsWith(path))
-        ? 'text-[#1554C7] font-semibold border-b-2 border-[#E6007E]'
-        : 'text-[#17213A]/80 hover:text-[#1554C7] font-medium'
-    }`;
-
   const banner = settings.announcementBanner;
   const socialEntries = [
     { label: 'Facebook', url: safeUrl(settings.socialLinks?.facebook) },
-    { label: 'X / Twitter', url: safeUrl(settings.socialLinks?.twitter) },
+    { label: 'X', url: safeUrl(settings.socialLinks?.twitter) },
     { label: 'YouTube', url: safeUrl(settings.socialLinks?.youtube) },
     { label: 'Instagram', url: safeUrl(settings.socialLinks?.instagram) },
     { label: 'WhatsApp', url: safeUrl(settings.socialLinks?.whatsapp) },
   ].filter((s) => Boolean(s.url));
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#17213A]">
-      {banner?.enabled && banner.text && (
-        <div className="bg-navy-gradient text-white text-xs px-4 py-2">
-          <div className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <Megaphone className="h-3.5 w-3.5 text-[#FF8ACA]" />
-              {banner.text}
+    <div className="min-h-[100svh] flex bg-[#FAF9F6] text-[#111827]">
+      <ScrollProgressBar tone="ig" />
+
+      {/* Desktop Fixed Instagram-Inspired Left Sidebar */}
+      <aside
+        className="hidden lg:flex fixed top-0 left-0 bottom-0 w-[252px] z-40 bg-white border-r border-[#E5E7EB] flex-col px-3.5 py-5"
+        aria-label="Primary Sidebar Navigation"
+      >
+        {/* Brand Identity + Profile Avatar with Story Ring */}
+        <Link
+          to="/"
+          className="flex items-center gap-3 px-2.5 py-2 rounded-2xl hover:bg-[#F1F2F4]/80 transition-colors mb-4 group"
+        >
+          <span className="w-11 h-11 rounded-full p-[2.5px] story-ring shrink-0 group-hover:scale-105 transition-transform">
+            <span className="w-full h-full rounded-full bg-white p-[1.5px] flex items-center justify-center overflow-hidden">
+              {avatarSrc ? (
+                <img
+                  src={avatarSrc}
+                  alt={settings.leaderName}
+                  className="w-full h-full rounded-full object-cover object-top"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <span className="w-full h-full rounded-full bg-[#111827] text-white text-xs font-bold flex items-center justify-center tracking-wide">
+                  {initials || 'ES'}
+                </span>
+              )}
             </span>
-            {banner.linkUrl && (
-              <Link
-                to={banner.linkUrl}
-                className="inline-flex items-center gap-1 font-semibold text-[#FF8ACA] hover:text-white underline underline-offset-2"
-              >
-                {banner.linkLabel || 'Learn more'} <ArrowRight className="h-3 w-3" />
-              </Link>
-            )}
+          </span>
+          <div className="min-w-0">
+            <p className="font-display text-[15px] font-bold text-[#111827] leading-tight truncate">
+              {shortWordmark}
+            </p>
+            <p className="text-[11px] text-[#6B7280] font-medium truncate mt-0.5">
+              {settings.wardName}
+            </p>
           </div>
-        </div>
-      )}
+        </Link>
 
-      {settings.maintenanceMode && isStaff && (
-        <div className="bg-amber-500 text-[#041142] text-xs font-semibold px-4 py-1.5 text-center">
-          Maintenance Mode is active — visible only to signed-in staff. Turn off in Website CMS when ready.
-        </div>
-      )}
+        {/* Quick Global Search Trigger */}
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          className="mx-1 mb-3 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F1F2F4] hover:bg-[#E5E7EB]/80 text-[#6B7280] text-[13px] font-medium transition-colors"
+        >
+          <span className="inline-flex items-center gap-2.5">
+            <Search className="w-4 h-4 text-[#6B7280]" strokeWidth={2} />
+            <span>Search...</span>
+          </span>
+          <kbd className="text-[10px] font-mono-data px-1.5 py-0.5 rounded bg-white text-[#6B7280] border border-[#E5E7EB]">
+            ⌘K
+          </kbd>
+        </button>
 
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#E4E9F2]">
-        <div className="h-[3px] bg-gradient-to-r from-[#071B63] via-[#1554C7] to-[#E6007E]" />
-        <div className="max-w-[1280px] mx-auto px-5 md:px-8 h-16 md:h-[70px] flex items-center justify-between gap-8">
+        {/* Icon-Based Navigation Links */}
+        <nav className="flex-1 overflow-y-auto space-y-0.5 no-scrollbar px-0.5" aria-label="Main Menu">
+          {primaryNav.map((item) => {
+            const Icon = item.icon;
+            const active = isRouteActive(item);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13.5px] transition-all duration-200 group ${
+                  active
+                    ? 'text-[#111827] font-semibold bg-[#F1F2F4]'
+                    : 'text-[#4B5563] font-medium hover:bg-[#F1F2F4]/70 hover:text-[#111827]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    transition={{ duration: 0.24, ease: EASE_PREMIUM }}
+                    className="absolute left-0 top-2 bottom-2 w-[3.5px] rounded-full ig-gradient"
+                  />
+                )}
+                <Icon
+                  className={`w-[19px] h-[19px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                    active ? 'text-[#8B5CF6]' : 'text-[#6B7280] group-hover:text-[#111827]'
+                  }`}
+                  strokeWidth={active ? 2.3 : 1.8}
+                />
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Bottom Admin Portal Link */}
+        <div className="pt-3 mt-2 border-t border-[#E5E7EB] space-y-1">
           <Link
-            to="/"
-            className="flex items-center gap-2.5 font-serif-display text-xl md:text-2xl font-bold tracking-tight text-[#071B63] hover:text-[#1554C7] transition-colors whitespace-nowrap shrink-0"
+            to={isStaff ? '/admin/dashboard' : '/admin/login'}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium text-[#4B5563] hover:bg-[#F1F2F4] hover:text-[#111827] transition-colors"
           >
-            {settings.logoUrl ? (
-              <img
-                src={safeUrl(settings.logoUrl)}
-                alt={settings.leaderName}
-                className="h-9 w-auto object-contain"
-              />
-            ) : null}
-            <span>{settings.leaderName}</span>
+            <ShieldCheck className="w-[18px] h-[18px] text-[#3156A6] shrink-0" />
+            <span className="truncate">{isStaff ? 'Admin Dashboard' : 'Admin Portal'}</span>
+          </Link>
+        </div>
+      </aside>
+
+      {/* Mobile Compact Translucent Top Header */}
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 pt-safe glass-light border-b border-[#E5E7EB]/80">
+        <div className="h-[56px] px-4 flex items-center justify-between gap-3">
+          <Link to="/" className="flex items-center gap-2.5 min-w-0">
+            <span className="w-9 h-9 rounded-full p-[2px] story-ring shrink-0">
+              <span className="w-full h-full rounded-full bg-white p-[1.5px] flex items-center justify-center overflow-hidden">
+                {avatarSrc ? (
+                  <img
+                    src={avatarSrc}
+                    alt={settings.leaderName}
+                    className="w-full h-full rounded-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="w-full h-full rounded-full bg-[#111827] text-white text-[10px] font-bold flex items-center justify-center">
+                    {initials || 'ES'}
+                  </span>
+                )}
+              </span>
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-[15px] font-bold text-[#111827] leading-tight truncate">
+                {shortWordmark}
+              </p>
+              <p className="text-[10px] text-[#6B7280] font-medium truncate">
+                {settings.wardName}
+              </p>
+            </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-7" aria-label="Primary Navigation">
-            <Link to="/esise-ward" className={navLinkClass('/esise-ward')}>
-              {navLabel('ward')}
-            </Link>
-            <Link to="/projects" className={navLinkClass('/projects')}>
-              {navLabel('projects')}
-            </Link>
-            <Link to="/news" className={navLinkClass('/news')}>
-              {navLabel('news')}
-            </Link>
-            <Link to="/activities" className={navLinkClass('/activities')}>
-              {navLabel('activities')}
-            </Link>
-
-            <div className="relative" ref={dropdownRef}>
-              <button
-                type="button"
-                onClick={() => setMoreOpen((v) => !v)}
-                className="flex items-center gap-1 text-sm font-medium text-[#17213A]/80 hover:text-[#1554C7] whitespace-nowrap shrink-0 transition-colors"
-                aria-expanded={moreOpen}
-              >
-                {navLabel('explore')}
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
-              </button>
-
-              <AnimatePresence>
-                {moreOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                    transition={{ duration: 0.18, ease: EASE_PREMIUM }}
-                    className="absolute right-0 mt-3 w-64 bg-white border border-[#E4E9F2] rounded-xl shadow-xl shadow-[#071B63]/8 py-2 z-50"
-                  >
-                    {moreLinks.map((item) => (
-                      <Link
-                        key={item.to}
-                        to={item.to}
-                        className="block px-4 py-2.5 text-sm text-[#17213A] hover:bg-[#F5F7FC] hover:text-[#1554C7] transition-colors"
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                    <div className="my-1.5 border-t border-[#E4E9F2]" />
-                    <Link
-                      to={isStaff ? '/admin/dashboard' : '/admin/login'}
-                      className="block px-4 py-2.5 text-sm font-semibold text-[#E6007E] hover:bg-[#F5F7FC] transition-colors"
-                    >
-                      {isStaff ? 'Admin Dashboard' : 'Admin Portal'}
-                    </Link>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <Link
-              to="/contact"
-              className="hidden sm:inline-flex items-center px-5 py-2.5 rounded-lg bg-[#E6007E] text-white text-xs font-semibold tracking-wide hover:bg-[#C8006D] transition-colors whitespace-nowrap shrink-0 shadow-sm"
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search portal"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-[#111827] hover:bg-[#F1F2F4] transition-colors"
             >
-              {navLabel('contact')}
-            </Link>
+              <Search className="w-5 h-5" strokeWidth={1.9} />
+            </button>
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg text-[#071B63] hover:bg-[#F5F7FC] transition-colors"
-              aria-label="Toggle navigation menu"
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={menuOpen}
+              className="w-10 h-10 rounded-full flex items-center justify-center text-[#111827] hover:bg-[#F1F2F4] transition-colors"
             >
               {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
+      </header>
 
-        <AnimatePresence>
-          {menuOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.22, ease: EASE_PREMIUM }}
-              className="lg:hidden bg-white border-b border-[#E4E9F2] max-h-[80vh] overflow-y-auto shadow-lg overflow-hidden"
-            >
-              <nav className="max-w-[1280px] mx-auto px-5 py-4 grid grid-cols-1 divide-y divide-[#E4E9F2]/70">
-                {allMobileLinks.map((item) => (
+      {/* Mobile Full Navigation Drawer */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 24 }}
+            transition={{ duration: 0.24, ease: EASE_PREMIUM }}
+            className="lg:hidden fixed inset-0 z-[55] bg-white flex flex-col pt-safe pb-safe"
+            role="dialog"
+            aria-modal="true"
+            aria-label="All Sections"
+          >
+            <div className="h-[56px] px-4 border-b border-[#E5E7EB] flex items-center justify-between">
+              <span className="font-display text-base font-bold text-[#111827]">Explore Portal</span>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                className="w-10 h-10 rounded-full flex items-center justify-center text-[#111827] hover:bg-[#F1F2F4]"
+                aria-label="Close menu"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
+              {primaryNav.map((item) => {
+                const Icon = item.icon;
+                const active = isRouteActive(item);
+                return (
                   <Link
                     key={item.to}
                     to={item.to}
-                    className="py-3 text-sm font-medium text-[#17213A] hover:text-[#1554C7] min-h-[44px] flex items-center"
+                    className={`flex items-center gap-3.5 px-3.5 py-3 rounded-2xl transition-colors min-h-[48px] ${
+                      active ? 'ig-gradient-soft text-[#111827]' : 'hover:bg-[#F1F2F4] text-[#374151]'
+                    }`}
                   >
-                    {item.label}
+                    <span
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        active ? 'ig-gradient text-white shadow-sm' : 'bg-[#F1F2F4] text-[#4B5563]'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm ${active ? 'font-bold text-[#111827]' : 'font-semibold text-[#111827]'}`}>
+                        {item.label}
+                      </p>
+                      {item.desc && <p className="text-[11px] text-[#6B7280]">{item.desc}</p>}
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-[#9CA3AF] shrink-0" />
                   </Link>
-                ))}
+                );
+              })}
+
+              <div className="pt-4 mt-3 border-t border-[#E5E7EB]">
                 <Link
                   to={isStaff ? '/admin/dashboard' : '/admin/login'}
-                  className="py-3 text-sm font-semibold text-[#E6007E] min-h-[44px] flex items-center"
+                  className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-[#111827] text-white text-sm font-semibold min-h-[48px]"
                 >
-                  {isStaff ? 'Admin Dashboard' : 'Admin Login'}
+                  <ShieldCheck className="w-4 h-4 text-[#C6A46A]" />
+                  {isStaff ? 'Admin Dashboard' : 'Admin Portal'}
                 </Link>
-              </nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </header>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      <main className="flex-1 bg-white">
-        <PageTransition routeKey={location.pathname}>{children}</PageTransition>
-      </main>
-
-      <footer className="bg-[#071B63] text-white">
-        <div className="h-[3px] bg-gradient-to-r from-[#1554C7] via-[#7025D6] to-[#E6007E]" />
-        <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-14">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-white/12">
-            <div className="lg:col-span-1">
-              <p className="font-serif-display text-2xl font-semibold text-white mb-2">
-                {settings.leaderName}
-              </p>
-              <p className="text-sm text-[#FF7EC3] font-medium mb-4">{settings.position}</p>
-              <p className="text-sm text-white/75 leading-relaxed">
-                {settings.footerText ||
-                  `${settings.constituency}, ${settings.county}. Official public information and geographical development register for ${settings.wardName}.`}
-              </p>
-              {socialEntries.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {socialEntries.map((s) => (
-                    <a
-                      key={s.label}
-                      href={s.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-[2px] border border-white/25 px-2.5 py-1 text-[11px] font-medium text-white/85 hover:bg-white/10 hover:text-white"
-                    >
-                      {s.label}
-                    </a>
-                  ))}
-                </div>
+      {/* Main Content Area (Offset by Fixed Sidebar on Desktop) */}
+      <div className="flex-1 min-w-0 flex flex-col lg:pl-[252px] pt-[calc(56px+env(safe-area-inset-top,0px))] lg:pt-0 pb-[calc(68px+env(safe-area-inset-bottom,0px))] lg:pb-0">
+        {banner?.enabled && banner.text && (
+          <div className="bg-[#111827] text-white text-xs px-4 py-2.5 border-b border-white/10">
+            <div className="max-w-[1200px] mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
+              <span className="inline-flex items-center gap-1.5 font-medium text-white/95">
+                <Megaphone className="h-3.5 w-3.5 text-[#F4726B]" />
+                {banner.text}
+              </span>
+              {banner.linkUrl && (
+                <Link
+                  to={banner.linkUrl}
+                  className="inline-flex items-center gap-1 font-semibold text-[#C6A46A] hover:text-white underline-offset-2 hover:underline"
+                >
+                  {banner.linkLabel || 'Learn more'} <ArrowRight className="h-3 w-3" />
+                </Link>
               )}
             </div>
+          </div>
+        )}
 
-            <div>
-              <h3 className="text-xs uppercase tracking-[0.16em] text-[#9AC0FF] font-sans font-semibold mb-4">
-                Esise Ward Locations
-              </h3>
-              <ul className="space-y-2.5 text-sm text-white/80">
-                <li>
-                  <Link to="/esise-ward" className="hover:text-white transition-colors">
-                    Esise Ward Overview &amp; Map
-                  </Link>
-                </li>
-                {locations.map((loc) => (
-                  <li key={loc.id}>
+        {settings.maintenanceMode && isStaff && (
+          <div className="bg-[#C6A46A] text-[#111827] text-xs font-semibold px-4 py-1.5 text-center">
+            Maintenance Mode is active — visible only to signed-in staff. Turn off in Website CMS when ready.
+          </div>
+        )}
+
+        <main className="flex-1 w-full">
+          <PageTransition routeKey={location.pathname}>{children}</PageTransition>
+        </main>
+
+        {/* Rich Editorial Footer */}
+        <footer className="bg-white border-t border-[#E5E7EB] text-[#111827]">
+          <div className="max-w-[1200px] mx-auto px-5 sm:px-8 pt-14 pb-10">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-8 lg:gap-10 pb-10 border-b border-[#E5E7EB]">
+              <div className="col-span-2 sm:col-span-4 lg:col-span-2 pr-4">
+                <div className="flex items-center gap-3 mb-3">
+                  <span className="w-10 h-10 rounded-full p-[2px] story-ring shrink-0">
+                    <span className="w-full h-full rounded-full bg-white p-[1.5px] flex items-center justify-center overflow-hidden">
+                      {avatarSrc ? (
+                        <img
+                          src={avatarSrc}
+                          alt={settings.leaderName}
+                          className="w-full h-full rounded-full object-cover object-top"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <span className="w-full h-full rounded-full bg-[#111827] text-white text-[10px] font-bold flex items-center justify-center">
+                          {initials || 'ES'}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <div>
+                    <p className="font-display text-lg font-bold tracking-tight text-[#111827]">
+                      {settings.leaderName}
+                    </p>
+                    <p className="text-[11px] font-medium text-[#6B7280]">
+                      {settings.position} · {settings.wardName}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-[13px] text-[#6B7280] leading-relaxed mt-3 max-w-sm">
+                  {settings.footerText ||
+                    `Official leadership platform, interactive community feed, and verified public register serving ${settings.wardName}, ${settings.county}.`}
+                </p>
+                {socialEntries.length > 0 && (
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {socialEntries.map((s) => (
+                      <a
+                        key={s.label}
+                        href={s.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-full bg-[#F1F2F4] hover:bg-[#111827] hover:text-white text-xs font-semibold text-[#111827] transition-colors"
+                      >
+                        {s.label}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold text-[#111827] mb-3.5 uppercase tracking-wider">
+                  Locations
+                </h3>
+                <ul className="space-y-2.5 text-[13px] text-[#6B7280]">
+                  <li><Link to="/locations" className="hover:text-[#3156A6] transition-colors">All Locations &amp; Map</Link></li>
+                  {locations.map((loc) => (
+                    <li key={loc.id}>
+                      <Link to={`/locations/${loc.slug}`} className="hover:text-[#3156A6] transition-colors">
+                        {loc.name}
+                      </Link>
+                    </li>
+                  ))}
+                  <li><Link to="/polling-centres" className="hover:text-[#3156A6] transition-colors">Polling Centres</Link></li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold text-[#111827] mb-3.5 uppercase tracking-wider">
+                  Updates
+                </h3>
+                <ul className="space-y-2.5 text-[13px] text-[#6B7280]">
+                  <li><Link to="/news" className="hover:text-[#3156A6] transition-colors">News &amp; Articles</Link></li>
+                  <li><Link to="/activities" className="hover:text-[#3156A6] transition-colors">Activities</Link></li>
+                  <li><Link to="/projects" className="hover:text-[#3156A6] transition-colors">Projects</Link></li>
+                  <li><Link to="/vision" className="hover:text-[#3156A6] transition-colors">Vision &amp; Agenda</Link></li>
+                  <li><Link to="/documents" className="hover:text-[#3156A6] transition-colors">Documents &amp; Reports</Link></li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold text-[#111827] mb-3.5 uppercase tracking-wider">
+                  Media &amp; Office
+                </h3>
+                <ul className="space-y-2.5 text-[13px] text-[#6B7280]">
+                  <li><Link to="/about" className="hover:text-[#3156A6] transition-colors">About Elijah</Link></li>
+                  <li><Link to="/gallery" className="hover:text-[#3156A6] transition-colors">Photo Gallery</Link></li>
+                  <li><Link to="/videos" className="hover:text-[#3156A6] transition-colors">Video Gallery</Link></li>
+                  <li><Link to="/contact" className="hover:text-[#3156A6] transition-colors">Contact Office</Link></li>
+                  <li>
                     <Link
-                      to={`/esise-ward/${loc.slug}`}
-                      className="hover:text-white transition-colors"
+                      to={isStaff ? '/admin/dashboard' : '/admin/login'}
+                      className="text-[#3156A6] hover:text-[#8B5CF6] transition-colors font-semibold"
                     >
-                      {loc.name}
+                      {isStaff ? 'Admin Dashboard' : 'Admin Portal'}
                     </Link>
                   </li>
-                ))}
-              </ul>
+                </ul>
+              </div>
             </div>
 
-            <div>
-              <h3 className="text-xs uppercase tracking-[0.16em] text-[#9AC0FF] font-sans font-semibold mb-4">
-                Public Portal
-              </h3>
-              <ul className="space-y-2.5 text-sm text-white/80">
-                <li><Link to="/projects" className="hover:text-white transition-colors">{navLabel('projects')}</Link></li>
-                <li><Link to="/news" className="hover:text-white transition-colors">{navLabel('news')}</Link></li>
-                <li><Link to="/activities" className="hover:text-white transition-colors">{navLabel('activities')}</Link></li>
-                <li><Link to="/development-agenda" className="hover:text-white transition-colors">{navLabel('agenda')}</Link></li>
-                <li><Link to="/reports" className="hover:text-white transition-colors">{navLabel('reports')}</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-xs uppercase tracking-[0.16em] text-[#9AC0FF] font-sans font-semibold mb-4">
-                Information &amp; Media
-              </h3>
-              <ul className="space-y-2.5 text-sm text-white/80">
-                <li><Link to="/about" className="hover:text-white transition-colors">{navLabel('about')}</Link></li>
-                <li><Link to="/leadership-journey" className="hover:text-white transition-colors">{navLabel('journey')}</Link></li>
-                <li><Link to="/photo-gallery" className="hover:text-white transition-colors">{navLabel('photos')}</Link></li>
-                <li><Link to="/video-gallery" className="hover:text-white transition-colors">{navLabel('videos')}</Link></li>
-                <li><Link to="/contact" className="hover:text-white transition-colors">{navLabel('contact')}</Link></li>
-                <li>
-                  <Link
-                    to={isStaff ? '/admin/dashboard' : '/admin/login'}
-                    className="text-[#FF7EC3] hover:text-white transition-colors font-medium"
-                  >
-                    {isStaff ? 'Admin Dashboard' : 'Administration Login'}
-                  </Link>
-                </li>
-              </ul>
+            <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#6B7280]">
+              <p>
+                &copy; {new Date().getFullYear()} {settings.footerCopyright || `${settings.leaderName} — Official Platform`}. {settings.constituency}, {settings.county}.
+              </p>
+              <p>Preliminary geographical records marked pending official confirmation.</p>
             </div>
           </div>
+        </footer>
+      </div>
 
-          <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-white/65">
-            <p>
-              &copy; {new Date().getFullYear()} {settings.footerCopyright || `${settings.leaderName} — Official Leadership Portfolio`}. {settings.wardName}, {settings.constituency}.
-            </p>
-            <p>
-              Preliminary geographical data marked as unverified pending official confirmation.
-            </p>
-          </div>
+      {/* Mobile Instagram-Inspired Bottom Navigation Bar */}
+      <nav
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-t border-[#E5E7EB] pb-safe"
+        aria-label="Mobile Navigation"
+      >
+        <div className="grid grid-cols-5 h-[60px] px-1">
+          {mobileBottomTabs.map((item) => {
+            const Icon = item.icon;
+            const active = isRouteActive(item);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="flex flex-col items-center justify-center gap-1 relative min-h-[44px]"
+              >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-tab-dot"
+                    transition={{ duration: 0.22, ease: EASE_PREMIUM }}
+                    className="absolute top-0 w-7 h-[2.5px] rounded-full ig-gradient"
+                  />
+                )}
+                <Icon
+                  className={`w-[21px] h-[21px] transition-colors ${
+                    active ? 'text-[#8B5CF6]' : 'text-[#6B7280]'
+                  }`}
+                  strokeWidth={active ? 2.4 : 1.8}
+                />
+                <span
+                  className={`text-[10px] font-medium leading-none ${
+                    active ? 'text-[#111827] font-semibold' : 'text-[#6B7280]'
+                  }`}
+                >
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
         </div>
-      </footer>
+      </nav>
+
+      <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 };

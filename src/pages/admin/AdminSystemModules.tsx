@@ -21,10 +21,10 @@ import type {
 } from '../../lib/types';
 
 const inputCls =
-  'w-full px-3 py-2 border border-[#E4E9F2] rounded-lg text-sm bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15';
-const labelCls = 'block text-xs font-semibold text-[#17213A] mb-1';
+  'w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-sm bg-white text-[#111827] focus:outline-none focus:border-[#3156A6] focus:ring-2 focus:ring-[#3156A6]/15';
+const labelCls = 'block text-xs font-semibold text-[#111827] mb-1';
 const btnPrimary =
-  'px-4 py-2 rounded-lg bg-[#1554C7] text-white text-xs font-semibold hover:bg-[#071B63] disabled:opacity-60 transition-colors shadow-sm';
+  'px-4 py-2 rounded-lg bg-[#3156A6] text-white text-xs font-semibold hover:bg-[#111827] disabled:opacity-60 transition-colors shadow-sm';
 
 /* ==================== CONTACT MESSAGES ==================== */
 export const AdminMessagesModule: React.FC = () => {
@@ -55,7 +55,7 @@ export const AdminMessagesModule: React.FC = () => {
 
   useEffect(() => { void load(); }, [load]);
 
-  if (!isEditor) return <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Editors and Super Admins can view private community submissions.</p>;
+  if (!isEditor) return <p className="text-sm text-[#6B7280] bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">Only Editors and Super Admins can view private community submissions.</p>;
 
   const updateStatus = async (m: ContactMessageRecord, status: ContactMessageRecord['status']) => {
     setError(null);
@@ -87,25 +87,25 @@ export const AdminMessagesModule: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Contact Messages (Private)</h2>
+      <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">Contact Messages (Private)</h2>
       {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">{error}</div>}
       {loading ? (
-        <p className="text-sm text-[#68738A]">Loading submissions...</p>
+        <p className="text-sm text-[#6B7280]">Loading submissions...</p>
       ) : messages.length === 0 ? (
-        <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-8 text-sm text-[#68738A]">No resident submissions received yet.</div>
+        <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-8 text-sm text-[#6B7280]">No resident submissions received yet.</div>
       ) : (
         <div className="space-y-4">
           {messages.map((m) => (
-            <div key={m.id} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-5 space-y-2 hover:border-[#1554C7]/40 transition-colors">
+            <div key={m.id} className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-5 space-y-2 hover:border-[#3156A6]/40 transition-colors">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-[#E6007E] uppercase tracking-wider font-semibold">
+                <p className="text-xs text-[#9A7B42] uppercase tracking-wider font-semibold">
                   {m.submissionType} · {locationNameBySlug(m.locationSlug)} · Status: {m.status}
                 </p>
                 <div className="flex items-center gap-2">
                   <select
                     value={m.status}
                     onChange={(e) => void updateStatus(m, e.target.value as ContactMessageRecord['status'])}
-                    className="px-2.5 py-1 border border-[#E4E9F2] rounded-lg text-xs bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7]"
+                    className="px-2.5 py-1 border border-[#E5E7EB] rounded-lg text-xs bg-white text-[#111827] focus:outline-none focus:border-[#3156A6]"
                   >
                     <option value="new">New</option>
                     <option value="reviewed">Reviewed</option>
@@ -116,9 +116,9 @@ export const AdminMessagesModule: React.FC = () => {
                   )}
                 </div>
               </div>
-              <h3 className="font-semibold text-[#071B63]">{m.subject}</h3>
-              <p className="text-sm text-[#17213A] whitespace-pre-line">{m.message}</p>
-              <p className="text-xs text-[#68738A] pt-2 border-t border-[#E4E9F2]">
+              <h3 className="font-semibold text-[#111827]">{m.subject}</h3>
+              <p className="text-sm text-[#111827] whitespace-pre-line">{m.message}</p>
+              <p className="text-xs text-[#6B7280] pt-2 border-t border-[#E5E7EB]">
                 From: {m.senderName}{m.contactChannel ? ` · Contact: ${m.contactChannel}` : ''} · {m.createdAt.slice(0, 10)}
               </p>
             </div>
@@ -160,7 +160,7 @@ export const AdminUsersModule: React.FC = () => {
 
   useEffect(() => { void load(); }, [load]);
 
-  if (!isSuperAdmin) return <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can manage administrator roles and permissions.</p>;
+  if (!isSuperAdmin) return <p className="text-sm text-[#6B7280] bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">Only Super Admin can manage administrator roles and permissions.</p>;
 
   const isProtectedAccount = (targetEmail?: string) =>
     Boolean(targetEmail && targetEmail.toLowerCase() === 'mosiriagrow@gmail.com');
@@ -217,12 +217,12 @@ export const AdminUsersModule: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Users &amp; Permissions</h2>
+      <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">Users &amp; Permissions</h2>
       {msg && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
       {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">{error}</div>}
-      <form onSubmit={handleSave} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
-        <p className="text-xs text-[#68738A]">
-          Create the staff member’s Email/Password account in Firebase Authentication, then have them verify their email and sign in at <code className="bg-[#F5F7FC] text-[#1554C7] px-1.5 py-0.5 rounded">/admin/login</code> to view their Firebase UID. Enter it here to assign their role.
+      <form onSubmit={handleSave} className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-4">
+        <p className="text-xs text-[#6B7280]">
+          Create the staff member’s Email/Password account in Firebase Authentication, then have them verify their email and sign in at <code className="bg-[#F1F2F4] text-[#3156A6] px-1.5 py-0.5 rounded">/admin/login</code> to view their Firebase UID. Enter it here to assign their role.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div><label className={labelCls}>Firebase UID *</label><input required className={inputCls} value={uid} onChange={(e) => setUid(e.target.value)} /></div>
@@ -232,24 +232,24 @@ export const AdminUsersModule: React.FC = () => {
         </div>
         <button type="submit" className={btnPrimary}>Assign Role</button>
       </form>
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-[#68738A]"><th className="py-3.5 px-4 font-semibold">Name</th><th className="py-3.5 px-4 font-semibold">Email</th><th className="py-3.5 px-4 font-semibold">Role</th><th className="py-3.5 px-4 font-semibold">Status</th><th className="py-3.5 px-4 font-semibold text-right">Action</th></tr></thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <thead><tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-xs uppercase tracking-wider text-[#6B7280]"><th className="py-3.5 px-4 font-semibold">Name</th><th className="py-3.5 px-4 font-semibold">Email</th><th className="py-3.5 px-4 font-semibold">Role</th><th className="py-3.5 px-4 font-semibold">Status</th><th className="py-3.5 px-4 font-semibold text-right">Action</th></tr></thead>
+          <tbody className="divide-y divide-[#E5E7EB]">
             {users.map((u) => {
               const protectedSuper = isProtectedAccount(u.email);
               return (
-                <tr key={u.uid} className="hover:bg-[#F5F7FC]/70 transition-colors">
-                  <td className="py-3 px-4 font-medium text-[#071B63]">{u.displayName}</td>
-                  <td className="py-3 px-4 text-[#17213A]">{u.email}</td>
-                  <td className="py-3 px-4 text-xs uppercase tracking-wider font-medium text-[#7025D6]">
+                <tr key={u.uid} className="hover:bg-[#F1F2F4]/70 transition-colors">
+                  <td className="py-3 px-4 font-medium text-[#111827]">{u.displayName}</td>
+                  <td className="py-3 px-4 text-[#111827]">{u.email}</td>
+                  <td className="py-3 px-4 text-xs uppercase tracking-wider font-medium text-[#6D28D9]">
                     {u.role.replace('_', ' ')}
-                    {protectedSuper && <span className="ml-2 rounded bg-[#071B63]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#071B63]">Protected</span>}
+                    {protectedSuper && <span className="ml-2 rounded bg-[#111827]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#111827]">Protected</span>}
                   </td>
-                  <td className="py-3 px-4 text-xs text-[#68738A]">{u.active ? 'Active' : 'Suspended'}</td>
+                  <td className="py-3 px-4 text-xs text-[#6B7280]">{u.active ? 'Active' : 'Suspended'}</td>
                   <td className="py-3 px-4 text-right">
                     {u.uid !== user?.uid && !protectedSuper && (
-                      <button type="button" onClick={() => void toggleActive(u)} className="text-xs font-semibold text-[#E6007E] hover:underline">
+                      <button type="button" onClick={() => void toggleActive(u)} className="text-xs font-semibold text-[#9A7B42] hover:underline">
                         {u.active ? 'Suspend' : 'Activate'}
                       </button>
                     )}
@@ -257,7 +257,7 @@ export const AdminUsersModule: React.FC = () => {
                 </tr>
               );
             })}
-            {users.length === 0 && <tr><td colSpan={5} className="py-10 text-center text-[#68738A]">Only the bootstrapped Super Admin currently holds access.</td></tr>}
+            {users.length === 0 && <tr><td colSpan={5} className="py-10 text-center text-[#6B7280]">Only the bootstrapped Super Admin currently holds access.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -275,7 +275,7 @@ export const AdminSettingsModule: React.FC = () => {
 
   useEffect(() => { setForm(settings); }, [settings]);
 
-  if (!isSuperAdmin) return <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can update Website Settings.</p>;
+  if (!isSuperAdmin) return <p className="text-sm text-[#6B7280] bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">Only Super Admin can update Website Settings.</p>;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -315,10 +315,10 @@ export const AdminSettingsModule: React.FC = () => {
 
   return (
     <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
-      <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Website Settings &amp; Leader Profile</h2>
+      <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">Website Settings &amp; Leader Profile</h2>
       {msg && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
       {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">{error}</div>}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div><label className={labelCls}>Leader Name</label><input className={inputCls} value={form.leaderName} onChange={(e) => setForm({ ...form, leaderName: e.target.value })} /></div>
           <div><label className={labelCls}>Position</label><input className={inputCls} value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></div>
@@ -364,25 +364,25 @@ export const AdminAuditModule: React.FC = () => {
       });
   }, [isSuperAdmin]);
 
-  if (!isSuperAdmin) return <p className="text-sm text-[#68738A] bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can inspect Audit Logs.</p>;
+  if (!isSuperAdmin) return <p className="text-sm text-[#6B7280] bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">Only Super Admin can inspect Audit Logs.</p>;
 
   return (
     <div className="space-y-6">
-      <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Immutable Audit Logs</h2>
+      <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">Immutable Audit Logs</h2>
       {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">{error}</div>}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-[#68738A]"><th className="py-3.5 px-4 font-semibold">Timestamp</th><th className="py-3.5 px-4 font-semibold">Actor</th><th className="py-3.5 px-4 font-semibold">Action</th><th className="py-3.5 px-4 font-semibold">Summary</th></tr></thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <thead><tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-xs uppercase tracking-wider text-[#6B7280]"><th className="py-3.5 px-4 font-semibold">Timestamp</th><th className="py-3.5 px-4 font-semibold">Actor</th><th className="py-3.5 px-4 font-semibold">Action</th><th className="py-3.5 px-4 font-semibold">Summary</th></tr></thead>
+          <tbody className="divide-y divide-[#E5E7EB]">
             {logs.map((l) => (
-              <tr key={l.id} className="hover:bg-[#F5F7FC]/70 transition-colors">
-                <td className="py-3 px-4 font-mono-data text-xs text-[#68738A] whitespace-nowrap">{l.createdAt.replace('T', ' ').slice(0, 19)}</td>
-                <td className="py-3 px-4 text-xs text-[#17213A]">{l.actorEmail}</td>
-                <td className="py-3 px-4 text-xs uppercase tracking-wider font-semibold text-[#E6007E]">{l.action}</td>
-                <td className="py-3 px-4 text-[#17213A]">{l.summary}</td>
+              <tr key={l.id} className="hover:bg-[#F1F2F4]/70 transition-colors">
+                <td className="py-3 px-4 font-mono-data text-xs text-[#6B7280] whitespace-nowrap">{l.createdAt.replace('T', ' ').slice(0, 19)}</td>
+                <td className="py-3 px-4 text-xs text-[#111827]">{l.actorEmail}</td>
+                <td className="py-3 px-4 text-xs uppercase tracking-wider font-semibold text-[#9A7B42]">{l.action}</td>
+                <td className="py-3 px-4 text-[#111827]">{l.summary}</td>
               </tr>
             ))}
-            {logs.length === 0 && <tr><td colSpan={4} className="py-10 text-center text-[#68738A]">No administrative actions logged yet.</td></tr>}
+            {logs.length === 0 && <tr><td colSpan={4} className="py-10 text-center text-[#6B7280]">No administrative actions logged yet.</td></tr>}
           </tbody>
         </table>
       </div>

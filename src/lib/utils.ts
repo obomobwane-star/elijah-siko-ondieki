@@ -299,11 +299,11 @@ export function statusBadgeClass(status: string): string {
     case 'completed':
       return 'bg-emerald-100 text-emerald-800';
     case 'ongoing':
-      return 'bg-blue-100 text-[#1554C7]';
+      return 'bg-[#3156A6]/12 text-[#3156A6]';
     case 'planned':
-      return 'bg-indigo-100 text-indigo-800';
+      return 'bg-zinc-100 text-zinc-700';
     case 'proposed':
-      return 'bg-purple-100 text-[#7025D6]';
+      return 'bg-[#EDE9FE] text-[#8B5CF6]';
     case 'stalled':
       return 'bg-amber-100 text-amber-800';
     case 'suspended':

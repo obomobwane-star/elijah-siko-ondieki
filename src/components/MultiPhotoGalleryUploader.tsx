@@ -485,24 +485,24 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
   const failedCount = pending.filter((p) => p.stage === 'error').length;
 
   return (
-    <div className="space-y-4 rounded-[2px] border border-[#E4E9F2] bg-[#F5F7FC]/60 p-4">
+    <div className="space-y-4 rounded-xl border border-[#E5E7EB] bg-[#F1F2F4]/60 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#071B63]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#111827]">
               Post Photo Gallery
             </p>
             <span
-              className={`inline-flex items-center rounded-[2px] px-2 py-0.5 text-[11px] font-semibold font-mono-data ${
+              className={`inline-flex items-center rounded-xl px-2 py-0.5 text-[11px] font-semibold font-mono-data ${
                 totalCount >= maxPhotos
                   ? 'bg-amber-100 text-amber-900'
-                  : 'bg-[#071B63]/10 text-[#071B63]'
+                  : 'bg-[#111827]/10 text-[#111827]'
               }`}
             >
               {totalCount}/{maxPhotos} photos selected
             </span>
           </div>
-          <p className="text-[11px] text-[#68738A] mt-0.5">
+          <p className="text-[11px] text-[#6B7280] mt-0.5">
             Select multiple photos at once (Ctrl / Shift) or drag &amp; drop. Uploads directly to Cloudflare R2 (JPEG, PNG, WebP · max 15 MB each).
           </p>
         </div>
@@ -510,7 +510,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
           <button
             type="button"
             onClick={() => setLibraryOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#E4E9F2] bg-white px-3 py-1.5 text-xs font-semibold text-[#17213A] hover:border-[#1554C7] hover:text-[#1554C7]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:border-[#3156A6] hover:text-[#3156A6]"
           >
             <FolderOpen className="h-3.5 w-3.5" /> R2 Library
           </button>
@@ -518,7 +518,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
             type="button"
             disabled={totalCount >= maxPhotos}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#071B63] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1554C7] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#111827] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#3156A6] disabled:opacity-50"
           >
             <ImagePlus className="h-3.5 w-3.5" /> {items.length > 0 ? 'Select Multiple Photos (+ More)' : 'Select Multiple Photos'}
           </button>
@@ -546,8 +546,8 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
       />
 
       {/* Gallery Caption — ONE shared caption for the entire photo collection */}
-      <div className="rounded-[2px] border border-[#1554C7]/25 bg-white p-3">
-        <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#071B63] mb-1">
+      <div className="rounded-xl border border-[#3156A6]/25 bg-white p-3">
+        <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#111827] mb-1">
           Gallery Caption
         </label>
         <input
@@ -556,9 +556,9 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
           value={sharedCaption}
           onChange={(e) => onSharedCaptionChange(e.target.value)}
           placeholder="e.g. Together, we continue working towards a better community."
-          className="w-full px-3 py-2 border border-[#E4E9F2] rounded-[2px] text-xs bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15"
+          className="w-full px-3 py-2 border border-[#E5E7EB] rounded-xl text-xs bg-white text-[#111827] focus:outline-none focus:border-[#3156A6] focus:ring-2 focus:ring-[#3156A6]/15"
         />
-        <p className="mt-1 text-[10px] text-[#68738A]">
+        <p className="mt-1 text-[10px] text-[#6B7280]">
           One shared caption applies to all photos in this post&apos;s gallery and is displayed once beneath the collection.
         </p>
       </div>
@@ -572,23 +572,23 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
         onDragLeave={() => setDragActive(false)}
         onDrop={handleDropZone}
         onClick={() => totalCount < maxPhotos && fileInputRef.current?.click()}
-        className={`cursor-pointer rounded-[2px] border-2 border-dashed p-5 text-center transition-colors ${
+        className={`cursor-pointer rounded-xl border-2 border-dashed p-5 text-center transition-colors ${
           dragActive
-            ? 'border-[#1554C7] bg-[#1554C7]/5'
-            : 'border-[#CBD5E1] bg-white hover:border-[#1554C7]'
+            ? 'border-[#3156A6] bg-[#3156A6]/5'
+            : 'border-[#CBD5E1] bg-white hover:border-[#3156A6]'
         }`}
       >
-        <Upload className="mx-auto h-5 w-5 text-[#1554C7]" />
-        <p className="mt-1.5 text-xs font-semibold text-[#071B63]">
+        <Upload className="mx-auto h-5 w-5 text-[#3156A6]" />
+        <p className="mt-1.5 text-xs font-semibold text-[#111827]">
           Drag &amp; drop multiple photos here, or click to browse
         </p>
-        <p className="mt-0.5 text-[11px] text-[#68738A]">
+        <p className="mt-0.5 text-[11px] text-[#6B7280]">
           Uploads directly to Cloudflare R2 · JPEG, PNG, or WebP · Up to 15 MB per photo · Max {maxPhotos} photos
         </p>
       </div>
 
       {feedback && (
-        <div className="rounded-[2px] border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
           {feedback}
         </div>
       )}
@@ -597,14 +597,14 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
       {pending.length > 0 && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#68738A]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
               Upload Queue ({pending.length})
             </p>
             {failedCount >= 2 && (
               <button
                 type="button"
                 onClick={retryAllFailed}
-                className="inline-flex items-center gap-1 rounded-[2px] bg-red-700 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-red-800"
+                className="inline-flex items-center gap-1 rounded-xl bg-red-700 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-red-800"
               >
                 <RotateCcw className="h-3 w-3" /> Retry All Failed ({failedCount})
               </button>
@@ -614,12 +614,12 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
             {pending.map((p) => (
               <div
                 key={p.localId}
-                className={`rounded-[2px] border bg-white overflow-hidden ${
-                  p.stage === 'error' ? 'border-red-300' : 'border-[#E4E9F2]'
+                className={`rounded-xl border bg-white overflow-hidden ${
+                  p.stage === 'error' ? 'border-red-300' : 'border-[#E5E7EB]'
                 }`}
               >
                 <div
-                  className="relative aspect-[4/3] bg-[#F5F7FC] cursor-pointer group"
+                  className="relative aspect-[4/3] bg-[#F1F2F4] cursor-pointer group"
                   onClick={() => setPendingPreviewUrl({ url: p.previewUrl, name: p.file.name, size: p.file.size })}
                   title="Click to preview photo"
                 >
@@ -628,10 +628,10 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                     alt={p.file.name}
                     className="h-full w-full object-cover"
                   />
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute inset-0 bg-[#041142]/35 flex items-center justify-center text-white">
+                  <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute inset-0 bg-[#0B1220]/35 flex items-center justify-center text-white">
                     <Eye className="h-5 w-5" />
                   </span>
-                  <div className="absolute inset-x-0 bottom-0 bg-[#041142]/80 px-2 py-1 text-[10px] text-white flex items-center justify-between gap-2">
+                  <div className="absolute inset-x-0 bottom-0 bg-[#0B1220]/80 px-2 py-1 text-[10px] text-white flex items-center justify-between gap-2">
                     <span className="truncate">{p.file.name}</span>
                     <span className="shrink-0 font-mono-data">{formatBytes(p.file.size)}</span>
                   </div>
@@ -644,14 +644,14 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                         <button
                           type="button"
                           onClick={() => retryPending(p)}
-                          className="inline-flex items-center gap-1 rounded-[2px] bg-[#071B63] px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-[#1554C7]"
+                          className="inline-flex items-center gap-1 rounded-xl bg-[#111827] px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-[#3156A6]"
                         >
                           <RotateCcw className="h-3 w-3" /> Retry
                         </button>
                         <button
                           type="button"
                           onClick={() => cancelPending(p.localId)}
-                          className="inline-flex items-center gap-1 rounded-[2px] border border-[#E4E9F2] px-2 py-1 text-[10px] font-semibold text-[#68738A] hover:text-red-700"
+                          className="inline-flex items-center gap-1 rounded-xl border border-[#E5E7EB] px-2 py-1 text-[10px] font-semibold text-[#6B7280] hover:text-red-700"
                         >
                           <Trash2 className="h-3 w-3" /> Remove
                         </button>
@@ -659,7 +659,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                     </>
                   ) : (
                     <>
-                      <div className="flex items-center justify-between text-[10px] font-semibold text-[#1554C7]">
+                      <div className="flex items-center justify-between text-[10px] font-semibold text-[#3156A6]">
                         <span className="inline-flex items-center gap-1">
                           <Loader2 className="h-3 w-3 animate-spin" />
                           {p.stage === 'presigning'
@@ -680,9 +680,9 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                           <XCircle className="h-3 w-3" /> Cancel
                         </button>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-[#E4E9F2] overflow-hidden">
+                      <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] overflow-hidden">
                         <div
-                          className="h-full bg-[#1554C7] transition-all duration-150"
+                          className="h-full bg-[#3156A6] transition-all duration-150"
                           style={{ width: `${Math.max(4, p.progress)}%` }}
                         />
                       </div>
@@ -698,7 +698,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
       {/* Uploaded & Saved Gallery Grid */}
       {items.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#071B63]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#111827]">
             Attached Photographs ({items.length}) — Ordered Display
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -724,14 +724,14 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                   setDraggedIndex(null);
                   setDragOverIndex(null);
                 }}
-                className={`rounded-[2px] border bg-white overflow-hidden transition-all ${
+                className={`rounded-xl border bg-white overflow-hidden transition-all ${
                   dragOverIndex === idx
-                    ? 'border-[#1554C7] ring-2 ring-[#1554C7]/25'
-                    : 'border-[#E4E9F2]'
+                    ? 'border-[#3156A6] ring-2 ring-[#3156A6]/25'
+                    : 'border-[#E5E7EB]'
                 }`}
               >
                 <div
-                  className="relative aspect-[4/3] bg-[#F5F7FC] cursor-pointer group"
+                  className="relative aspect-[4/3] bg-[#F1F2F4] cursor-pointer group"
                   onClick={() => setPreviewIdx(idx)}
                   title="Click to preview photo"
                 >
@@ -741,21 +741,21 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                     className="h-full w-full object-cover"
                     referrerPolicy="no-referrer"
                   />
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute inset-0 bg-[#041142]/35 flex items-center justify-center text-white">
-                    <span className="inline-flex items-center gap-1 rounded-[2px] bg-[#071B63]/90 px-2 py-1 text-[10px] font-semibold">
+                  <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute inset-0 bg-[#0B1220]/35 flex items-center justify-center text-white">
+                    <span className="inline-flex items-center gap-1 rounded-xl bg-[#111827]/90 px-2 py-1 text-[10px] font-semibold">
                       <Eye className="h-3 w-3" /> Preview
                     </span>
                   </span>
-                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-[2px] bg-[#071B63]/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-xl bg-[#111827]/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                     <GripVertical className="h-3 w-3 cursor-grab" /> #{idx + 1}
                   </span>
                   {item.storageProvider === 'cloudflare-r2' && (
-                    <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-[2px] bg-emerald-700/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-xl bg-emerald-700/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                       <CheckCircle2 className="h-2.5 w-2.5" /> R2
                     </span>
                   )}
                   {replacingIdx === idx && (
-                    <div className="absolute inset-0 bg-[#041142]/70 flex items-center justify-center text-white text-xs font-semibold gap-2">
+                    <div className="absolute inset-0 bg-[#0B1220]/70 flex items-center justify-center text-white text-xs font-semibold gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" /> Replacing...
                     </div>
                   )}
@@ -763,22 +763,22 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
 
                 <div className="p-2.5 space-y-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-[#17213A] truncate" title={item.originalFilename}>
+                    <p className="text-[11px] font-medium text-[#111827] truncate" title={item.originalFilename}>
                       {item.originalFilename}
                     </p>
-                    <p className="text-[10px] text-[#68738A] font-mono-data">
+                    <p className="text-[10px] text-[#6B7280] font-mono-data">
                       {item.fileSize > 0 ? formatBytes(item.fileSize) : 'Existing photo'}
                       {item.mimeType ? ` · ${item.mimeType.replace('image/', '').toUpperCase()}` : ''}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-1 border-t border-[#E4E9F2] pt-2">
+                  <div className="flex items-center justify-between gap-1 border-t border-[#E5E7EB] pt-2">
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveItem(idx, idx - 1)}
-                        className="p-1 rounded-[2px] border border-[#E4E9F2] text-[#071B63] hover:border-[#1554C7] disabled:opacity-35"
+                        className="p-1 rounded-xl border border-[#E5E7EB] text-[#111827] hover:border-[#3156A6] disabled:opacity-35"
                         title="Move Left"
                         aria-label={`Move photo ${idx + 1} left`}
                       >
@@ -788,7 +788,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                         type="button"
                         disabled={idx === items.length - 1}
                         onClick={() => moveItem(idx, idx + 1)}
-                        className="p-1 rounded-[2px] border border-[#E4E9F2] text-[#071B63] hover:border-[#1554C7] disabled:opacity-35"
+                        className="p-1 rounded-xl border border-[#E5E7EB] text-[#111827] hover:border-[#3156A6] disabled:opacity-35"
                         title="Move Right"
                         aria-label={`Move photo ${idx + 1} right`}
                       >
@@ -803,7 +803,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                           setReplaceTargetIdx(idx);
                           replaceInputRef.current?.click();
                         }}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-[2px] border border-[#E4E9F2] text-[10px] font-semibold text-[#1554C7] hover:border-[#1554C7]"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-[#E5E7EB] text-[10px] font-semibold text-[#3156A6] hover:border-[#3156A6]"
                         title="Replace photo"
                       >
                         <RefreshCw className="h-2.5 w-2.5" /> Replace
@@ -812,7 +812,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                         type="button"
                         disabled={replacingIdx !== null}
                         onClick={() => setRemoveTargetIdx(idx)}
-                        className="p-1 rounded-[2px] border border-[#E4E9F2] text-red-700 hover:border-red-300 hover:bg-red-50"
+                        className="p-1 rounded-xl border border-[#E5E7EB] text-red-700 hover:border-red-300 hover:bg-red-50"
                         title="Remove photo"
                         aria-label={`Remove photo ${idx + 1}`}
                       >
@@ -825,7 +825,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
             ))}
           </div>
           {sharedCaption.trim() && (
-            <p className="text-xs italic text-[#17213A] bg-white border border-[#E4E9F2] rounded-[2px] px-3 py-2">
+            <p className="text-xs italic text-[#111827] bg-white border border-[#E5E7EB] rounded-xl px-3 py-2">
               Shared gallery caption preview: {sharedCaption.trim()}
             </p>
           )}
@@ -835,27 +835,27 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
       {/* Existing R2 Library Picker Modal */}
       {libraryOpen && (
         <div
-          className="fixed inset-0 z-[130] flex items-center justify-center bg-[#041142]/70 p-4"
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-[#0B1220]/70 p-4"
           onClick={() => setLibraryOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl rounded-[4px] border border-[#E4E9F2] bg-white p-5 shadow-2xl"
+            className="w-full max-w-2xl rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#E4E9F2] pb-3 mb-4">
-              <h3 className="font-serif text-xl text-[#071B63]">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3 mb-4">
+              <h3 className="font-serif text-xl text-[#111827]">
                 Add Photos from Cloudflare R2 Library
               </h3>
               <button
                 type="button"
                 onClick={() => setLibraryOpen(false)}
-                className="text-xs font-semibold text-[#68738A] hover:text-[#071B63]"
+                className="text-xs font-semibold text-[#6B7280] hover:text-[#111827]"
               >
                 Done
               </button>
             </div>
             {r2ImageLibrary.length === 0 ? (
-              <p className="py-8 text-center text-xs text-[#68738A]">
+              <p className="py-8 text-center text-xs text-[#6B7280]">
                 No public JPEG, PNG, or WebP photos found in Cloudflare R2 yet. Upload photos directly above.
               </p>
             ) : (
@@ -868,23 +868,23 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                       type="button"
                       disabled={alreadyAdded}
                       onClick={() => addFromLibrary(asset.id)}
-                      className={`text-left rounded-[2px] border overflow-hidden ${
+                      className={`text-left rounded-xl border overflow-hidden ${
                         alreadyAdded
                           ? 'border-emerald-300 bg-emerald-50 opacity-75 cursor-default'
-                          : 'border-[#E4E9F2] bg-white hover:border-[#1554C7]'
+                          : 'border-[#E5E7EB] bg-white hover:border-[#3156A6]'
                       }`}
                     >
                       <img
                         src={safeUrl(asset.publicUrl)}
                         alt={asset.originalFilename}
-                        className="h-24 w-full object-cover bg-[#F5F7FC]"
+                        className="h-24 w-full object-cover bg-[#F1F2F4]"
                         referrerPolicy="no-referrer"
                       />
                       <div className="p-2">
-                        <p className="text-[11px] font-medium text-[#071B63] truncate">
+                        <p className="text-[11px] font-medium text-[#111827] truncate">
                           {asset.originalFilename}
                         </p>
-                        <p className="text-[10px] text-[#68738A] font-mono-data">
+                        <p className="text-[10px] text-[#6B7280] font-mono-data">
                           {alreadyAdded ? 'Already attached' : formatBytes(asset.fileSize)}
                         </p>
                       </div>
@@ -917,19 +917,19 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
           role="dialog"
           aria-modal="true"
           aria-label="Gallery photo preview"
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-[#041142]/90 p-4"
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-[#0B1220]/90 p-4"
           onClick={() => setPreviewIdx(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-4xl rounded-[4px] bg-white p-4 shadow-2xl"
+            className="relative w-full max-w-4xl rounded-2xl bg-white p-4 shadow-2xl"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[#E4E9F2] pb-2.5 mb-3">
+            <div className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] pb-2.5 mb-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#071B63] truncate">
+                <p className="text-xs font-semibold text-[#111827] truncate">
                   Photo {previewIdx + 1} of {items.length} — {items[previewIdx].originalFilename}
                 </p>
-                <p className="text-[10px] font-mono-data text-[#68738A]">
+                <p className="text-[10px] font-mono-data text-[#6B7280]">
                   {items[previewIdx].fileSize > 0 ? formatBytes(items[previewIdx].fileSize) : 'Existing photo'}
                   {items[previewIdx].mimeType ? ` · ${items[previewIdx].mimeType}` : ''}
                 </p>
@@ -937,13 +937,13 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
               <button
                 type="button"
                 onClick={() => setPreviewIdx(null)}
-                className="p-1.5 rounded-[2px] border border-[#E4E9F2] text-[#68738A] hover:text-[#071B63]"
+                className="p-1.5 rounded-xl border border-[#E5E7EB] text-[#6B7280] hover:text-[#111827]"
                 aria-label="Close preview"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="relative bg-[#F5F7FC] rounded-[2px] overflow-hidden flex items-center justify-center max-h-[65vh]">
+            <div className="relative bg-[#F1F2F4] rounded-xl overflow-hidden flex items-center justify-center max-h-[65vh]">
               <img
                 src={safeUrl(items[previewIdx].url)}
                 alt={items[previewIdx].originalFilename || `Photo ${previewIdx + 1}`}
@@ -955,7 +955,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                   <button
                     type="button"
                     onClick={() => setPreviewIdx((previewIdx - 1 + items.length) % items.length)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-[#071B63]/85 p-2 text-white hover:bg-[#1554C7]"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-[#111827]/85 p-2 text-white hover:bg-[#3156A6]"
                     aria-label="Previous photo"
                   >
                     <ChevronLeft className="h-5 w-5" />
@@ -963,7 +963,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
                   <button
                     type="button"
                     onClick={() => setPreviewIdx((previewIdx + 1) % items.length)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-[#071B63]/85 p-2 text-white hover:bg-[#1554C7]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-[#111827]/85 p-2 text-white hover:bg-[#3156A6]"
                     aria-label="Next photo"
                   >
                     <ChevronRight className="h-5 w-5" />
@@ -972,7 +972,7 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
               )}
             </div>
             {sharedCaption.trim() && (
-              <p className="mt-3 text-xs italic text-[#17213A] border-l-2 border-[#1554C7] pl-3">
+              <p className="mt-3 text-xs italic text-[#111827] border-l-2 border-[#3156A6] pl-3">
                 {sharedCaption.trim()}
               </p>
             )}
@@ -986,28 +986,28 @@ export const MultiPhotoGalleryUploader: React.FC<MultiPhotoGalleryUploaderProps>
           role="dialog"
           aria-modal="true"
           aria-label="Selected photo preview"
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-[#041142]/90 p-4"
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-[#0B1220]/90 p-4"
           onClick={() => setPendingPreviewUrl(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl rounded-[4px] bg-white p-4 shadow-2xl"
+            className="w-full max-w-3xl rounded-2xl bg-white p-4 shadow-2xl"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[#E4E9F2] pb-2.5 mb-3">
+            <div className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] pb-2.5 mb-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#071B63] truncate">{pendingPreviewUrl.name}</p>
-                <p className="text-[10px] font-mono-data text-[#68738A]">{formatBytes(pendingPreviewUrl.size)} · Selected for upload</p>
+                <p className="text-xs font-semibold text-[#111827] truncate">{pendingPreviewUrl.name}</p>
+                <p className="text-[10px] font-mono-data text-[#6B7280]">{formatBytes(pendingPreviewUrl.size)} · Selected for upload</p>
               </div>
               <button
                 type="button"
                 onClick={() => setPendingPreviewUrl(null)}
-                className="p-1.5 rounded-[2px] border border-[#E4E9F2] text-[#68738A] hover:text-[#071B63]"
+                className="p-1.5 rounded-xl border border-[#E5E7EB] text-[#6B7280] hover:text-[#111827]"
                 aria-label="Close preview"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="bg-[#F5F7FC] rounded-[2px] overflow-hidden flex items-center justify-center max-h-[65vh]">
+            <div className="bg-[#F1F2F4] rounded-xl overflow-hidden flex items-center justify-center max-h-[65vh]">
               <img
                 src={pendingPreviewUrl.url}
                 alt={pendingPreviewUrl.name}

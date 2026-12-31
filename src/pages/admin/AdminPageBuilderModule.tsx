@@ -58,8 +58,8 @@ const SECTION_LIBRARY: Array<{
 
 const BG_OPTIONS: Array<{ value: PageSectionBackground; label: string }> = [
   { value: 'white', label: 'White (#FFFFFF)' },
-  { value: 'light', label: 'Soft Light (#F5F7FC)' },
-  { value: 'navy', label: 'Deep Navy (#071B63)' },
+  { value: 'light', label: 'Soft Light (#F1F2F4)' },
+  { value: 'navy', label: 'Deep Navy (#111827)' },
   { value: 'brand_gradient', label: 'Royal Blue → Purple Gradient' },
   { value: 'accent_gradient', label: 'Magenta → Purple Gradient' },
   { value: 'image', label: 'Background Image Overlay' },
@@ -260,16 +260,16 @@ export const AdminPageBuilderModule: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border border-[#E4E9F2] bg-white p-5 rounded-[2px]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border border-[#E5E7EB] bg-white p-5 rounded-xl">
         <div>
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] font-semibold text-[#E6007E]">
+          <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] font-semibold text-[#9A7B42]">
             <LayoutTemplate className="h-3.5 w-3.5" />
             Visual Page Builder
           </div>
-          <h2 className="mt-1 font-serif text-2xl text-[#071B63]">
+          <h2 className="mt-1 font-serif text-2xl text-[#111827]">
             Build, Reorder & Preview Page Sections
           </h2>
-          <p className="text-xs text-[#68738A] mt-0.5">
+          <p className="text-xs text-[#6B7280] mt-0.5">
             Drag to reorder or use arrows. Save drafts safely, inspect Desktop/Mobile views, and restore past snapshots anytime.
           </p>
         </div>
@@ -278,7 +278,7 @@ export const AdminPageBuilderModule: React.FC = () => {
           <select
             value={selectedPageId}
             onChange={(e) => switchPage(e.target.value)}
-            className="rounded-[2px] border border-[#E4E9F2] bg-[#F5F7FC] px-3 py-2 text-xs font-semibold text-[#071B63]"
+            className="rounded-xl border border-[#E5E7EB] bg-[#F1F2F4] px-3 py-2 text-xs font-semibold text-[#111827]"
           >
             {DEFAULT_PAGE_LAYOUTS.map((p) => (
               <option key={p.id} value={p.id}>
@@ -290,7 +290,7 @@ export const AdminPageBuilderModule: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowVersions(true)}
-            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#E4E9F2] bg-white px-3 py-2 text-xs font-semibold text-[#17213A] hover:bg-[#F5F7FC]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F1F2F4]"
           >
             <History className="h-3.5 w-3.5" />
             Versions ({activePage.versions?.length || 0})
@@ -300,7 +300,7 @@ export const AdminPageBuilderModule: React.FC = () => {
             type="button"
             disabled={busy || !isEditor}
             onClick={() => void persistPage(false)}
-            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#1554C7] bg-white px-3 py-2 text-xs font-semibold text-[#1554C7] hover:bg-[#F5F7FC] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#3156A6] bg-white px-3 py-2 text-xs font-semibold text-[#3156A6] hover:bg-[#F1F2F4] disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
             Save Draft
@@ -310,7 +310,7 @@ export const AdminPageBuilderModule: React.FC = () => {
             type="button"
             disabled={busy || !isEditor}
             onClick={() => void persistPage(true)}
-            className="inline-flex items-center gap-1.5 rounded-[2px] bg-accent-gradient px-4 py-2 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#111827] hover:bg-[#111827] px-4 py-2 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
             Publish Changes
@@ -320,7 +320,7 @@ export const AdminPageBuilderModule: React.FC = () => {
 
       {msg && (
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-[2px] border px-4 py-2.5 text-xs font-medium ${
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs font-medium ${
             msg.tone === 'ok'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
               : 'border-red-300 bg-red-50 text-red-900'
@@ -331,7 +331,7 @@ export const AdminPageBuilderModule: React.FC = () => {
             <button
               type="button"
               onClick={() => void persistPage(lastPublishIntent)}
-              className="rounded-[2px] border border-red-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-800 hover:bg-red-100"
+              className="rounded-xl border border-red-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-800 hover:bg-red-100"
             >
               Retry
             </button>
@@ -343,15 +343,15 @@ export const AdminPageBuilderModule: React.FC = () => {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         {/* Left: Section Stack */}
         <div className="xl:col-span-4 space-y-4">
-          <div className="border border-[#E4E9F2] bg-white rounded-[2px] p-4">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E4E9F2]">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#071B63]">
+          <div className="border border-[#E5E7EB] bg-white rounded-xl p-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#111827]">
                 Page Sections ({sections.length})
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddMenu((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-[2px] bg-[#1554C7] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#071B63]"
+                className="inline-flex items-center gap-1 rounded-xl bg-[#3156A6] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#111827]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Section
@@ -359,16 +359,16 @@ export const AdminPageBuilderModule: React.FC = () => {
             </div>
 
             {showAddMenu && (
-              <div className="mt-3 max-h-64 overflow-y-auto rounded-[2px] border border-[#1554C7]/30 bg-[#F5F7FC] p-2 space-y-1">
+              <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-[#3156A6]/30 bg-[#F1F2F4] p-2 space-y-1">
                 {SECTION_LIBRARY.map((item) => (
                   <button
                     key={item.type}
                     type="button"
                     onClick={() => addSection(item.type)}
-                    className="w-full rounded-[2px] bg-white px-3 py-2 text-left hover:border-[#1554C7] border border-[#E4E9F2] transition-colors"
+                    className="w-full rounded-xl bg-white px-3 py-2 text-left hover:border-[#3156A6] border border-[#E5E7EB] transition-colors"
                   >
-                    <p className="text-xs font-semibold text-[#071B63]">{item.label}</p>
-                    <p className="text-[11px] text-[#68738A]">{item.desc}</p>
+                    <p className="text-xs font-semibold text-[#111827]">{item.label}</p>
+                    <p className="text-[11px] text-[#6B7280]">{item.desc}</p>
                   </button>
                 ))}
               </div>
@@ -388,29 +388,29 @@ export const AdminPageBuilderModule: React.FC = () => {
                       setDragIndex(null);
                     }}
                     onClick={() => setSelectedSectionId(sec.id)}
-                    className={`group rounded-[2px] border p-2.5 cursor-pointer transition-colors ${
+                    className={`group rounded-xl border p-2.5 cursor-pointer transition-colors ${
                       selected
-                        ? 'border-[#1554C7] bg-[#F5F7FC]'
-                        : 'border-[#E4E9F2] bg-white hover:border-[#1554C7]/50'
+                        ? 'border-[#3156A6] bg-[#F1F2F4]'
+                        : 'border-[#E5E7EB] bg-white hover:border-[#3156A6]/50'
                     } ${!sec.visible ? 'opacity-60' : ''}`}
                   >
                     <div className="flex items-center gap-2">
-                      <GripVertical className="h-4 w-4 shrink-0 text-[#68738A] cursor-grab" />
+                      <GripVertical className="h-4 w-4 shrink-0 text-[#6B7280] cursor-grab" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-[#071B63] truncate">
+                        <p className="text-xs font-semibold text-[#111827] truncate">
                           {sec.heading || sec.type.replace(/_/g, ' ')}
                         </p>
-                        <p className="text-[10px] uppercase tracking-wider text-[#68738A]">
+                        <p className="text-[10px] uppercase tracking-wider text-[#6B7280]">
                           {sec.type.replace(/_/g, ' ')} · {sec.background || 'white'}
                         </p>
                       </div>
                     </div>
-                    <div className="mt-2 flex items-center justify-end gap-1 border-t border-[#E4E9F2]/70 pt-1.5">
+                    <div className="mt-2 flex items-center justify-end gap-1 border-t border-[#E5E7EB]/70 pt-1.5">
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); moveSection(idx, idx - 1); }}
                         disabled={idx === 0}
-                        className="p-1 text-[#68738A] hover:text-[#071B63] disabled:opacity-30"
+                        className="p-1 text-[#6B7280] hover:text-[#111827] disabled:opacity-30"
                         title="Move up"
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
@@ -419,7 +419,7 @@ export const AdminPageBuilderModule: React.FC = () => {
                         type="button"
                         onClick={(e) => { e.stopPropagation(); moveSection(idx, idx + 1); }}
                         disabled={idx === sections.length - 1}
-                        className="p-1 text-[#68738A] hover:text-[#071B63] disabled:opacity-30"
+                        className="p-1 text-[#6B7280] hover:text-[#111827] disabled:opacity-30"
                         title="Move down"
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
@@ -427,7 +427,7 @@ export const AdminPageBuilderModule: React.FC = () => {
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); updateSection(sec.id, { visible: !sec.visible }); }}
-                        className="p-1 text-[#68738A] hover:text-[#1554C7]"
+                        className="p-1 text-[#6B7280] hover:text-[#3156A6]"
                         title={sec.visible ? 'Hide section' : 'Show section'}
                       >
                         {sec.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
@@ -435,7 +435,7 @@ export const AdminPageBuilderModule: React.FC = () => {
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); duplicateSection(sec.id); }}
-                        className="p-1 text-[#68738A] hover:text-[#1554C7]"
+                        className="p-1 text-[#6B7280] hover:text-[#3156A6]"
                         title="Duplicate section"
                       >
                         <Copy className="h-3.5 w-3.5" />
@@ -443,7 +443,7 @@ export const AdminPageBuilderModule: React.FC = () => {
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setDeleteTargetId(sec.id); }}
-                        className="p-1 text-[#68738A] hover:text-red-700"
+                        className="p-1 text-[#6B7280] hover:text-red-700"
                         title="Delete section"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -457,69 +457,69 @@ export const AdminPageBuilderModule: React.FC = () => {
 
           {/* Section Inspector */}
           {selectedSection ? (
-            <div className="border border-[#E4E9F2] bg-white rounded-[2px] p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-[#E4E9F2] pb-2">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#071B63]">
+            <div className="border border-[#E5E7EB] bg-white rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-2">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#111827]">
                   Edit: {selectedSection.type.replace(/_/g, ' ')}
                 </h3>
                 <button
                   type="button"
                   onClick={() => updateSection(selectedSection.id, { visible: !selectedSection.visible })}
-                  className="text-[11px] font-semibold text-[#1554C7]"
+                  className="text-[11px] font-semibold text-[#3156A6]"
                 >
                   {selectedSection.visible ? 'Visible' : 'Hidden'}
                 </button>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
                   Kicker / Eyebrow
                 </label>
                 <input
                   value={selectedSection.kicker || ''}
                   onChange={(e) => updateSection(selectedSection.id, { kicker: e.target.value })}
-                  className="w-full rounded-[2px] border border-[#E4E9F2] px-3 py-1.5 text-xs"
+                  className="w-full rounded-xl border border-[#E5E7EB] px-3 py-1.5 text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
                   Heading
                 </label>
                 <input
                   value={selectedSection.heading || ''}
                   onChange={(e) => updateSection(selectedSection.id, { heading: e.target.value })}
-                  className="w-full rounded-[2px] border border-[#E4E9F2] px-3 py-1.5 text-xs"
+                  className="w-full rounded-xl border border-[#E5E7EB] px-3 py-1.5 text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
                   Subheading
                 </label>
                 <textarea
                   rows={2}
                   value={selectedSection.subheading || ''}
                   onChange={(e) => updateSection(selectedSection.id, { subheading: e.target.value })}
-                  className="w-full rounded-[2px] border border-[#E4E9F2] px-3 py-1.5 text-xs"
+                  className="w-full rounded-xl border border-[#E5E7EB] px-3 py-1.5 text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
                   Body Copy (Optional)
                 </label>
                 <textarea
                   rows={3}
                   value={selectedSection.body || ''}
                   onChange={(e) => updateSection(selectedSection.id, { body: e.target.value })}
-                  className="w-full rounded-[2px] border border-[#E4E9F2] px-3 py-1.5 text-xs"
+                  className="w-full rounded-xl border border-[#E5E7EB] px-3 py-1.5 text-xs"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
                     Background
                   </label>
                   <select
@@ -529,7 +529,7 @@ export const AdminPageBuilderModule: React.FC = () => {
                         background: e.target.value as PageSectionBackground,
                       })
                     }
-                    className="w-full rounded-[2px] border border-[#E4E9F2] px-2 py-1.5 text-xs bg-white"
+                    className="w-full rounded-xl border border-[#E5E7EB] px-2 py-1.5 text-xs bg-white"
                   >
                     {BG_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -539,7 +539,7 @@ export const AdminPageBuilderModule: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
                     Alignment
                   </label>
                   <select
@@ -549,7 +549,7 @@ export const AdminPageBuilderModule: React.FC = () => {
                         align: e.target.value as 'left' | 'center',
                       })
                     }
-                    className="w-full rounded-[2px] border border-[#E4E9F2] px-2 py-1.5 text-xs bg-white"
+                    className="w-full rounded-xl border border-[#E5E7EB] px-2 py-1.5 text-xs bg-white"
                   >
                     <option value="left">Left</option>
                     <option value="center">Center</option>
@@ -567,31 +567,31 @@ export const AdminPageBuilderModule: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
                     Primary CTA Label
                   </label>
                   <input
                     value={selectedSection.ctaLabel || ''}
                     onChange={(e) => updateSection(selectedSection.id, { ctaLabel: e.target.value })}
-                    className="w-full rounded-[2px] border border-[#E4E9F2] px-2.5 py-1.5 text-xs"
+                    className="w-full rounded-xl border border-[#E5E7EB] px-2.5 py-1.5 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
                     Primary CTA Link
                   </label>
                   <input
                     value={selectedSection.ctaUrl || ''}
                     onChange={(e) => updateSection(selectedSection.id, { ctaUrl: e.target.value })}
                     placeholder="/projects"
-                    className="w-full rounded-[2px] border border-[#E4E9F2] px-2.5 py-1.5 text-xs"
+                    className="w-full rounded-xl border border-[#E5E7EB] px-2.5 py-1.5 text-xs"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
                     Secondary CTA Label
                   </label>
                   <input
@@ -599,11 +599,11 @@ export const AdminPageBuilderModule: React.FC = () => {
                     onChange={(e) =>
                       updateSection(selectedSection.id, { secondaryCtaLabel: e.target.value })
                     }
-                    className="w-full rounded-[2px] border border-[#E4E9F2] px-2.5 py-1.5 text-xs"
+                    className="w-full rounded-xl border border-[#E5E7EB] px-2.5 py-1.5 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#68738A] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
                     Secondary CTA Link
                   </label>
                   <input
@@ -612,56 +612,56 @@ export const AdminPageBuilderModule: React.FC = () => {
                       updateSection(selectedSection.id, { secondaryCtaUrl: e.target.value })
                     }
                     placeholder="/contact"
-                    className="w-full rounded-[2px] border border-[#E4E9F2] px-2.5 py-1.5 text-xs"
+                    className="w-full rounded-xl border border-[#E5E7EB] px-2.5 py-1.5 text-xs"
                   />
                 </div>
               </div>
             </div>
           ) : (
-            <div className="border border-dashed border-[#E4E9F2] bg-white rounded-[2px] p-6 text-center text-xs text-[#68738A]">
+            <div className="border border-dashed border-[#E5E7EB] bg-white rounded-xl p-6 text-center text-xs text-[#6B7280]">
               Select a section from the stack or preview to edit its content and appearance.
             </div>
           )}
 
           {/* Page SEO */}
-          <div className="border border-[#E4E9F2] bg-white rounded-[2px] p-4 space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#071B63]">
+          <div className="border border-[#E5E7EB] bg-white rounded-xl p-4 space-y-2.5">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#111827]">
               Page SEO Metadata
             </h3>
             <input
               value={seoTitle}
               onChange={(e) => setSeoTitle(e.target.value)}
               placeholder="SEO Meta Title"
-              className="w-full rounded-[2px] border border-[#E4E9F2] px-3 py-1.5 text-xs"
+              className="w-full rounded-xl border border-[#E5E7EB] px-3 py-1.5 text-xs"
             />
             <textarea
               rows={2}
               value={seoDescription}
               onChange={(e) => setSeoDescription(e.target.value)}
               placeholder="SEO Meta Description"
-              className="w-full rounded-[2px] border border-[#E4E9F2] px-3 py-1.5 text-xs"
+              className="w-full rounded-xl border border-[#E5E7EB] px-3 py-1.5 text-xs"
             />
           </div>
         </div>
 
         {/* Right: Live Preview */}
         <div className="xl:col-span-8">
-          <div className="border border-[#E4E9F2] bg-white rounded-[2px] overflow-hidden">
-            <div className="flex items-center justify-between gap-2 border-b border-[#E4E9F2] bg-[#F5F7FC] px-4 py-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#071B63]">
+          <div className="border border-[#E5E7EB] bg-white rounded-xl overflow-hidden">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E5E7EB] bg-[#F1F2F4] px-4 py-2.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#111827]">
                 Live Preview — {activePage.title}
-                <span className="text-[11px] font-normal text-[#68738A]">
+                <span className="text-[11px] font-normal text-[#6B7280]">
                   (click any section to edit)
                 </span>
               </div>
-              <div className="inline-flex rounded-[2px] border border-[#E4E9F2] bg-white p-0.5">
+              <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-0.5">
                 <button
                   type="button"
                   onClick={() => setPreviewDevice('desktop')}
-                  className={`inline-flex items-center gap-1 rounded-[2px] px-2.5 py-1 text-[11px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold ${
                     previewDevice === 'desktop'
-                      ? 'bg-[#071B63] text-white'
-                      : 'text-[#68738A] hover:text-[#071B63]'
+                      ? 'bg-[#111827] text-white'
+                      : 'text-[#6B7280] hover:text-[#111827]'
                   }`}
                 >
                   <Monitor className="h-3.5 w-3.5" /> Desktop
@@ -669,10 +669,10 @@ export const AdminPageBuilderModule: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewDevice('mobile')}
-                  className={`inline-flex items-center gap-1 rounded-[2px] px-2.5 py-1 text-[11px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold ${
                     previewDevice === 'mobile'
-                      ? 'bg-[#071B63] text-white'
-                      : 'text-[#68738A] hover:text-[#071B63]'
+                      ? 'bg-[#111827] text-white'
+                      : 'text-[#6B7280] hover:text-[#111827]'
                   }`}
                 >
                   <Smartphone className="h-3.5 w-3.5" /> Mobile
@@ -680,9 +680,9 @@ export const AdminPageBuilderModule: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-[#E4E9F2]/40 p-4 overflow-y-auto max-h-[820px]">
+            <div className="bg-[#E5E7EB]/40 p-4 overflow-y-auto max-h-[820px]">
               <div
-                className={`mx-auto bg-white shadow-sm border border-[#E4E9F2] transition-all duration-300 ${
+                className={`mx-auto bg-white shadow-sm border border-[#E5E7EB] transition-all duration-300 ${
                   previewDevice === 'mobile' ? 'max-w-[390px]' : 'w-full'
                 }`}
               >
@@ -701,25 +701,25 @@ export const AdminPageBuilderModule: React.FC = () => {
       {/* Version History Modal */}
       {showVersions && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-[#041142]/70 p-4"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-[#0B1220]/70 p-4"
           onClick={() => setShowVersions(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-[4px] border border-[#E4E9F2] bg-white p-6 shadow-2xl"
+            className="w-full max-w-lg rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#E4E9F2] pb-3">
-              <h3 className="font-serif text-2xl text-[#071B63]">Version History</h3>
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+              <h3 className="font-serif text-2xl text-[#111827]">Version History</h3>
               <button
                 type="button"
                 onClick={() => setShowVersions(false)}
-                className="text-xs font-semibold text-[#68738A] hover:text-[#071B63]"
+                className="text-xs font-semibold text-[#6B7280] hover:text-[#111827]"
               >
                 Close
               </button>
             </div>
             {(activePage.versions || []).length === 0 ? (
-              <p className="py-8 text-center text-sm text-[#68738A]">
+              <p className="py-8 text-center text-sm text-[#6B7280]">
                 No saved snapshots yet. Save a draft or publish changes to create a restore point.
               </p>
             ) : (
@@ -727,18 +727,18 @@ export const AdminPageBuilderModule: React.FC = () => {
                 {activePage.versions.map((ver) => (
                   <div
                     key={ver.id}
-                    className="flex items-center justify-between gap-3 rounded-[2px] border border-[#E4E9F2] p-3"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] p-3"
                   >
                     <div>
-                      <p className="text-xs font-semibold text-[#071B63]">{ver.label}</p>
-                      <p className="text-[11px] text-[#68738A]">
+                      <p className="text-xs font-semibold text-[#111827]">{ver.label}</p>
+                      <p className="text-[11px] text-[#6B7280]">
                         {new Date(ver.savedAt).toLocaleString()} · {ver.savedBy} · {ver.sections.length} sections
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => restoreVersion(ver)}
-                      className="inline-flex items-center gap-1 rounded-[2px] border border-[#1554C7] px-2.5 py-1 text-[11px] font-semibold text-[#1554C7] hover:bg-[#F5F7FC]"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#3156A6] px-2.5 py-1 text-[11px] font-semibold text-[#3156A6] hover:bg-[#F1F2F4]"
                     >
                       <RotateCcw className="h-3 w-3" /> Restore
                     </button>

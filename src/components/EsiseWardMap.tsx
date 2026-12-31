@@ -19,11 +19,11 @@ interface MarkerEntry {
 }
 
 const LAYER_CONFIG: Record<LayerType, { label: string; color: string; short: string }> = {
-  locations: { label: 'Locations', color: '#071B63', short: 'L' },
-  pollingCentres: { label: 'Polling Centres', color: '#68738A', short: 'P' },
-  projects: { label: 'Projects', color: '#E6007E', short: 'PR' },
-  activities: { label: 'Activities', color: '#7025D6', short: 'A' },
-  news: { label: 'News', color: '#1554C7', short: 'N' },
+  locations: { label: 'Locations', color: '#111827', short: 'L' },
+  pollingCentres: { label: 'Polling Centres', color: '#6B7280', short: 'P' },
+  projects: { label: 'Projects', color: '#C6A46A', short: 'PR' },
+  activities: { label: 'Activities', color: '#3156A6', short: 'A' },
+  news: { label: 'News', color: '#3156A6', short: 'N' },
 };
 
 function escapeHtml(text: string): string {
@@ -206,13 +206,13 @@ export const EsiseWardMap: React.FC<{
           <p style="font-size:10px;text-transform:uppercase;letter-spacing:0.12em;color:${LAYER_CONFIG[m.layer].color};font-weight:700;margin:0 0 4px 0;">
             ${escapeHtml(LAYER_CONFIG[m.layer].label)}${m.verified ? ' · Verified' : ' · Preliminary'}
           </p>
-          <p style="font-size:14px;font-weight:600;color:#071B63;margin:0 0 4px 0;">
+          <p style="font-size:14px;font-weight:600;color:#111827;margin:0 0 4px 0;">
             ${escapeHtml(m.title)}
           </p>
-          <p style="font-size:12px;color:#68738A;margin:0 0 10px 0;">
+          <p style="font-size:12px;color:#6B7280;margin:0 0 10px 0;">
             ${escapeHtml(m.subtitle)}
           </p>
-          <a href="${escapeHtml(m.href)}" style="font-size:12px;font-weight:600;color:#1554C7;text-decoration:none;">
+          <a href="${escapeHtml(m.href)}" style="font-size:12px;font-weight:600;color:#3156A6;text-decoration:none;">
             Open record →
           </a>
         </div>`;
@@ -233,9 +233,9 @@ export const EsiseWardMap: React.FC<{
   };
 
   return (
-    <div className="bg-white border border-[#E4E9F2] rounded-xl overflow-hidden shadow-sm">
-      <div className="p-4 border-b border-[#E4E9F2] flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#F5F7FC]">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden shadow-apple-sm">
+      <div className="p-3.5 md:p-4 border-b border-[#E5E7EB] flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(Object.keys(LAYER_CONFIG) as LayerType[]).map((key) => {
             const cfg = LAYER_CONFIG[key];
             const active = activeLayers[key];
@@ -245,27 +245,27 @@ export const EsiseWardMap: React.FC<{
                 key={key}
                 type="button"
                 onClick={() => toggleLayer(key)}
-                className={`px-3 py-1.5 text-xs font-medium border rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
                   active
-                    ? 'bg-[#071B63] text-white border-[#071B63]'
-                    : 'bg-white text-[#68738A] border-[#E4E9F2] hover:border-[#1554C7] hover:text-[#1554C7]'
+                    ? 'bg-[#111827] text-white'
+                    : 'bg-[#F1F2F4] text-[#6B7280] hover:text-[#111827] hover:bg-[#E8E8ED]'
                 }`}
               >
                 <span
                   className="inline-block w-2 h-2 rounded-full"
-                  style={{ backgroundColor: active ? '#E6007E' : cfg.color }}
+                  style={{ backgroundColor: active ? '#C6A46A' : cfg.color }}
                 />
                 {cfg.label}
-                <span className="tabular-nums opacity-80">({count})</span>
+                <span className="tabular-nums opacity-75">({count})</span>
               </button>
             );
           })}
         </div>
 
-        <p className="text-xs text-[#68738A] flex items-center gap-1.5">
-          <Info className="w-3.5 h-3.5 text-[#1554C7] shrink-0" />
+        <p className="text-[11px] text-[#6B7280] flex items-center gap-1.5">
+          <Info className="w-3.5 h-3.5 text-[#6B7280] shrink-0" />
           <span>
-            Approximate Borabu / Esise area view — official ward boundary polygons are not fabricated.
+            Approximate Borabu / Esise area view — official ward boundaries not fabricated.
           </span>
         </p>
       </div>
@@ -273,13 +273,13 @@ export const EsiseWardMap: React.FC<{
       <div className={`relative w-full ${heightClass}`}>
         <div ref={mapContainerRef} className="w-full h-full" />
         {markers.length === 0 && (
-          <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-md bg-white/95 backdrop-blur-sm border border-[#E4E9F2] rounded-xl p-4 z-30 shadow-md">
-            <p className="text-xs uppercase tracking-[0.14em] text-[#E6007E] font-semibold mb-1">
-              Awaiting Verified Coordinates
+          <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-md bg-white/95 backdrop-blur-md border border-[#E5E7EB] rounded-2xl p-4 z-30 shadow-apple-md">
+            <p className="text-xs font-semibold text-[#111827] mb-1">
+              Awaiting verified coordinates
             </p>
-            <p className="text-xs text-[#68738A] leading-relaxed">
+            <p className="text-xs text-[#6B7280] leading-relaxed">
               No verified GPS pins are stored yet. Administrators can enter exact coordinates for locations, polling centres, projects, and activities in the{' '}
-              <Link to="/admin/login" className="text-[#1554C7] underline font-semibold">
+              <Link to="/admin/login" className="text-[#3156A6] underline font-medium">
                 Admin Dashboard
               </Link>
               .
@@ -288,7 +288,7 @@ export const EsiseWardMap: React.FC<{
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E4E9F2] border-t border-[#E4E9F2] bg-[#F5F7FC]">
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] border-t border-[#E5E7EB] bg-[#FAF9F6]">
         {locations.map((loc) => {
           const pCount = projects.filter((p) => p.locationSlug === loc.slug).length;
           const aCount = activities.filter((a) => a.locationSlug === loc.slug).length;
@@ -302,12 +302,12 @@ export const EsiseWardMap: React.FC<{
               className="p-4 hover:bg-white transition-colors block"
             >
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="font-semibold text-sm text-[#071B63]">{loc.name}</span>
-                <span className="text-[11px] uppercase tracking-wider text-[#1554C7] font-medium">
+                <span className="font-medium text-sm text-[#111827]">{loc.name}</span>
+                <span className="text-[11px] text-[#3156A6] font-medium">
                   {loc.verified ? 'Verified' : 'Preliminary'}
                 </span>
               </div>
-              <p className="text-xs text-[#68738A] tabular-nums">
+              <p className="text-xs text-[#6B7280] tabular-nums">
                 {pCount} projects · {aCount} activities · {nCount} news
               </p>
             </Link>

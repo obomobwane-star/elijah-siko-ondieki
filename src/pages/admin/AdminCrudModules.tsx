@@ -43,12 +43,12 @@ import {
 } from '../../lib/types';
 
 const inputCls =
-  'w-full px-3 py-2 border border-[#E4E9F2] rounded-lg text-sm bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15';
-const labelCls = 'block text-xs font-semibold text-[#17213A] mb-1';
+  'w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-sm bg-white text-[#111827] focus:outline-none focus:border-[#3156A6] focus:ring-2 focus:ring-[#3156A6]/15';
+const labelCls = 'block text-xs font-semibold text-[#111827] mb-1';
 const btnPrimary =
-  'px-4 py-2 rounded-lg bg-[#1554C7] text-white text-xs font-semibold hover:bg-[#071B63] disabled:opacity-60 transition-colors shadow-sm';
+  'px-4 py-2 rounded-lg bg-[#3156A6] text-white text-xs font-semibold hover:bg-[#111827] disabled:opacity-60 transition-colors shadow-sm';
 const btnSecondary =
-  'px-4 py-2 rounded-lg border border-[#E4E9F2] text-[#17213A] text-xs font-medium hover:border-[#1554C7] hover:text-[#1554C7] bg-white transition-colors';
+  'px-4 py-2 rounded-lg border border-[#E5E7EB] text-[#111827] text-xs font-medium hover:border-[#3156A6] hover:text-[#3156A6] bg-white transition-colors';
 
 function parseOptCoord(raw: string): number | null {
   const trimmed = raw.trim();
@@ -275,13 +275,13 @@ export const AdminProjectsModule: React.FC = () => {
   };
 
   if (!isEditor) {
-    return <p className="text-sm text-slate-600 bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Contributors have read-only access to Projects. Editors and Super Admins can create, update, or publish projects.</p>;
+    return <p className="text-sm text-slate-600 bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">Contributors have read-only access to Projects. Editors and Super Admins can create, update, or publish projects.</p>;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Projects Management</h2>
+        <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">Projects Management</h2>
         <button type="button" onClick={openNew} className={`${btnPrimary} inline-flex items-center gap-1.5`}>
           <Plus className="w-3.5 h-3.5" /> New Project
         </button>
@@ -291,8 +291,8 @@ export const AdminProjectsModule: React.FC = () => {
       {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
 
       {showForm && (
-        <form onSubmit={handleSave} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
-          <h3 className="font-serif-display text-2xl font-semibold text-[#071B63]">
+        <form onSubmit={handleSave} className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-4">
+          <h3 className="font-serif-display text-2xl font-semibold text-[#111827]">
             {editingId ? 'Edit Project' : 'Create Project / Proposal'}
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -349,8 +349,8 @@ export const AdminProjectsModule: React.FC = () => {
       )}
 
       {updProjectId && (
-        <form onSubmit={handleAddUpdate} className="bg-white border border-[#E6007E] rounded-xl shadow-sm p-5 space-y-3">
-          <h3 className="font-semibold text-sm text-[#071B63]">Add Progress Update</h3>
+        <form onSubmit={handleAddUpdate} className="bg-white border border-[#9A7B42] rounded-xl shadow-sm p-5 space-y-3">
+          <h3 className="font-semibold text-sm text-[#111827]">Add Progress Update</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <input required placeholder="Update headline" className={inputCls} value={updTitle} onChange={(e) => setUpdTitle(e.target.value)} />
             <select className={inputCls} value={updStatus} onChange={(e) => setUpdStatus(e.target.value as ProjectStatus)}>{(Object.keys(STATUS_LABELS) as ProjectStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select>
@@ -364,10 +364,10 @@ export const AdminProjectsModule: React.FC = () => {
         </form>
       )}
 
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500">
+            <tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-xs uppercase tracking-wider text-slate-500">
               <th className="py-3 px-4">Ref</th>
               <th className="py-3 px-4">Title</th>
               <th className="py-3 px-4">Location</th>
@@ -376,17 +376,17 @@ export const AdminProjectsModule: React.FC = () => {
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <tbody className="divide-y divide-[#E5E7EB]">
             {projects.map((p) => (
               <tr key={p.id}>
                 <td className="py-3 px-4 font-mono-data text-xs">{p.refNumber}</td>
-                <td className="py-3 px-4 font-medium text-[#071B63]">{p.title}</td>
+                <td className="py-3 px-4 font-medium text-[#111827]">{p.title}</td>
                 <td className="py-3 px-4 text-slate-600">{locationNameBySlug(p.locationSlug)}</td>
                 <td className="py-3 px-4 text-slate-600">{STATUS_LABELS[p.status]}</td>
                 <td className="py-3 px-4 text-xs text-slate-600">{p.isPublished ? 'Published' : 'Draft'}</td>
                 <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
-                  <button type="button" onClick={() => setUpdProjectId(p.id)} className="text-xs text-[#E6007E] font-medium hover:underline">+ Update</button>
-                  <button type="button" onClick={() => openEdit(p)} className="p-1.5 text-slate-600 hover:text-[#071B63]" aria-label="Edit"><Pencil className="w-4 h-4 inline" /></button>
+                  <button type="button" onClick={() => setUpdProjectId(p.id)} className="text-xs text-[#9A7B42] font-medium hover:underline">+ Update</button>
+                  <button type="button" onClick={() => openEdit(p)} className="p-1.5 text-slate-600 hover:text-[#111827]" aria-label="Edit"><Pencil className="w-4 h-4 inline" /></button>
                   <button type="button" onClick={() => setDeleteTarget({ id: p.id, title: p.title })} className="p-1.5 text-red-600 hover:text-red-800" aria-label="Delete"><Trash2 className="w-4 h-4 inline" /></button>
                 </td>
               </tr>
@@ -543,7 +543,7 @@ export const AdminNewsModule: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">News &amp; Blog CMS</h2>
+        <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">News &amp; Blog CMS</h2>
         <button type="button" onClick={openNew} className={`${btnPrimary} inline-flex items-center gap-1.5`}>
           <Plus className="w-3.5 h-3.5" /> New Article
         </button>
@@ -552,8 +552,8 @@ export const AdminNewsModule: React.FC = () => {
       {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
 
       {showForm && (
-        <form onSubmit={handleSave} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
-          <h3 className="font-serif-display text-2xl font-semibold text-[#071B63]">{editingId ? 'Edit Article' : 'Compose Article'}</h3>
+        <form onSubmit={handleSave} className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-4">
+          <h3 className="font-serif-display text-2xl font-semibold text-[#111827]">{editingId ? 'Edit Article' : 'Compose Article'}</h3>
           <div><label className={labelCls}>Headline *</label><input required className={inputCls} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div><label className={labelCls}>Category</label><select className={inputCls} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{NEWS_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
@@ -596,10 +596,10 @@ export const AdminNewsModule: React.FC = () => {
         </form>
       )}
 
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500">
+            <tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-xs uppercase tracking-wider text-slate-500">
               <th className="py-3 px-4">Headline</th>
               <th className="py-3 px-4">Location</th>
               <th className="py-3 px-4">Category</th>
@@ -607,16 +607,16 @@ export const AdminNewsModule: React.FC = () => {
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <tbody className="divide-y divide-[#E5E7EB]">
             {newsArticles.map((n) => (
               <tr key={n.id}>
-                <td className="py-3 px-4 font-medium text-[#071B63]">{n.title}</td>
+                <td className="py-3 px-4 font-medium text-[#111827]">{n.title}</td>
                 <td className="py-3 px-4 text-slate-600">{locationNameBySlug(n.primaryLocationSlug)}</td>
                 <td className="py-3 px-4 text-slate-600">{n.category}</td>
                 <td className="py-3 px-4 text-xs uppercase tracking-wider text-slate-600">{n.status}</td>
                 <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
                   {(isEditor || (n.authorId === user?.uid && n.status === 'draft')) && (
-                    <button type="button" onClick={() => openEdit(n)} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button>
+                    <button type="button" onClick={() => openEdit(n)} className="p-1.5 text-slate-600 hover:text-[#111827]"><Pencil className="w-4 h-4 inline" /></button>
                   )}
                   {isEditor && (
                     <button type="button" onClick={() => setDeleteTarget({ id: n.id, title: n.title })} className="p-1.5 text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4 inline" /></button>
@@ -661,7 +661,7 @@ export const AdminActivitiesModule: React.FC = () => {
   });
 
   if (!isEditor) {
-    return <p className="text-sm text-slate-600 bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Editors and Super Admins manage the Community Activities Register.</p>;
+    return <p className="text-sm text-slate-600 bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">Editors and Super Admins manage the Community Activities Register.</p>;
   }
 
   const openNew = () => {
@@ -753,13 +753,13 @@ export const AdminActivitiesModule: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Community Activities</h2>
+        <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">Community Activities</h2>
         <button type="button" onClick={openNew} className={`${btnPrimary} inline-flex items-center gap-1.5`}><Plus className="w-3.5 h-3.5" /> Log Activity</button>
       </div>
       {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
       {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
       {showForm && (
-        <form onSubmit={handleSave} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
+        <form onSubmit={handleSave} className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2"><label className={labelCls}>Title *</label><input required className={inputCls} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
             <div><label className={labelCls}>Date *</label><input type="date" required className={inputCls} value={form.activityDate} onChange={(e) => setForm({ ...form, activityDate: e.target.value })} /></div>
@@ -785,18 +785,18 @@ export const AdminActivitiesModule: React.FC = () => {
           <div className="flex gap-3"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Activity'}</button><button type="button" onClick={() => setShowForm(false)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Date</th><th className="py-3 px-4">Title</th><th className="py-3 px-4">Category</th><th className="py-3 px-4">Location</th><th className="py-3 px-4 text-right">Actions</th></tr></thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <thead><tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Date</th><th className="py-3 px-4">Title</th><th className="py-3 px-4">Category</th><th className="py-3 px-4">Location</th><th className="py-3 px-4 text-right">Actions</th></tr></thead>
+          <tbody className="divide-y divide-[#E5E7EB]">
             {activities.map((a) => (
               <tr key={a.id}>
                 <td className="py-3 px-4 font-mono-data text-xs">{a.activityDate}</td>
-                <td className="py-3 px-4 font-medium text-[#071B63]">{a.title}</td>
+                <td className="py-3 px-4 font-medium text-[#111827]">{a.title}</td>
                 <td className="py-3 px-4 text-slate-600">{a.category}</td>
                 <td className="py-3 px-4 text-slate-600">{locationNameBySlug(a.locationSlug)}</td>
                 <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
-                  <button type="button" onClick={() => openEdit(a)} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button>
+                  <button type="button" onClick={() => openEdit(a)} className="p-1.5 text-slate-600 hover:text-[#111827]"><Pencil className="w-4 h-4 inline" /></button>
                   <button type="button" onClick={() => setDeleteTarget({ id: a.id, title: a.title })} className="p-1.5 text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4 inline" /></button>
                 </td>
               </tr>
@@ -826,7 +826,7 @@ export const AdminLocationsModule: React.FC = () => {
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  if (!isSuperAdmin) return <p className="text-sm text-slate-600 bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can modify administrative Locations.</p>;
+  if (!isSuperAdmin) return <p className="text-sm text-slate-600 bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">Only Super Admin can modify administrative Locations.</p>;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -872,13 +872,13 @@ export const AdminLocationsModule: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Locations</h2>
+        <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">Locations</h2>
         <button type="button" onClick={() => { setErr(null); setMsg(null); setEditing({ id: '', name: '', slug: '', wardName: 'Esise Ward', constituency: 'Borabu Constituency', county: 'Nyamira County', description: '', imageUrl: '', verified: false, lat: null, lng: null, order: locations.length + 1, createdAt: '', updatedAt: '' }); }} className={btnPrimary}>+ Add Location</button>
       </div>
       {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
       {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
       {editing && (
-        <form onSubmit={save} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
+        <form onSubmit={save} className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div><label className={labelCls}>Name *</label><input required className={inputCls} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></div>
             <div><label className={labelCls}>Slug *</label><input required className={inputCls} value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })} /></div>
@@ -901,17 +901,17 @@ export const AdminLocationsModule: React.FC = () => {
           <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Location'}</button><button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Location</th><th className="py-3 px-4">Slug</th><th className="py-3 px-4">Coordinates</th><th className="py-3 px-4">Verified</th><th className="py-3 px-4 text-right">Edit</th></tr></thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <thead><tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Location</th><th className="py-3 px-4">Slug</th><th className="py-3 px-4">Coordinates</th><th className="py-3 px-4">Verified</th><th className="py-3 px-4 text-right">Edit</th></tr></thead>
+          <tbody className="divide-y divide-[#E5E7EB]">
             {locations.map((loc) => (
               <tr key={loc.id}>
-                <td className="py-3 px-4 font-medium text-[#071B63]">{loc.name}</td>
+                <td className="py-3 px-4 font-medium text-[#111827]">{loc.name}</td>
                 <td className="py-3 px-4 font-mono-data text-xs">{loc.slug}</td>
                 <td className="py-3 px-4 text-xs text-slate-600">{typeof loc.lat === 'number' && typeof loc.lng === 'number' ? `${loc.lat}, ${loc.lng}` : 'Pending'}</td>
                 <td className="py-3 px-4 text-xs">{loc.verified ? 'Yes' : 'Preliminary'}</td>
-                <td className="py-3 px-4 text-right"><button type="button" onClick={() => { setErr(null); setMsg(null); setEditing(loc); }} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button></td>
+                <td className="py-3 px-4 text-right"><button type="button" onClick={() => { setErr(null); setMsg(null); setEditing(loc); }} className="p-1.5 text-slate-600 hover:text-[#111827]"><Pencil className="w-4 h-4 inline" /></button></td>
               </tr>
             ))}
           </tbody>
@@ -928,7 +928,7 @@ export const AdminSubLocationsModule: React.FC = () => {
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  if (!isSuperAdmin) return <p className="text-sm text-slate-600 bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can manage Sub-locations.</p>;
+  if (!isSuperAdmin) return <p className="text-sm text-slate-600 bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">Only Super Admin can manage Sub-locations.</p>;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -976,13 +976,13 @@ export const AdminSubLocationsModule: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Sub-locations</h2>
+        <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">Sub-locations</h2>
         <button type="button" onClick={() => { setErr(null); setMsg(null); setEditing({ id: '', name: '', slug: '', locationId: locations[0]?.id || 'loc-mecheo', locationSlug: locations[0]?.slug || 'mecheo', description: '', verified: false, lat: null, lng: null, createdAt: '', updatedAt: '' }); }} className={btnPrimary}>+ Add Sub-location</button>
       </div>
       {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
       {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
       {editing && (
-        <form onSubmit={save} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
+        <form onSubmit={save} className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div><label className={labelCls}>Name *</label><input required className={inputCls} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></div>
             <div><label className={labelCls}>Slug *</label><input required className={inputCls} value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })} /></div>
@@ -993,12 +993,12 @@ export const AdminSubLocationsModule: React.FC = () => {
           <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Sub-location'}</button><button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Sub-location</th><th className="py-3 px-4">Parent Location</th><th className="py-3 px-4">Verified</th><th className="py-3 px-4 text-right">Edit</th></tr></thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <thead><tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Sub-location</th><th className="py-3 px-4">Parent Location</th><th className="py-3 px-4">Verified</th><th className="py-3 px-4 text-right">Edit</th></tr></thead>
+          <tbody className="divide-y divide-[#E5E7EB]">
             {subLocations.map((s) => (
-              <tr key={s.id}><td className="py-3 px-4 font-medium text-[#071B63]">{s.name}</td><td className="py-3 px-4 text-slate-600">{locationNameBySlug(s.locationSlug)}</td><td className="py-3 px-4 text-xs">{s.verified ? 'Yes' : 'Preliminary'}</td><td className="py-3 px-4 text-right"><button type="button" onClick={() => { setErr(null); setMsg(null); setEditing(s); }} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button></td></tr>
+              <tr key={s.id}><td className="py-3 px-4 font-medium text-[#111827]">{s.name}</td><td className="py-3 px-4 text-slate-600">{locationNameBySlug(s.locationSlug)}</td><td className="py-3 px-4 text-xs">{s.verified ? 'Yes' : 'Preliminary'}</td><td className="py-3 px-4 text-right"><button type="button" onClick={() => { setErr(null); setMsg(null); setEditing(s); }} className="p-1.5 text-slate-600 hover:text-[#111827]"><Pencil className="w-4 h-4 inline" /></button></td></tr>
             ))}
           </tbody>
         </table>
@@ -1014,7 +1014,7 @@ export const AdminPollingCentresModule: React.FC = () => {
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  if (!isSuperAdmin) return <p className="text-sm text-slate-600 bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Only Super Admin can manage Polling Centres.</p>;
+  if (!isSuperAdmin) return <p className="text-sm text-slate-600 bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">Only Super Admin can manage Polling Centres.</p>;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1057,13 +1057,13 @@ export const AdminPollingCentresModule: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">Polling Centres ({pollingCentres.length})</h2>
+        <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">Polling Centres ({pollingCentres.length})</h2>
         <button type="button" onClick={() => { setErr(null); setMsg(null); setEditing({ id: '', name: '', code: '', locationSlug: '', subLocationSlug: '', centreType: 'primary_school', verified: false, coordinatesVerified: false, lat: null, lng: null, notes: '', createdAt: '', updatedAt: '' }); }} className={btnPrimary}>+ Add Centre</button>
       </div>
       {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
       {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
       {editing && (
-        <form onSubmit={save} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
+        <form onSubmit={save} className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2"><label className={labelCls}>Centre Name *</label><input required className={inputCls} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></div>
             <div><label className={labelCls}>Type</label><select className={inputCls} value={editing.centreType} onChange={(e) => setEditing({ ...editing, centreType: e.target.value as CentreType })}><option value="primary_school">Primary School</option><option value="tea_buying_centre">Tea Buying Centre</option><option value="other">Other</option></select></div>
@@ -1081,12 +1081,12 @@ export const AdminPollingCentresModule: React.FC = () => {
           <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Centre'}</button><button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Centre Name</th><th className="py-3 px-4">Location</th><th className="py-3 px-4">GPS</th><th className="py-3 px-4 text-right">Edit</th></tr></thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <thead><tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Centre Name</th><th className="py-3 px-4">Location</th><th className="py-3 px-4">GPS</th><th className="py-3 px-4 text-right">Edit</th></tr></thead>
+          <tbody className="divide-y divide-[#E5E7EB]">
             {pollingCentres.map((pc) => (
-              <tr key={pc.id}><td className="py-3 px-4 font-medium text-[#071B63]">{pc.name}</td><td className="py-3 px-4 text-slate-600">{pc.locationSlug ? locationNameBySlug(pc.locationSlug) : 'Unassigned'}</td><td className="py-3 px-4 text-xs text-slate-600">{pc.coordinatesVerified ? `${pc.lat}, ${pc.lng}` : 'Pending'}</td><td className="py-3 px-4 text-right"><button type="button" onClick={() => { setErr(null); setMsg(null); setEditing(pc); }} className="p-1.5 text-slate-600 hover:text-[#071B63]"><Pencil className="w-4 h-4 inline" /></button></td></tr>
+              <tr key={pc.id}><td className="py-3 px-4 font-medium text-[#111827]">{pc.name}</td><td className="py-3 px-4 text-slate-600">{pc.locationSlug ? locationNameBySlug(pc.locationSlug) : 'Unassigned'}</td><td className="py-3 px-4 text-xs text-slate-600">{pc.coordinatesVerified ? `${pc.lat}, ${pc.lng}` : 'Pending'}</td><td className="py-3 px-4 text-right"><button type="button" onClick={() => { setErr(null); setMsg(null); setEditing(pc); }} className="p-1.5 text-slate-600 hover:text-[#111827]"><Pencil className="w-4 h-4 inline" /></button></td></tr>
             ))}
           </tbody>
         </table>
@@ -1583,7 +1583,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">
+        <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">
           {filterType === 'photo' ? 'Photo Gallery Library' : 'Video Gallery Library'}
         </h2>
         <button type="button" onClick={openNew} className={btnPrimary}>
@@ -1595,24 +1595,24 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
 
       {/* MULTI-PHOTO BATCH ADD FLOW (Administration → Photo Gallery → Add Photo) */}
       {showForm && isMultiPhotoAddMode && (
-        <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4E9F2] pb-3">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E7EB] pb-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-serif-display text-2xl font-semibold text-[#071B63]">
+                <h3 className="font-serif-display text-2xl font-semibold text-[#111827]">
                   Add Photographs to Gallery
                 </h3>
                 <span
                   className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-semibold font-mono-data ${
                     batchItems.length >= MAX_GALLERY_PHOTOS
                       ? 'bg-amber-100 text-amber-900'
-                      : 'bg-[#071B63]/10 text-[#071B63]'
+                      : 'bg-[#111827]/10 text-[#111827]'
                   }`}
                 >
                   {batchItems.length}/{MAX_GALLERY_PHOTOS} photos selected
                 </span>
               </div>
-              <p className="text-xs text-[#68738A] mt-1">
+              <p className="text-xs text-[#6B7280] mt-1">
                 Select up to {MAX_GALLERY_PHOTOS} JPEG, JPG, PNG, or WebP images (max 15 MB each). Each photo uploads directly to Cloudflare R2 and is saved as its own Photo Gallery Library record.
               </p>
             </div>
@@ -1620,7 +1620,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
               type="button"
               disabled={batchUploading}
               onClick={closeForm}
-              className="text-xs font-semibold text-[#68738A] hover:text-[#071B63] disabled:opacity-50"
+              className="text-xs font-semibold text-[#6B7280] hover:text-[#111827] disabled:opacity-50"
             >
               Cancel
             </button>
@@ -1647,8 +1647,8 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
           />
 
           {/* Shared Batch Defaults */}
-          <div className="rounded-lg border border-[#E4E9F2] bg-[#F5F7FC]/70 p-4 space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#071B63]">
+          <div className="rounded-lg border border-[#E5E7EB] bg-[#F1F2F4]/70 p-4 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#111827]">
               Shared Batch Defaults (Optional per-photo overrides below)
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1692,7 +1692,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
               </div>
             </div>
             {isEditor && (
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#17213A]">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#111827]">
                 <input
                   type="checkbox"
                   disabled={batchUploading}
@@ -1720,15 +1720,15 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
             }}
             className={`rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
               batchDragging
-                ? 'border-[#1554C7] bg-[#1554C7]/5'
-                : 'border-[#CBD5E1] bg-[#F5F7FC]/40 hover:border-[#1554C7]'
+                ? 'border-[#3156A6] bg-[#3156A6]/5'
+                : 'border-[#CBD5E1] bg-[#F1F2F4]/40 hover:border-[#3156A6]'
             }`}
           >
-            <Upload className="mx-auto h-6 w-6 text-[#1554C7]" />
-            <p className="mt-2 text-sm font-semibold text-[#071B63]">
+            <Upload className="mx-auto h-6 w-6 text-[#3156A6]" />
+            <p className="mt-2 text-sm font-semibold text-[#111827]">
               Drag &amp; drop multiple photographs here
             </p>
-            <p className="mt-0.5 text-xs text-[#68738A]">
+            <p className="mt-0.5 text-xs text-[#6B7280]">
               Use Ctrl+A, Ctrl, or Shift in the file picker to select multiple photos at once. Add more anytime up to {MAX_GALLERY_PHOTOS} photos (max 15 MB each).
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -1736,7 +1736,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
                 type="button"
                 disabled={batchUploading || batchItems.length >= MAX_GALLERY_PHOTOS}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#071B63] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1554C7] disabled:opacity-50 shadow-sm"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#111827] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#3156A6] disabled:opacity-50 shadow-sm"
               >
                 <ImagePlus className="h-4 w-4" />
                 {batchItems.length > 0 ? 'Select Multiple Photos (+ Add More)' : 'Select Multiple Photos'}
@@ -1763,12 +1763,12 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
           {batchItems.length > 0 && (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#071B63]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#111827]">
                   Selected Photographs ({batchItems.length})
                   {savedBatchCount > 0 ? ` · ${savedBatchCount} saved` : ''}
                   {failedBatchCount > 0 ? ` · ${failedBatchCount} failed` : ''}
                 </p>
-                <span className="text-[11px] text-[#68738A]">
+                <span className="text-[11px] text-[#6B7280]">
                   Drag cards or use arrows to reorder before uploading
                 </span>
               </div>
@@ -1804,20 +1804,20 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
                           : item.status === 'error'
                             ? 'border-red-300 bg-red-50/40'
                             : dragOverIdx === idx
-                              ? 'border-[#1554C7] bg-[#1554C7]/5 ring-2 ring-[#1554C7]/20'
-                              : 'border-[#E4E9F2] bg-white'
+                              ? 'border-[#3156A6] bg-[#3156A6]/5 ring-2 ring-[#3156A6]/20'
+                              : 'border-[#E5E7EB] bg-white'
                       }`}
                     >
                       <div className="grid grid-cols-1 lg:grid-cols-[160px_1fr] gap-4">
                         {/* Thumbnail + Order & File Actions */}
                         <div className="space-y-2">
-                          <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-[#F5F7FC] border border-[#E4E9F2]">
+                          <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-[#F1F2F4] border border-[#E5E7EB]">
                             <img
                               src={item.previewUrl}
                               alt={item.title || item.file.name}
                               className="h-full w-full object-cover"
                             />
-                            <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 rounded bg-[#071B63]/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                            <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 rounded bg-[#111827]/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                               <GripVertical className="h-3 w-3" /> #{idx + 1}
                             </span>
                             {item.status === 'saved' && (
@@ -1832,7 +1832,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
                             )}
                           </div>
 
-                          <div className="text-[10px] text-[#68738A] font-mono-data truncate" title={item.file.name}>
+                          <div className="text-[10px] text-[#6B7280] font-mono-data truncate" title={item.file.name}>
                             {item.file.name} · {formatBytes(item.file.size)}
                           </div>
 
@@ -1842,7 +1842,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
                                 type="button"
                                 disabled={locked || idx === 0}
                                 onClick={() => moveBatchItem(idx, idx - 1)}
-                                className="p-1 rounded border border-[#E4E9F2] text-[#071B63] hover:border-[#1554C7] disabled:opacity-35"
+                                className="p-1 rounded border border-[#E5E7EB] text-[#111827] hover:border-[#3156A6] disabled:opacity-35"
                                 title="Move Up"
                                 aria-label={`Move photo ${idx + 1} up`}
                               >
@@ -1852,7 +1852,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
                                 type="button"
                                 disabled={locked || idx === batchItems.length - 1}
                                 onClick={() => moveBatchItem(idx, idx + 1)}
-                                className="p-1 rounded border border-[#E4E9F2] text-[#071B63] hover:border-[#1554C7] disabled:opacity-35"
+                                className="p-1 rounded border border-[#E5E7EB] text-[#111827] hover:border-[#3156A6] disabled:opacity-35"
                                 title="Move Down"
                                 aria-label={`Move photo ${idx + 1} down`}
                               >
@@ -1867,7 +1867,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
                                   setReplaceTargetId(item.localId);
                                   replaceInputRef.current?.click();
                                 }}
-                                className="inline-flex items-center gap-1 px-1.5 py-1 rounded border border-[#E4E9F2] text-[10px] font-semibold text-[#1554C7] hover:border-[#1554C7] disabled:opacity-35"
+                                className="inline-flex items-center gap-1 px-1.5 py-1 rounded border border-[#E5E7EB] text-[10px] font-semibold text-[#3156A6] hover:border-[#3156A6] disabled:opacity-35"
                                 title="Replace image"
                               >
                                 <RefreshCw className="h-2.5 w-2.5" /> Replace
@@ -1876,7 +1876,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
                                 type="button"
                                 disabled={batchUploading || item.status === 'saved'}
                                 onClick={() => removeBatchItem(item.localId)}
-                                className="p-1 rounded border border-[#E4E9F2] text-red-600 hover:bg-red-50 disabled:opacity-35"
+                                className="p-1 rounded border border-[#E5E7EB] text-red-600 hover:bg-red-50 disabled:opacity-35"
                                 title="Remove photo"
                                 aria-label={`Remove photo ${idx + 1}`}
                               >
@@ -1957,7 +1957,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
                           {/* Upload Progress / Status / Retry */}
                           {(item.status === 'uploading' || item.status === 'saving') && (
                             <div className="space-y-1">
-                              <div className="flex items-center justify-between text-[11px] font-semibold text-[#1554C7]">
+                              <div className="flex items-center justify-between text-[11px] font-semibold text-[#3156A6]">
                                 <span className="inline-flex items-center gap-1.5">
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                   {item.status === 'saving'
@@ -1966,9 +1966,9 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
                                 </span>
                                 <span className="font-mono-data">{item.progress}%</span>
                               </div>
-                              <div className="h-1.5 w-full rounded-full bg-[#E4E9F2] overflow-hidden">
+                              <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] overflow-hidden">
                                 <div
-                                  className="h-full bg-[#1554C7] transition-all duration-150"
+                                  className="h-full bg-[#3156A6] transition-all duration-150"
                                   style={{ width: `${Math.max(4, item.progress)}%` }}
                                 />
                               </div>
@@ -2008,7 +2008,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
           )}
 
           {/* Action Bar */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4E9F2]">
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E5E7EB]">
             <button
               type="button"
               disabled={batchUploading || pendingOrErrorCount === 0}
@@ -2044,8 +2044,8 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
 
       {/* SINGLE-ITEM EDIT OR VIDEO FORM (Preserved) */}
       {showForm && !isMultiPhotoAddMode && (
-        <form onSubmit={handleSave} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
-          <h3 className="font-serif-display text-2xl font-semibold text-[#071B63]">
+        <form onSubmit={handleSave} className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-4">
+          <h3 className="font-serif-display text-2xl font-semibold text-[#111827]">
             {editingId ? `Edit ${filterType === 'photo' ? 'Photograph' : 'Video'}` : `Add ${filterType === 'photo' ? 'Photograph' : 'Video'}`}
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2075,10 +2075,10 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
         </form>
       )}
 
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500">
+            <tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-xs uppercase tracking-wider text-slate-500">
               <th className="py-3 px-4">Title</th>
               <th className="py-3 px-4">Location</th>
               <th className="py-3 px-4">Album</th>
@@ -2087,16 +2087,16 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <tbody className="divide-y divide-[#E5E7EB]">
             {list.map((m) => (
               <tr key={m.id}>
-                <td className="py-3 px-4 font-medium text-[#071B63]">
+                <td className="py-3 px-4 font-medium text-[#111827]">
                   <div className="flex items-center gap-2.5">
                     {filterType === 'photo' && safeUrl(m.url) && (
                       <img
                         src={safeUrl(m.url)}
                         alt={m.altText || m.title}
-                        className="h-9 w-12 rounded object-cover border border-[#E4E9F2] shrink-0 bg-[#F5F7FC]"
+                        className="h-9 w-12 rounded object-cover border border-[#E5E7EB] shrink-0 bg-[#F1F2F4]"
                         referrerPolicy="no-referrer"
                       />
                     )}
@@ -2108,7 +2108,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
                 <td className="py-3 px-4 text-xs">{m.createdAt ? m.createdAt.slice(0, 10) : '—'}</td>
                 <td className="py-3 px-4 text-xs">{m.isPublished ? 'Published' : 'Draft'}</td>
                 <td className="py-3 px-4 text-right whitespace-nowrap space-x-1">
-                  {isEditor && <button type="button" onClick={() => openEdit(m)} className="p-1.5 text-slate-600 hover:text-[#071B63]" aria-label="Edit"><Pencil className="w-4 h-4 inline" /></button>}
+                  {isEditor && <button type="button" onClick={() => openEdit(m)} className="p-1.5 text-slate-600 hover:text-[#111827]" aria-label="Edit"><Pencil className="w-4 h-4 inline" /></button>}
                   {isEditor && <button type="button" onClick={() => setDeleteTarget(m)} className="p-1.5 text-red-600 hover:text-red-800" aria-label="Delete"><Trash2 className="w-4 h-4 inline" /></button>}
                 </td>
               </tr>
@@ -2143,7 +2143,7 @@ export const AdminReportsModule: React.FC<{ defaultType?: ReportRecord['reportTy
     fileUrl: '', isPublished: true,
   });
 
-  if (!isEditor) return <p className="text-sm text-slate-600 bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6">Editors and Super Admins manage Reports &amp; Documents.</p>;
+  if (!isEditor) return <p className="text-sm text-slate-600 bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">Editors and Super Admins manage Reports &amp; Documents.</p>;
 
   const openNew = () => {
     setEditingId(null);
@@ -2226,7 +2226,7 @@ export const AdminReportsModule: React.FC<{ defaultType?: ReportRecord['reportTy
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">
+        <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">
           {defaultType === 'document' ? 'Official Documents' : 'Reports & Publications'}
         </h2>
         <button type="button" onClick={openNew} className={btnPrimary}>+ Add Entry</button>
@@ -2234,8 +2234,8 @@ export const AdminReportsModule: React.FC<{ defaultType?: ReportRecord['reportTy
       {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
       {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
       {showForm && (
-        <form onSubmit={handleSave} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
-          <h3 className="font-serif-display text-2xl font-semibold text-[#071B63]">
+        <form onSubmit={handleSave} className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 space-y-4">
+          <h3 className="font-serif-display text-2xl font-semibold text-[#111827]">
             {editingId ? 'Edit Report / Document' : 'Add Report / Document'}
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -2263,18 +2263,18 @@ export const AdminReportsModule: React.FC<{ defaultType?: ReportRecord['reportTy
           <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Entry'}</button><button type="button" onClick={() => setShowForm(false)} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Title</th><th className="py-3 px-4">Type</th><th className="py-3 px-4">Period</th><th className="py-3 px-4">Status</th><th className="py-3 px-4 text-right">Actions</th></tr></thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <thead><tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Title</th><th className="py-3 px-4">Type</th><th className="py-3 px-4">Period</th><th className="py-3 px-4">Status</th><th className="py-3 px-4 text-right">Actions</th></tr></thead>
+          <tbody className="divide-y divide-[#E5E7EB]">
             {reports.map((r) => (
               <tr key={r.id}>
-                <td className="py-3 px-4 font-medium text-[#071B63]">{r.title}</td>
+                <td className="py-3 px-4 font-medium text-[#111827]">{r.title}</td>
                 <td className="py-3 px-4 text-slate-600">{r.reportType}</td>
                 <td className="py-3 px-4 text-slate-600">{r.periodLabel || '—'}</td>
                 <td className="py-3 px-4 text-xs">{r.isPublished ? 'Published' : 'Draft'}</td>
                 <td className="py-3 px-4 text-right whitespace-nowrap space-x-1">
-                  <button type="button" onClick={() => openEdit(r)} className="p-1.5 text-slate-600 hover:text-[#071B63]" aria-label="Edit"><Pencil className="w-4 h-4 inline" /></button>
+                  <button type="button" onClick={() => openEdit(r)} className="p-1.5 text-slate-600 hover:text-[#111827]" aria-label="Edit"><Pencil className="w-4 h-4 inline" /></button>
                   <button type="button" onClick={() => setDeleteTarget(r)} className="p-1.5 text-red-600 hover:text-red-800" aria-label="Delete"><Trash2 className="w-4 h-4 inline" /></button>
                 </td>
               </tr>

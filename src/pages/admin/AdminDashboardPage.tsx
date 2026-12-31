@@ -129,7 +129,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   if (!authReady || !isStaff) {
     return (
-      <div className="min-h-screen bg-[#F5F7FC] flex items-center justify-center text-sm text-[#68738A]">
+      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center text-sm text-[#6B7280]">
         Verifying administrator session...
       </div>
     );
@@ -254,24 +254,24 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="space-y-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.16em] text-[#E6007E] font-semibold mb-1">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[#8B5CF6] font-semibold mb-1.5">
                   Role: {effectiveRole?.replace('_', ' ')}
                 </p>
-                <h1 className="font-serif-display text-3xl md:text-4xl font-semibold text-[#071B63]">
+                <h1 className="type-section font-semibold text-[#111827]">
                   Administration Overview
                 </h1>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2.5">
                 <button
                   type="button"
                   onClick={() => setTab('pageBuilder')}
-                  className="px-4 py-2 rounded-lg bg-[#071B63] text-white text-xs font-semibold hover:bg-[#1554C7] transition-colors whitespace-nowrap"
+                  className="px-5 py-2.5 rounded-full ig-gradient text-white text-xs font-semibold hover:opacity-95 transition-opacity whitespace-nowrap shadow-ig-glow min-h-[40px]"
                 >
                   Open Page Builder
                 </button>
                 <Link
                   to="/"
-                  className="px-4 py-2 rounded-lg border border-[#1554C7] text-[#1554C7] text-xs font-semibold hover:bg-white transition-colors whitespace-nowrap"
+                  className="px-5 py-2.5 rounded-full border border-[#E5E7EB] bg-white text-[#111827] text-xs font-semibold hover:border-[#8B5CF6]/40 transition-colors whitespace-nowrap min-h-[40px] inline-flex items-center"
                 >
                   View Public Portal
                 </Link>
@@ -279,12 +279,12 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             {isSuperAdmin && !locationsFromDb && (
-              <div className="bg-navy-gradient text-white rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+              <div className="surface-ig-hero text-white rounded-3xl p-7 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-lg">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.16em] text-[#FF8ACA] font-semibold mb-1">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#F5ECD9] font-semibold mb-1.5">
                     One-Time Database Setup
                   </p>
-                  <p className="text-sm text-white/90">
+                  <p className="text-sm text-white/85 leading-relaxed max-w-2xl">
                     Import the preliminary Esise Ward geographical hierarchy (3 Locations, 6 Sub-locations, and 23 Polling Centres) into Firestore so every record can be edited, verified, and assigned GPS coordinates.
                   </p>
                 </div>
@@ -292,7 +292,7 @@ export const AdminDashboardPage: React.FC = () => {
                   type="button"
                   disabled={importing}
                   onClick={handleImportDirectory}
-                  className="px-5 py-2.5 rounded-lg bg-[#E6007E] text-white text-xs font-semibold hover:bg-[#C8006D] transition-colors whitespace-nowrap shrink-0 shadow-sm"
+                  className="px-6 py-3 rounded-full bg-white text-[#111827] text-xs font-semibold hover:bg-[#FAF9F6] transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
                 >
                   {importing ? 'Importing...' : 'Import Preliminary Directory'}
                 </button>
@@ -300,12 +300,12 @@ export const AdminDashboardPage: React.FC = () => {
             )}
 
             {dataError && (
-              <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-sm flex flex-wrap items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-sm flex flex-wrap items-center justify-between gap-3">
                 <span>{dataError}</span>
                 <button
                   type="button"
                   onClick={() => void refreshData()}
-                  className="px-3 py-1 rounded-md border border-amber-400 bg-white text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                  className="px-3.5 py-1.5 rounded-full border border-amber-300 bg-white text-xs font-semibold text-amber-900 hover:bg-amber-100"
                 >
                   Retry Load
                 </button>
@@ -314,61 +314,80 @@ export const AdminDashboardPage: React.FC = () => {
 
             {importMsg && (
               <div
-                className={`p-4 rounded-xl border text-sm ${
+                className={`p-4 rounded-2xl border text-sm ${
                   importMsg.tone === 'ok'
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                    : 'bg-red-50 border-red-300 text-red-900'
+                    : 'bg-red-50 border-red-200 text-red-900'
                 }`}
               >
                 {importMsg.text}
               </div>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-              {kpis.map((k) => (
-                <div key={k.label} className="bg-white border border-[#E4E9F2] rounded-xl p-5 hover:border-[#1554C7]/40 transition-colors">
-                  <p className="font-mono-data text-3xl font-semibold text-[#071B63] tabular-nums">
-                    <AnimatedCounter value={k.val} />
-                  </p>
-                  <p className="text-xs text-[#68738A] mt-1 font-medium">{k.label}</p>
-                </div>
-              ))}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+              {kpis.map((k, idx) => {
+                const accents = ['#111827', '#3156A6', '#8B5CF6', '#F4726B', '#C6A46A'];
+                return (
+                  <div
+                    key={k.label}
+                    className="bg-white border border-[#E5E7EB] rounded-2xl p-5 card-ig-hover relative overflow-hidden"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 left-0 right-0 h-[3px]"
+                      style={{ backgroundColor: accents[idx % accents.length] }}
+                    />
+                    <p className="font-mono-data text-3xl font-semibold text-[#111827] tabular-nums">
+                      <AnimatedCounter value={k.val} />
+                    </p>
+                    <p className="text-xs text-[#6B7280] mt-1.5 font-medium">{k.label}</p>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white border border-[#E4E9F2] rounded-xl p-5">
-                <p className="text-xs uppercase tracking-wider text-[#E6007E] font-semibold mb-2">Page Builder</p>
-                <p className="text-xs text-[#17213A] mb-3 leading-relaxed">
-                  Reorder sections, adjust banners, preview Desktop &amp; Mobile layouts, and publish snapshots.
-                </p>
-                <button type="button" onClick={() => setTab('pageBuilder')} className="text-xs font-semibold text-[#1554C7] hover:underline">
+              <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 flex flex-col justify-between card-ig-hover">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#3156A6] font-semibold mb-2">Page Builder</p>
+                  <p className="text-xs text-[#6B7280] mb-5 leading-relaxed">
+                    Reorder sections, adjust banners, preview Desktop &amp; Mobile layouts, and publish snapshots.
+                  </p>
+                </div>
+                <button type="button" onClick={() => setTab('pageBuilder')} className="text-xs font-semibold text-[#3156A6] hover:text-[#8B5CF6] text-left transition-colors">
                   Launch Builder &rarr;
                 </button>
               </div>
-              <div className="bg-white border border-[#E4E9F2] rounded-xl p-5">
-                <p className="text-xs uppercase tracking-wider text-[#7025D6] font-semibold mb-2">Publishing Studio</p>
-                <p className="text-xs text-[#17213A] mb-3 leading-relaxed">
-                  Compose 30-field posts with scheduling, revisions, hashtags, GPS, SEO, and CSV export.
-                </p>
-                <button type="button" onClick={() => setTab('news')} className="text-xs font-semibold text-[#1554C7] hover:underline">
+              <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 flex flex-col justify-between card-ig-hover">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#8B5CF6] font-semibold mb-2">Publishing Studio</p>
+                  <p className="text-xs text-[#6B7280] mb-5 leading-relaxed">
+                    Compose 30-field posts with scheduling, revisions, hashtags, GPS, SEO, and CSV export.
+                  </p>
+                </div>
+                <button type="button" onClick={() => setTab('news')} className="text-xs font-semibold text-[#8B5CF6] hover:text-[#F4726B] text-left transition-colors">
                   Open Studio &rarr;
                 </button>
               </div>
-              <div className="bg-white border border-[#E4E9F2] rounded-xl p-5">
-                <p className="text-xs uppercase tracking-wider text-[#1554C7] font-semibold mb-2">Geography</p>
-                <p className="text-xs text-[#17213A] mb-3 leading-relaxed tabular-nums">
-                  {locations.length} Locations · {subLocations.length} Sub-locations · {pollingCentres.length} Polling Centres
-                </p>
-                <button type="button" onClick={() => setTab('pollingCentres')} className="text-xs font-semibold text-[#1554C7] hover:underline">
+              <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 flex flex-col justify-between card-ig-hover">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#F4726B] font-semibold mb-2">Geography</p>
+                  <p className="text-xs text-[#6B7280] mb-5 leading-relaxed tabular-nums">
+                    {locations.length} Locations · {subLocations.length} Sub-locations · {pollingCentres.length} Polling Centres
+                  </p>
+                </div>
+                <button type="button" onClick={() => setTab('pollingCentres')} className="text-xs font-semibold text-[#F4726B] hover:text-[#111827] text-left transition-colors">
                   Manage Centres &rarr;
                 </button>
               </div>
-              <div className="bg-white border border-[#E4E9F2] rounded-xl p-5">
-                <p className="text-xs uppercase tracking-wider text-[#071B63] font-semibold mb-2">Website CMS</p>
-                <p className="text-xs text-[#17213A] mb-3 leading-relaxed">
-                  Edit brand colors, typography, navigation labels, banners, FAQs, footer, and SEO defaults.
-                </p>
-                <button type="button" onClick={() => setTab('settings')} className="text-xs font-semibold text-[#1554C7] hover:underline">
+              <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 flex flex-col justify-between card-ig-hover">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A7B42] font-semibold mb-2">Website CMS</p>
+                  <p className="text-xs text-[#6B7280] mb-5 leading-relaxed">
+                    Edit brand colors, typography, navigation labels, banners, FAQs, footer, and SEO defaults.
+                  </p>
+                </div>
+                <button type="button" onClick={() => setTab('settings')} className="text-xs font-semibold text-[#9A7B42] hover:text-[#111827] text-left transition-colors">
                   Customize Site &rarr;
                 </button>
               </div>
@@ -380,35 +399,36 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FC] flex">
+    <div className="min-h-screen bg-[#FAF9F6] flex">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-[#041142]/50 z-40 lg:hidden backdrop-blur-xs"
+          className="fixed inset-0 bg-[#111827]/45 z-40 lg:hidden backdrop-blur-sm"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
+      {/* Instagram-inspired SaaS Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-[#071B63] text-white flex flex-col transition-transform ${
+        className={`fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-50 w-64 bg-white border-r border-[#E5E7EB] flex flex-col transition-transform ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="h-16 px-5 border-b border-white/12 flex items-center justify-between">
-          <Link to="/" className="font-serif-display text-xl font-semibold text-white truncate">
-            Esise Ward CMS
+        <div className="h-[60px] px-5 border-b border-[#E5E7EB] flex items-center justify-between">
+          <Link to="/" className="font-semibold text-[15px] text-[#111827] tracking-tight truncate">
+            Esise Ward <span className="ig-gradient-text font-bold">CMS</span>
           </Link>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden text-white/80 hover:text-white"
+            className="lg:hidden text-[#6B7280] hover:text-[#111827] p-1.5 rounded-lg"
+            aria-label="Close admin menu"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-0.5">
+        <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-0.5 no-scrollbar">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -420,56 +440,60 @@ export const AdminDashboardPage: React.FC = () => {
                   setTab(item.id);
                   setSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left transition-colors ${
+                className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-left transition-colors ${
                   active
-                    ? 'bg-[#1554C7] text-white font-semibold shadow-sm'
-                    : 'text-white/75 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#F1F2F4] text-[#111827] font-semibold'
+                    : 'text-[#6B7280] hover:bg-[#F1F2F4]/70 hover:text-[#111827]'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                {active && (
+                  <span aria-hidden="true" className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full ig-gradient" />
+                )}
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#8B5CF6]' : 'text-[#9CA3AF]'}`} />
                 <span className="truncate">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/12 text-xs bg-[#041142]/45">
-          <p className="text-white/95 font-medium truncate">{user?.email}</p>
-          <p className="text-[#FF8ACA] uppercase tracking-wider font-semibold mt-0.5 mb-3">
+        <div className="p-4 border-t border-[#E5E7EB] text-xs bg-[#FAF9F6]">
+          <p className="text-[#111827] font-medium truncate">{user?.email}</p>
+          <p className="text-[#8B5CF6] uppercase tracking-[0.14em] font-semibold mt-0.5 mb-3 text-[10px]">
             {effectiveRole?.replace('_', ' ')}
           </p>
           <button
             type="button"
             onClick={() => void logout().then(() => navigate('/'))}
-            className="w-full py-2 rounded-lg border border-white/25 text-white hover:bg-white/10 transition-colors inline-flex items-center justify-center gap-2 font-medium"
+            className="w-full py-2.5 rounded-full border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F1F2F4] transition-colors inline-flex items-center justify-center gap-2 font-medium min-h-[38px]"
           >
             <LogOut className="w-3.5 h-3.5" /> Sign Out
           </button>
         </div>
       </aside>
 
-      {/* Main */}
+      {/* Main Enterprise Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-[#E4E9F2] px-5 md:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-[60px] bg-white/85 backdrop-blur-md border-b border-[#E5E7EB] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 -ml-2 text-[#071B63] rounded-lg hover:bg-[#F5F7FC]"
+              className="lg:hidden p-2 -ml-2 text-[#111827] rounded-xl hover:bg-[#F1F2F4]"
               aria-label="Open admin menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <p className="text-xs uppercase tracking-[0.14em] text-[#68738A] truncate">
-              Administration / <span className="text-[#071B63] font-semibold">{NAV_ITEMS.find((i) => i.id === tab)?.label}</span>
+            <p className="text-xs text-[#6B7280] truncate">
+              Administration <span className="mx-1.5 text-[#D1D5DB]">/</span>{' '}
+              <span className="text-[#111827] font-semibold">{NAV_ITEMS.find((i) => i.id === tab)?.label}</span>
             </p>
           </div>
-          <Link to="/" className="text-xs font-semibold text-[#1554C7] hover:text-[#E6007E] whitespace-nowrap transition-colors">
+          <Link to="/" className="text-xs font-semibold text-[#3156A6] hover:text-[#8B5CF6] whitespace-nowrap transition-colors">
             Public Website &rarr;
           </Link>
         </header>
 
-        <main className="flex-1 p-5 md:p-8 max-w-[1360px] w-full">
+        <main className="flex-1 p-5 sm:p-7 lg:p-9 max-w-[1380px] w-full">
           <AnimatePresence mode="wait">
             <motion.div
               key={tab}

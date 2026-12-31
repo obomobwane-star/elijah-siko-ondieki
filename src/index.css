@@ -3,36 +3,94 @@
 
 @layer base {
   :root {
-    --brand-royal: #1554C7;
-    --brand-navy: #071B63;
-    --brand-navy-deep: #041142;
-    --brand-navy-soft: #0F2B8A;
-    --brand-magenta: #E6007E;
-    --brand-magenta-hover: #C8006D;
-    --brand-purple: #7025D6;
+    /* Next-Generation Instagram-Inspired Leadership Palette */
+    --brand-midnight: #111827;
+    --brand-royal: #3156A6;
+    --brand-royal-deep: #213D7D;
+    --brand-violet: #8B5CF6;
+    --brand-violet-soft: #EDE9FE;
+    --brand-coral: #F4726B;
+    --brand-coral-soft: #FDECEC;
+    --brand-gold: #C6A46A;
+    --brand-gold-soft: #F5ECD9;
+    --brand-gold-deep: #9A7B42;
+
+    /* Surfaces */
+    --surface-ivory: #FAF9F6;
+    --surface-ivory-border: #ECE7DC;
+    --surface-warm-grey: #F1F2F4;
     --surface-white: #FFFFFF;
-    --surface-light: #F5F7FC;
-    --text-main: #17213A;
-    --text-muted: #68738A;
-    --border-hairline: #E4E9F2;
-    --font-heading: 'Cormorant Garamond', Georgia, serif;
-    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --surface-canvas: #FAF9F6;
+    --surface-light: #F1F2F4;
+    --surface-hover: #E8EAEF;
+
+    /* Ink & Contrast */
+    --text-main: #111827;
+    --text-body: #374151;
+    --text-muted: #6B7280;
+    --text-subtle: #9CA3AF;
+
+    /* Borders */
+    --border-hairline: #E5E7EB;
+    --border-strong: #D1D5DB;
+
+    /* Typography */
+    --font-display: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Fluid Responsive Scale */
+    --text-hero: clamp(2.4rem, 5.2vw, 4.5rem);
+    --text-display: clamp(1.9rem, 3.6vw, 3.1rem);
+    --text-section: clamp(1.6rem, 2.7vw, 2.4rem);
+    --text-lead: clamp(1.02rem, 1.35vw, 1.2rem);
   }
 
   html {
     scroll-behavior: smooth;
     font-family: var(--font-body);
-    background-color: var(--surface-white);
+    background-color: var(--surface-ivory);
     color: var(--text-main);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
   }
 
-  h1, h2, h3, .font-serif-display {
-    font-family: var(--font-heading);
+  body {
+    background-color: var(--surface-ivory);
+    color: var(--text-main);
+    overflow-x: clip;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3 {
     text-wrap: balance;
   }
 
+  button, a {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  .font-serif-display {
+    font-family: var(--font-heading);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  .font-sans-body {
+    font-family: var(--font-body);
+  }
+
   .font-mono-data {
-    font-family: 'IBM Plex Mono', monospace;
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 }
@@ -41,43 +99,241 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Brand gradient accents (used selectively for key highlights) */
-.bg-brand-gradient {
-  background-image: linear-gradient(135deg, var(--brand-royal) 0%, var(--brand-purple) 100%);
+/* Fluid Typography Helpers */
+.type-hero {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  line-height: 1.05;
+  letter-spacing: -0.032em;
+  font-weight: 700;
+  text-wrap: balance;
 }
 
-.bg-accent-gradient {
-  background-image: linear-gradient(135deg, var(--brand-magenta) 0%, var(--brand-purple) 100%);
+.type-display {
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  line-height: 1.08;
+  letter-spacing: -0.026em;
+  font-weight: 700;
+  text-wrap: balance;
 }
 
-.bg-navy-gradient {
-  background-image: linear-gradient(135deg, var(--brand-navy-deep) 0%, var(--brand-navy) 55%, var(--brand-royal) 100%);
+.type-section {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  line-height: 1.14;
+  letter-spacing: -0.022em;
+  font-weight: 700;
+  text-wrap: balance;
 }
 
-.text-brand-gradient {
-  background-image: linear-gradient(135deg, var(--brand-royal) 0%, var(--brand-purple) 100%);
+.type-lead {
+  font-family: var(--font-body);
+  font-size: var(--text-lead);
+  line-height: 1.58;
+  font-weight: 400;
+}
+
+.type-editorial-serif {
+  font-family: var(--font-heading);
+  line-height: 1.16;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+/* Signature Instagram-Inspired Gradients (used selectively for highlights & accents) */
+.ig-gradient {
+  background-image: linear-gradient(135deg, #3156A6 0%, #8B5CF6 52%, #F4726B 100%);
+}
+
+.ig-gradient-soft {
+  background-image: linear-gradient(135deg, rgba(49, 86, 166, 0.08) 0%, rgba(139, 92, 246, 0.09) 52%, rgba(244, 114, 107, 0.08) 100%);
+}
+
+.ig-gradient-text {
+  background-image: linear-gradient(125deg, #3156A6 0%, #8B5CF6 55%, #F4726B 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-.border-accent-top {
-  border-top: 2px solid var(--brand-magenta);
+.story-ring {
+  background-image: linear-gradient(135deg, #F4726B 0%, #8B5CF6 48%, #3156A6 100%);
 }
 
-/* Crisp focus states */
+.story-ring-gold {
+  background-image: linear-gradient(135deg, #C6A46A 0%, #F4726B 52%, #8B5CF6 100%);
+}
+
+.story-ring-subtle {
+  background-image: linear-gradient(135deg, #D1D5DB 0%, #E5E7EB 100%);
+}
+
+/* Layered Surfaces */
+.surface-midnight {
+  background-color: #111827;
+  background-image:
+    radial-gradient(ellipse 65% 55% at 85% 18%, rgba(139, 92, 246, 0.24) 0%, rgba(17, 24, 39, 0) 68%),
+    radial-gradient(ellipse 55% 50% at 12% 88%, rgba(244, 114, 107, 0.16) 0%, rgba(17, 24, 39, 0) 65%),
+    radial-gradient(ellipse 50% 45% at 50% 50%, rgba(49, 86, 166, 0.22) 0%, rgba(17, 24, 39, 0) 70%),
+    linear-gradient(180deg, #111827 0%, #0F172A 100%);
+}
+
+.surface-royal {
+  background-color: #3156A6;
+  background-image:
+    radial-gradient(ellipse 70% 60% at 90% 10%, rgba(139, 92, 246, 0.42) 0%, rgba(49, 86, 166, 0) 65%),
+    radial-gradient(ellipse 55% 45% at 8% 92%, rgba(244, 114, 107, 0.24) 0%, rgba(49, 86, 166, 0) 62%),
+    linear-gradient(135deg, #213D7D 0%, #3156A6 60%, #4A4498 100%);
+}
+
+.surface-ivory {
+  background-color: #FAF9F6;
+}
+
+.surface-warm-grey {
+  background-color: #F1F2F4;
+}
+
+.surface-ig-hero {
+  background-color: #111827;
+  background-image:
+    radial-gradient(ellipse 60% 58% at 15% 20%, rgba(49, 86, 166, 0.42) 0%, transparent 65%),
+    radial-gradient(ellipse 58% 55% at 85% 22%, rgba(139, 92, 246, 0.36) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 50% at 70% 88%, rgba(244, 114, 107, 0.26) 0%, transparent 64%),
+    linear-gradient(160deg, #111827 0%, #172038 55%, #111827 100%);
+}
+
+/* Compatibility aliases for configurable Page Builder backgrounds */
+.bg-navy-gradient {
+  background-image: linear-gradient(145deg, #111827 0%, #213D7D 60%, #4A3B8F 100%);
+}
+
+.bg-brand-gradient {
+  background-image: linear-gradient(135deg, #3156A6 0%, #8B5CF6 55%, #F4726B 100%);
+}
+
+.bg-accent-gradient {
+  background-image: linear-gradient(135deg, #8B5CF6 0%, #F4726B 100%);
+}
+
+/* Subtle gold rule */
+.gold-rule {
+  height: 2px;
+  width: 64px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #C6A46A 0%, #F4726B 55%, #8B5CF6 100%);
+}
+
+/* Translucent frosted glass */
+.glass-light {
+  background-color: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+}
+
+.glass-dark {
+  background-color: rgba(17, 24, 39, 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+}
+
+.glass-card-dark {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* Soft Modern Elevation */
+.shadow-apple-sm {
+  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.04), 0 1px 3px rgba(17, 24, 39, 0.03);
+}
+
+.shadow-apple-md {
+  box-shadow: 0 12px 32px rgba(17, 24, 39, 0.09), 0 3px 10px rgba(17, 24, 39, 0.04);
+}
+
+.shadow-apple-dark {
+  box-shadow: 0 24px 60px rgba(17, 24, 39, 0.42);
+}
+
+.shadow-ig-glow {
+  box-shadow: 0 14px 36px -10px rgba(139, 92, 246, 0.34), 0 8px 20px -10px rgba(244, 114, 107, 0.24);
+}
+
+/* Interactive animated gradient border card wrapper */
+.card-ig-hover {
+  position: relative;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease;
+}
+.card-ig-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px -14px rgba(17, 24, 39, 0.16), 0 6px 16px -8px rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.35);
+}
+
+/* Subtle floating keyframes */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(1.5deg); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 7s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatSlow 9s ease-in-out 1.5s infinite;
+}
+
+/* Loading shimmer */
+@keyframes shimmerSlide {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #F1F2F4 25%, #E5E7EB 50%, #F1F2F4 75%);
+  background-size: 200% 100%;
+  animation: shimmerSlide 1.5s ease-in-out infinite;
+}
+
+/* Smooth horizontal carousels */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe-area utilities for iPhone notch & Home Indicator */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Crisp accessible focus states */
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid rgba(21, 84, 199, 0.45);
+  outline: 2px solid rgba(139, 92, 246, 0.52);
   outline-offset: 2px;
 }
 
-/* Keep Leaflet UI cleanly layered below site modals & sticky header */
+/* Keep Leaflet cleanly layered below modals & navigation */
 .leaflet-container {
-  font-family: 'DM Sans', system-ui, sans-serif !important;
+  font-family: var(--font-body) !important;
   z-index: 1;
 }
 
@@ -100,5 +356,10 @@ a:focus-visible {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .skeleton-shimmer,
+  .animate-float-slow,
+  .animate-float-delayed {
+    animation: none;
   }
 }

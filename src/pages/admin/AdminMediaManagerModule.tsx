@@ -75,12 +75,12 @@ interface FirebaseMigrationCandidate {
 }
 
 const inputCls =
-  'w-full px-3 py-2 border border-[#E4E9F2] rounded-lg text-sm bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15';
-const labelCls = 'block text-xs font-semibold text-[#17213A] mb-1';
+  'w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-sm bg-white text-[#111827] focus:outline-none focus:border-[#3156A6] focus:ring-2 focus:ring-[#3156A6]/15';
+const labelCls = 'block text-xs font-semibold text-[#111827] mb-1';
 const btnPrimary =
-  'px-4 py-2 rounded-lg bg-[#1554C7] text-white text-xs font-semibold hover:bg-[#071B63] disabled:opacity-60 transition-colors shadow-sm inline-flex items-center gap-1.5';
+  'px-4 py-2 rounded-lg bg-[#3156A6] text-white text-xs font-semibold hover:bg-[#111827] disabled:opacity-60 transition-colors shadow-sm inline-flex items-center gap-1.5';
 const btnSecondary =
-  'px-4 py-2 rounded-lg border border-[#E4E9F2] text-[#17213A] text-xs font-medium hover:border-[#1554C7] hover:text-[#1554C7] bg-white transition-colors inline-flex items-center gap-1.5';
+  'px-4 py-2 rounded-lg border border-[#E5E7EB] text-[#111827] text-xs font-medium hover:border-[#3156A6] hover:text-[#3156A6] bg-white transition-colors inline-flex items-center gap-1.5';
 
 const R2_CORS_JSON = `[
   {
@@ -540,13 +540,13 @@ export const AdminMediaManagerModule: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-[#E6007E] font-semibold mb-1">
+          <p className="text-xs uppercase tracking-[0.16em] text-[#9A7B42] font-semibold mb-1">
             Cloudflare R2 Object Storage
           </p>
-          <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">
+          <h2 className="font-serif-display text-3xl font-semibold text-[#111827]">
             Media Manager
           </h2>
-          <p className="text-xs text-[#68738A] mt-1">
+          <p className="text-xs text-[#6B7280] mt-1">
             Upload, verify, organize, replace, and delete images, videos, and private documents securely using short-lived presigned URLs.
           </p>
         </div>
@@ -572,7 +572,7 @@ export const AdminMediaManagerModule: React.FC = () => {
       </div>
 
       {/* Connection Status Card */}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             {status?.configured ? (
@@ -581,7 +581,7 @@ export const AdminMediaManagerModule: React.FC = () => {
                   <CheckCircle2 className="w-4 h-4" /> Connected &amp; Verified
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1554C7]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3156A6]">
                   <Cloud className="w-4 h-4" /> Configured (click Test R2 Connection to verify live bucket access)
                 </span>
               )
@@ -591,9 +591,9 @@ export const AdminMediaManagerModule: React.FC = () => {
               </span>
             )}
           </div>
-          <p className="text-xs text-[#68738A]">
-            Bucket: <span className="font-mono-data text-[#071B63]">{status?.bucketName || 'elijah-siko-media'}</span> · Region:{' '}
-            <span className="font-mono-data text-[#071B63]">{status?.region || 'auto'}</span> · Private bucket mode (no public bucket access required)
+          <p className="text-xs text-[#6B7280]">
+            Bucket: <span className="font-mono-data text-[#111827]">{status?.bucketName || 'elijah-siko-media'}</span> · Region:{' '}
+            <span className="font-mono-data text-[#111827]">{status?.region || 'auto'}</span> · Private bucket mode (no public bucket access required)
           </p>
           {status?.missingVars && status.missingVars.length > 0 && (
             <p className="text-xs text-amber-800">
@@ -607,20 +607,20 @@ export const AdminMediaManagerModule: React.FC = () => {
         </div>
         <div className="flex gap-5 text-center">
           <div>
-            <p className="font-mono-data text-lg font-semibold text-[#071B63]">{stats.total}</p>
-            <p className="text-[10px] uppercase tracking-wider text-[#68738A]">Assets</p>
+            <p className="font-mono-data text-lg font-semibold text-[#111827]">{stats.total}</p>
+            <p className="text-[10px] uppercase tracking-wider text-[#6B7280]">Assets</p>
           </div>
           <div>
             <p className="font-mono-data text-lg font-semibold text-emerald-700">{stats.publicCount}</p>
-            <p className="text-[10px] uppercase tracking-wider text-[#68738A]">Public</p>
+            <p className="text-[10px] uppercase tracking-wider text-[#6B7280]">Public</p>
           </div>
           <div>
-            <p className="font-mono-data text-lg font-semibold text-[#7025D6]">{stats.privateCount}</p>
-            <p className="text-[10px] uppercase tracking-wider text-[#68738A]">Private</p>
+            <p className="font-mono-data text-lg font-semibold text-[#6D28D9]">{stats.privateCount}</p>
+            <p className="text-[10px] uppercase tracking-wider text-[#6B7280]">Private</p>
           </div>
           <div>
-            <p className="font-mono-data text-lg font-semibold text-[#1554C7]">{formatBytes(stats.totalBytes)}</p>
-            <p className="text-[10px] uppercase tracking-wider text-[#68738A]">Tracked</p>
+            <p className="font-mono-data text-lg font-semibold text-[#3156A6]">{formatBytes(stats.totalBytes)}</p>
+            <p className="text-[10px] uppercase tracking-wider text-[#6B7280]">Tracked</p>
           </div>
         </div>
       </div>
@@ -642,9 +642,9 @@ export const AdminMediaManagerModule: React.FC = () => {
 
       {/* CORS Policy Helper */}
       {showCorsPanel && (
-        <div className="bg-white border border-[#E4E9F2] rounded-xl p-5 space-y-3">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif-display text-xl font-semibold text-[#071B63]">
+            <h3 className="font-serif-display text-xl font-semibold text-[#111827]">
               Cloudflare R2 Bucket CORS Policy
             </h3>
             <button
@@ -655,10 +655,10 @@ export const AdminMediaManagerModule: React.FC = () => {
               <Copy className="w-3.5 h-3.5" /> Copy JSON
             </button>
           </div>
-          <p className="text-xs text-[#68738A]">
+          <p className="text-xs text-[#6B7280]">
             Paste this exact policy into <strong>Cloudflare Dashboard → R2 → elijah-siko-media → Settings → CORS Policy</strong>. It allows direct browser uploads only from your verified domains (no wildcard origins).
           </p>
-          <pre className="bg-[#071B63] text-[#DCE6FF] text-xs p-4 rounded-lg overflow-x-auto font-mono-data">
+          <pre className="bg-[#111827] text-[#DCE6FF] text-xs p-4 rounded-lg overflow-x-auto font-mono-data">
             {R2_CORS_JSON}
           </pre>
         </div>
@@ -666,33 +666,33 @@ export const AdminMediaManagerModule: React.FC = () => {
 
       {/* Super Admin Migration Tool */}
       {showMigrationPanel && isSuperAdmin && (
-        <div className="bg-white border border-[#E4E9F2] rounded-xl p-5 space-y-4">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-serif-display text-xl font-semibold text-[#071B63]">
+              <h3 className="font-serif-display text-xl font-semibold text-[#111827]">
                 Explicit Firebase Storage &rarr; R2 Copy Tool
               </h3>
-              <p className="text-xs text-[#68738A] mt-0.5">
+              <p className="text-xs text-[#6B7280] mt-0.5">
                 Copies selected Firebase Storage assets into Cloudflare R2 and verifies them. Original Firebase Storage files are never deleted automatically, so rollback is always preserved.
               </p>
             </div>
-            <button type="button" onClick={() => setShowMigrationPanel(false)} className="text-xs text-[#68738A]">
+            <button type="button" onClick={() => setShowMigrationPanel(false)} className="text-xs text-[#6B7280]">
               Close
             </button>
           </div>
           {migrationCandidates.length === 0 ? (
-            <p className="text-xs text-[#68738A] py-4 text-center">
+            <p className="text-xs text-[#6B7280] py-4 text-center">
               No Firebase Storage URLs found in current Gallery, Reports, or Website Settings records.
             </p>
           ) : (
-            <div className="divide-y divide-[#E4E9F2] border border-[#E4E9F2] rounded-lg max-h-72 overflow-y-auto">
+            <div className="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-lg max-h-72 overflow-y-auto">
               {migrationCandidates.map((cand) => {
                 const alreadyCopied = r2Assets.some((a) => a.previousUrl === cand.url);
                 return (
                   <div key={cand.id} className="p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[#071B63] truncate">{cand.label}</p>
-                      <p className="text-[#68738A] truncate">{cand.filename} · {cand.category}</p>
+                      <p className="font-semibold text-[#111827] truncate">{cand.label}</p>
+                      <p className="text-[#6B7280] truncate">{cand.filename} · {cand.category}</p>
                     </div>
                     {alreadyCopied ? (
                       <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
@@ -722,7 +722,7 @@ export const AdminMediaManagerModule: React.FC = () => {
       )}
 
       {/* Multi-file Upload Zone */}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl p-6 space-y-4">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className={labelCls}>Default Category</label>
@@ -809,19 +809,19 @@ export const AdminMediaManagerModule: React.FC = () => {
           onClick={() => fileInputRef.current?.click()}
           className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
             dragActive
-              ? 'border-[#1554C7] bg-[#F5F7FC]'
-              : 'border-[#CBD5E1] hover:border-[#1554C7] bg-[#F5F7FC]/50'
+              ? 'border-[#3156A6] bg-[#F1F2F4]'
+              : 'border-[#CBD5E1] hover:border-[#3156A6] bg-[#F1F2F4]/50'
           }`}
         >
-          <UploadCloud className="w-8 h-8 mx-auto text-[#1554C7] mb-2" />
-          <p className="text-sm font-semibold text-[#071B63]">
+          <UploadCloud className="w-8 h-8 mx-auto text-[#3156A6] mb-2" />
+          <p className="text-sm font-semibold text-[#111827]">
             Drag and drop files here, or click to select multiple files
           </p>
-          <p className="text-xs text-[#68738A] mt-1">
+          <p className="text-xs text-[#6B7280] mt-1">
             Allowed: JPG, PNG, WebP, GIF, AVIF, MP4, WebM, MOV, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV. Executables, HTML, and SVG are blocked.
           </p>
           {uploadVisibility === 'private' && (
-            <p className="text-xs font-medium text-[#7025D6] mt-2 inline-flex items-center gap-1">
+            <p className="text-xs font-medium text-[#6D28D9] mt-2 inline-flex items-center gap-1">
               <Lock className="w-3.5 h-3.5" /> Private files never receive a public URL and require verified admin sign-in to access.
             </p>
           )}
@@ -831,13 +831,13 @@ export const AdminMediaManagerModule: React.FC = () => {
         {queue.length > 0 && (
           <div className="space-y-2 pt-2">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#68738A]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
                 Upload Queue ({queue.length})
               </p>
               <button
                 type="button"
                 onClick={() => setQueue((prev) => prev.filter((q) => q.stage === 'uploading' || q.stage === 'presigning' || q.stage === 'verifying' || q.stage === 'saving'))}
-                className="text-xs text-[#1554C7] hover:underline"
+                className="text-xs text-[#3156A6] hover:underline"
               >
                 Clear finished
               </button>
@@ -849,12 +849,12 @@ export const AdminMediaManagerModule: React.FC = () => {
                 item.stage === 'verifying' ||
                 item.stage === 'saving';
               return (
-                <div key={item.id} className="border border-[#E4E9F2] rounded-lg p-3 bg-white space-y-2">
+                <div key={item.id} className="border border-[#E5E7EB] rounded-lg p-3 bg-white space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[#071B63] truncate">
+                      <p className="font-semibold text-[#111827] truncate">
                         {item.file.name}{' '}
-                        <span className="font-normal text-[#68738A]">
+                        <span className="font-normal text-[#6B7280]">
                           ({formatBytes(item.file.size)} · {item.visibility}/{item.category})
                         </span>
                       </p>
@@ -866,7 +866,7 @@ export const AdminMediaManagerModule: React.FC = () => {
                               ? 'text-red-700'
                               : item.stage === 'canceled'
                                 ? 'text-amber-700'
-                                : 'text-[#68738A]'
+                                : 'text-[#6B7280]'
                         }`}
                       >
                         {item.error || stageLabel(item.stage)}
@@ -886,17 +886,17 @@ export const AdminMediaManagerModule: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => void runQueueItem(item)}
-                          className="text-xs text-[#1554C7] font-semibold hover:underline inline-flex items-center gap-1"
+                          className="text-xs text-[#3156A6] font-semibold hover:underline inline-flex items-center gap-1"
                         >
                           <RotateCcw className="w-3.5 h-3.5" /> Retry
                         </button>
                       )}
-                      <span className="font-mono-data text-[11px] text-[#071B63] w-9 text-right">
+                      <span className="font-mono-data text-[11px] text-[#111827] w-9 text-right">
                         {item.progress}%
                       </span>
                     </div>
                   </div>
-                  <div className="h-1.5 w-full bg-[#E4E9F2] rounded-full overflow-hidden">
+                  <div className="h-1.5 w-full bg-[#E5E7EB] rounded-full overflow-hidden">
                     <div
                       className={`h-full transition-all duration-150 ${
                         item.stage === 'done'
@@ -905,7 +905,7 @@ export const AdminMediaManagerModule: React.FC = () => {
                             ? 'bg-red-600'
                             : item.stage === 'canceled'
                               ? 'bg-amber-500'
-                              : 'bg-[#1554C7]'
+                              : 'bg-[#3156A6]'
                       }`}
                       style={{ width: `${item.progress}%` }}
                     />
@@ -918,9 +918,9 @@ export const AdminMediaManagerModule: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="relative">
-          <Search className="w-4 h-4 text-[#68738A] absolute left-3 top-2.5" />
+          <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-2.5" />
           <input
             type="text"
             placeholder="Search filename, title, key..."
@@ -949,10 +949,10 @@ export const AdminMediaManagerModule: React.FC = () => {
       </div>
 
       {/* Assets Table */}
-      <div className="bg-white border border-[#E4E9F2] rounded-xl overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-[11px] uppercase tracking-wider text-[#68738A]">
+            <tr className="border-b border-[#E5E7EB] bg-[#F1F2F4] text-[11px] uppercase tracking-wider text-[#6B7280]">
               <th className="py-3 px-4">Preview &amp; File</th>
               <th className="py-3 px-4">Category / Visibility</th>
               <th className="py-3 px-4">Size &amp; Type</th>
@@ -960,15 +960,15 @@ export const AdminMediaManagerModule: React.FC = () => {
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E4E9F2]">
+          <tbody className="divide-y divide-[#E5E7EB]">
             {filteredAssets.map((asset) => {
               const isImage = asset.mimeType.startsWith('image/');
               const isVideo = asset.mimeType.startsWith('video/');
               return (
-                <tr key={asset.id} className="hover:bg-[#F5F7FC]/60">
+                <tr key={asset.id} className="hover:bg-[#F1F2F4]/60">
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3 min-w-[220px]">
-                      <div className="w-12 h-12 rounded-lg border border-[#E4E9F2] bg-[#F5F7FC] flex items-center justify-center overflow-hidden shrink-0">
+                      <div className="w-12 h-12 rounded-lg border border-[#E5E7EB] bg-[#F1F2F4] flex items-center justify-center overflow-hidden shrink-0">
                         {asset.visibility === 'public' && isImage && asset.publicUrl ? (
                           <img
                             src={safeUrl(asset.publicUrl)}
@@ -977,36 +977,36 @@ export const AdminMediaManagerModule: React.FC = () => {
                             referrerPolicy="no-referrer"
                           />
                         ) : isVideo ? (
-                          <Film className="w-5 h-5 text-[#1554C7]" />
+                          <Film className="w-5 h-5 text-[#3156A6]" />
                         ) : isImage ? (
-                          <ImageIcon className="w-5 h-5 text-[#7025D6]" />
+                          <ImageIcon className="w-5 h-5 text-[#6D28D9]" />
                         ) : (
-                          <FileText className="w-5 h-5 text-[#071B63]" />
+                          <FileText className="w-5 h-5 text-[#111827]" />
                         )}
                       </div>
                       <div className="min-w-0">
-                        <p className="font-semibold text-[#071B63] truncate max-w-[260px]">{asset.title}</p>
-                        <p className="text-[11px] text-[#68738A] truncate max-w-[260px]">{asset.originalFilename}</p>
-                        <p className="font-mono-data text-[10px] text-[#68738A] truncate max-w-[260px]" title={asset.objectKey}>
+                        <p className="font-semibold text-[#111827] truncate max-w-[260px]">{asset.title}</p>
+                        <p className="text-[11px] text-[#6B7280] truncate max-w-[260px]">{asset.originalFilename}</p>
+                        <p className="font-mono-data text-[10px] text-[#6B7280] truncate max-w-[260px]" title={asset.objectKey}>
                           {asset.objectKey}
                         </p>
                       </div>
                     </div>
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <p className="font-medium text-[#17213A] capitalize">{asset.mediaCategory}</p>
-                    <p className={`text-[11px] font-semibold mt-0.5 ${asset.visibility === 'private' ? 'text-[#7025D6]' : 'text-emerald-700'}`}>
+                    <p className="font-medium text-[#111827] capitalize">{asset.mediaCategory}</p>
+                    <p className={`text-[11px] font-semibold mt-0.5 ${asset.visibility === 'private' ? 'text-[#6D28D9]' : 'text-emerald-700'}`}>
                       {asset.visibility === 'private' ? 'Private (Auth)' : 'Public (Proxy)'}
                     </p>
-                    <p className="text-[10px] text-[#68738A]">{asset.storageProvider}</p>
+                    <p className="text-[10px] text-[#6B7280]">{asset.storageProvider}</p>
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <p className="font-mono-data text-[#071B63]">{formatBytes(asset.fileSize)}</p>
-                    <p className="text-[11px] text-[#68738A]">{asset.mimeType}</p>
+                    <p className="font-mono-data text-[#111827]">{formatBytes(asset.fileSize)}</p>
+                    <p className="text-[11px] text-[#6B7280]">{asset.mimeType}</p>
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <p className="text-[#17213A]">{formatDate(asset.uploadedAt)}</p>
-                    <p className="font-mono-data text-[10px] text-[#68738A] truncate max-w-[120px]" title={asset.uploadedBy}>
+                    <p className="text-[#111827]">{formatDate(asset.uploadedAt)}</p>
+                    <p className="font-mono-data text-[10px] text-[#6B7280] truncate max-w-[120px]" title={asset.uploadedBy}>
                       UID: {asset.uploadedBy}
                     </p>
                   </td>
@@ -1014,7 +1014,7 @@ export const AdminMediaManagerModule: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void handleOpenPreview(asset)}
-                      className="p-1.5 text-[#1554C7] hover:bg-[#F5F7FC] rounded"
+                      className="p-1.5 text-[#3156A6] hover:bg-[#F1F2F4] rounded"
                       title="Preview"
                     >
                       <Eye className="w-4 h-4 inline" />
@@ -1022,7 +1022,7 @@ export const AdminMediaManagerModule: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void handleDownload(asset)}
-                      className="p-1.5 text-[#071B63] hover:bg-[#F5F7FC] rounded"
+                      className="p-1.5 text-[#111827] hover:bg-[#F1F2F4] rounded"
                       title="Download (signed URL)"
                     >
                       <Download className="w-4 h-4 inline" />
@@ -1031,7 +1031,7 @@ export const AdminMediaManagerModule: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => copyText(asset.publicUrl || '', 'Public media URL')}
-                        className="p-1.5 text-[#071B63] hover:bg-[#F5F7FC] rounded"
+                        className="p-1.5 text-[#111827] hover:bg-[#F1F2F4] rounded"
                         title="Copy public URL"
                       >
                         <Copy className="w-4 h-4 inline" />
@@ -1042,7 +1042,7 @@ export const AdminMediaManagerModule: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setEditing(asset)}
-                          className="p-1.5 text-slate-600 hover:text-[#071B63] rounded"
+                          className="p-1.5 text-slate-600 hover:text-[#111827] rounded"
                           title="Edit metadata"
                         >
                           <Pencil className="w-4 h-4 inline" />
@@ -1054,7 +1054,7 @@ export const AdminMediaManagerModule: React.FC = () => {
                             setReplaceTarget(asset);
                             replaceInputRef.current?.click();
                           }}
-                          className="p-1.5 text-[#7025D6] hover:bg-[#F5F7FC] rounded"
+                          className="p-1.5 text-[#6D28D9] hover:bg-[#F1F2F4] rounded"
                           title="Replace file"
                         >
                           {replacingId === asset.id ? (
@@ -1083,7 +1083,7 @@ export const AdminMediaManagerModule: React.FC = () => {
             })}
             {filteredAssets.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-10 text-center text-[#68738A]">
+                <td colSpan={5} className="py-10 text-center text-[#6B7280]">
                   {r2Assets.length === 0
                     ? 'No Cloudflare R2 assets uploaded yet. Drag files into the upload zone above to begin.'
                     : 'No assets match the current search or filter criteria.'}
@@ -1097,31 +1097,31 @@ export const AdminMediaManagerModule: React.FC = () => {
       {/* Preview Modal */}
       {previewAsset && (
         <div
-          className="fixed inset-0 z-[130] flex items-center justify-center bg-[#041142]/75 p-4"
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-[#0B1220]/75 p-4"
           onClick={() => setPreviewAsset(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl bg-white rounded-xl border border-[#E4E9F2] p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-3xl bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-4 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#E4E9F2] pb-3">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
               <div className="min-w-0">
-                <h3 className="font-serif-display text-2xl font-semibold text-[#071B63] truncate">
+                <h3 className="font-serif-display text-2xl font-semibold text-[#111827] truncate">
                   {previewAsset.title}
                 </h3>
-                <p className="text-xs text-[#68738A]">
+                <p className="text-xs text-[#6B7280]">
                   {previewAsset.originalFilename} · {formatBytes(previewAsset.fileSize)} · {previewAsset.visibility}
                 </p>
               </div>
-              <button type="button" onClick={() => setPreviewAsset(null)} className="text-[#68738A] hover:text-[#071B63]">
+              <button type="button" onClick={() => setPreviewAsset(null)} className="text-[#6B7280] hover:text-[#111827]">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="min-h-[220px] flex items-center justify-center bg-[#F5F7FC] rounded-lg p-4 overflow-hidden">
+            <div className="min-h-[220px] flex items-center justify-center bg-[#F1F2F4] rounded-lg p-4 overflow-hidden">
               {previewLoading ? (
-                <Loader2 className="w-6 h-6 animate-spin text-[#1554C7]" />
+                <Loader2 className="w-6 h-6 animate-spin text-[#3156A6]" />
               ) : !previewSignedUrl ? (
-                <p className="text-xs text-[#68738A]">Unable to load preview.</p>
+                <p className="text-xs text-[#6B7280]">Unable to load preview.</p>
               ) : previewAsset.mimeType.startsWith('image/') ? (
                 <img
                   src={previewSignedUrl}
@@ -1139,7 +1139,7 @@ export const AdminMediaManagerModule: React.FC = () => {
                 <iframe
                   src={previewSignedUrl}
                   title={previewAsset.title}
-                  className="w-full h-[420px] rounded border border-[#E4E9F2]"
+                  className="w-full h-[420px] rounded border border-[#E5E7EB]"
                 />
               ) : (
                 <a
@@ -1159,15 +1159,15 @@ export const AdminMediaManagerModule: React.FC = () => {
       {/* Edit Metadata Modal */}
       {editing && (
         <div
-          className="fixed inset-0 z-[130] flex items-center justify-center bg-[#041142]/70 p-4"
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-[#0B1220]/70 p-4"
           onClick={() => setEditing(null)}
         >
           <form
             onSubmit={handleSaveEdit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-white rounded-xl border border-[#E4E9F2] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg bg-white rounded-xl border border-[#E5E7EB] p-6 space-y-4 shadow-2xl"
           >
-            <h3 className="font-serif-display text-2xl font-semibold text-[#071B63]">
+            <h3 className="font-serif-display text-2xl font-semibold text-[#111827]">
               Edit Asset Metadata
             </h3>
             <div>
