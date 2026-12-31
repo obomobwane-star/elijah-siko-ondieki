@@ -6,12 +6,16 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
+  Music2,
   Pause,
   Play,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import type { StoryRecord } from '../lib/types';
 import { formatNairobiDateTime, formatRelativeTime } from '../lib/communityHelpers';
+import { getFreeMusicTrack, musicEngine } from '../lib/musicLibrary';
 import { usePortal } from '../contexts/PortalContext';
 import { safeUrl } from '../lib/utils';
 
@@ -34,6 +38,8 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   const { locationNameBySlug, settings } = usePortal();
   const [index, setIndex] = useState(Math.max(0, Math.min(initialIndex, stories.length - 1)));
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [progress, setProgress] = useState(0);
   const [durationMs, setDurationMs] = useState(PHOTO_DURATION_MS);
 
@@ -41,6 +47,10 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastTickRef = useRef<number>(Date.now());
   const activeStory = stories[index];
+  const freeTrack = activeStory ? getFreeMusicTrack(activeStory.musicTrackId) : undefined;
+  const hasMusic = Boolean(activeStory?.musicUrl || freeTrack);
+  const musicLabel = activeStory?.musicTitle || freeTrack?.title || '';
+  const musicArtistLabel = activeStory?.musicArtist || freeTrack?.artist || '';
 
   const goNext = useCallback(() => {
     setProgress(0);
@@ -90,10 +100,11 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     return () => window.clearInterval(timer);
   }, [activeStory, paused, durationMs, goNext]);
 
-  // Sync video play/pause
+  // Sync video play/pause and mute
   useEffect(() => {
     const vid = videoRef.current;
     if (!vid) return;
+    vid.muted = muted;
     if (paused) {
       vid.pause();
     } else {
@@ -101,7 +112,46 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
         // Autoplay policy fallback — user can tap play/resume
       });
     }
-  }, [paused, activeStory?.id]);
+  }, [paused, muted, activeStory?.id]);
+
+  // Sync background music playback for attached free track or custom URL
+  useEffect(() => {
+    if (!activeStory || paused || muted || !hasMusic) {
+      musicEngine.stop();
+      return;
+    }
+    let cancelled = false;
+    setAutoplayBlocked(false);
+
+    if (activeStory.musicUrl) {
+      const cleanUrl = safeUrl(activeStory.musicUrl);
+      if (cleanUrl) {
+        void musicEngine.playAudioUrl(cleanUrl, `story:${activeStory.id}`, 0.45).then((ok) => {
+          if (!cancelled && !ok) setAutoplayBlocked(true);
+        });
+      }
+    } else if (freeTrack) {
+      const ok = musicEngine.playSynthTrack(freeTrack, 0.14);
+      if (!ok) setAutoplayBlocked(true);
+    }
+
+    return () => {
+      cancelled = true;
+      musicEngine.stop();
+    };
+  }, [activeStory?.id, activeStory?.musicUrl, freeTrack, hasMusic, paused, muted]);
+
+  const handleRetryAudio = () => {
+    if (!activeStory) return;
+    setMuted(false);
+    setAutoplayBlocked(false);
+    if (activeStory.musicUrl) {
+      const cleanUrl = safeUrl(activeStory.musicUrl);
+      if (cleanUrl) void musicEngine.playAudioUrl(cleanUrl, `story:${activeStory.id}`, 0.45);
+    } else if (freeTrack) {
+      musicEngine.playSynthTrack(freeTrack, 0.14);
+    }
+  };
 
   // Keyboard navigation
   useEffect(() => {
@@ -198,6 +248,26 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
             </Link>
 
             <div className="flex items-center gap-1.5 shrink-0">
+              {(hasMusic || activeStory.mediaType === 'video') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (autoplayBlocked && !muted) {
+                      handleRetryAudio();
+                    } else {
+                      setMuted((m) => !m);
+                    }
+                  }}
+                  aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+                  className="w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center"
+                >
+                  {muted || autoplayBlocked ? (
+                    <VolumeX className="w-4 h-4" />
+                  ) : (
+                    <Volume2 className="w-4 h-4" />
+                  )}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setPaused((p) => !p)}
@@ -227,6 +297,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                 poster={safeUrl(activeStory.thumbnailUrl) || undefined}
                 playsInline
                 autoPlay
+                muted={muted}
                 onLoadedMetadata={(e) => {
                   const dur = e.currentTarget.duration;
                   if (Number.isFinite(dur) && dur > 0) {
@@ -274,6 +345,27 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
             )}
             {activeStory.caption && (
               <p className="text-sm leading-relaxed text-white/95">{activeStory.caption}</p>
+            )}
+            {hasMusic && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (muted || autoplayBlocked) handleRetryAudio();
+                  else setMuted(true);
+                }}
+                className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-[11px] font-medium text-white max-w-full transition-colors"
+              >
+                <Music2 className="w-3.5 h-3.5 text-[#F4726B] shrink-0" />
+                <span className="truncate">
+                  {musicLabel}
+                  {musicArtistLabel ? ` · ${musicArtistLabel}` : ''}
+                </span>
+                {(muted || autoplayBlocked) && (
+                  <span className="text-[10px] text-[#F5ECD9] font-semibold shrink-0 ml-1">
+                    Tap for sound
+                  </span>
+                )}
+              </button>
             )}
             <p className="text-[10.5px] font-mono-data text-white/65 mt-2">
               Published: {formatNairobiDateTime(activeStory.createdAt)} · {index + 1} / {stories.length}

@@ -20,6 +20,7 @@ import {
   DEFAULT_LIKES_BASELINE,
   DEFAULT_LOVES_BASELINE,
   formatCompactCount,
+  getPostReactionBaseline,
   slugifyPublisherName,
   useCommunityCounts,
   type UnifiedFeedItem,
@@ -47,16 +48,14 @@ export const PublisherProfilePage: React.FC = () => {
   const officialSlug = slugifyPublisherName(settings.leaderName);
   const portraitSrc = safeUrl(settings.portraitUrl);
   const showBaselines = settings.showBaselineCounters !== false;
-  const likesBase = showBaselines
-    ? typeof settings.defaultLikesBaseline === 'number'
+  const likesFloor =
+    typeof settings.defaultLikesBaseline === 'number'
       ? settings.defaultLikesBaseline
-      : DEFAULT_LIKES_BASELINE
-    : 0;
-  const lovesBase = showBaselines
-    ? typeof settings.defaultLovesBaseline === 'number'
+      : DEFAULT_LIKES_BASELINE;
+  const lovesFloor =
+    typeof settings.defaultLovesBaseline === 'number'
       ? settings.defaultLovesBaseline
-      : DEFAULT_LOVES_BASELINE
-    : 0;
+      : DEFAULT_LOVES_BASELINE;
 
   const allItems = useMemo<UnifiedFeedItem[]>(() => {
     const unified = buildUnifiedFeedItems({
@@ -298,8 +297,16 @@ export const PublisherProfilePage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
             {activeList.map((item) => {
               const cover = item.media[0]?.url;
-              const totalLikes = likesBase + (actualLikesByKey[item.key] || 0);
-              const totalLoves = lovesBase + (actualLovesByKey[item.key] || 0);
+              const totalLikes =
+                getPostReactionBaseline(item.key, 'like', {
+                  minFloor: likesFloor,
+                  showBaseline: showBaselines,
+                }) + (actualLikesByKey[item.key] || 0);
+              const totalLoves =
+                getPostReactionBaseline(item.key, 'love', {
+                  minFloor: lovesFloor,
+                  showBaseline: showBaselines,
+                }) + (actualLovesByKey[item.key] || 0);
               const totalComments = commentCountByKey[item.key] || 0;
               return (
                 <Link

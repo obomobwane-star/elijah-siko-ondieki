@@ -543,6 +543,10 @@ export interface StoryRecord {
   thumbnailUrl?: string;
   caption?: string;
   locationSlug?: string;
+  musicTrackId?: string;
+  musicTitle?: string;
+  musicArtist?: string;
+  musicUrl?: string;
   isActive: boolean;
   expiresAt: unknown;
   createdAt: unknown;

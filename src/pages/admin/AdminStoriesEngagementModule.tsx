@@ -9,6 +9,7 @@ import {
   Heart,
   Image as ImageIcon,
   MessageCircle,
+  Music2,
   Play,
   Plus,
   Save,
@@ -26,13 +27,16 @@ import {
   deleteStory,
   formatCompactCount,
   formatNairobiDateTime,
+  getPostReactionBaseline,
   isStoryActiveAndUnexpired,
+  MIN_REACTION_BASELINE,
   setStoryActiveState,
   sortStoriesNewestFirst,
   useCommunityCounts,
 } from '../../lib/community';
 import { DEFAULT_SITE_SETTINGS } from '../../lib/baselineData';
 import { MediaUploadInput } from '../../components/MediaUploadInput';
+import { EMPTY_MUSIC_SELECTION, MusicPicker, type MusicSelection } from '../../components/MusicPicker';
 import { formatFirebaseError, safeUrl } from '../../lib/utils';
 import type { StoryRecord } from '../../lib/types';
 
@@ -72,20 +76,27 @@ export const AdminStoriesEngagementModule: React.FC = () => {
   const [expiryHours, setExpiryHours] = useState<number>(
     settings.storyExpiryHours || DEFAULT_STORY_EXPIRY_HOURS
   );
+  const [music, setMusic] = useState<MusicSelection>(EMPTY_MUSIC_SELECTION);
   const [creatingStory, setCreatingStory] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyStoryId, setBusyStoryId] = useState<string | null>(null);
 
-  // Engagement Baseline form state
+  // Engagement Baseline form state (enforced >= 400 floor)
   const [likesBaseline, setLikesBaseline] = useState<number>(
-    typeof settings.defaultLikesBaseline === 'number'
-      ? settings.defaultLikesBaseline
-      : DEFAULT_LIKES_BASELINE
+    Math.max(
+      MIN_REACTION_BASELINE,
+      typeof settings.defaultLikesBaseline === 'number'
+        ? settings.defaultLikesBaseline
+        : DEFAULT_LIKES_BASELINE
+    )
   );
   const [lovesBaseline, setLovesBaseline] = useState<number>(
-    typeof settings.defaultLovesBaseline === 'number'
-      ? settings.defaultLovesBaseline
-      : DEFAULT_LOVES_BASELINE
+    Math.max(
+      MIN_REACTION_BASELINE,
+      typeof settings.defaultLovesBaseline === 'number'
+        ? settings.defaultLovesBaseline
+        : DEFAULT_LOVES_BASELINE
+    )
   );
   const [defaultExpiry, setDefaultExpiry] = useState<number>(
     typeof settings.storyExpiryHours === 'number'
@@ -99,14 +110,20 @@ export const AdminStoriesEngagementModule: React.FC = () => {
 
   useEffect(() => {
     setLikesBaseline(
-      typeof settings.defaultLikesBaseline === 'number'
-        ? settings.defaultLikesBaseline
-        : DEFAULT_LIKES_BASELINE
+      Math.max(
+        MIN_REACTION_BASELINE,
+        typeof settings.defaultLikesBaseline === 'number'
+          ? settings.defaultLikesBaseline
+          : DEFAULT_LIKES_BASELINE
+      )
     );
     setLovesBaseline(
-      typeof settings.defaultLovesBaseline === 'number'
-        ? settings.defaultLovesBaseline
-        : DEFAULT_LOVES_BASELINE
+      Math.max(
+        MIN_REACTION_BASELINE,
+        typeof settings.defaultLovesBaseline === 'number'
+          ? settings.defaultLovesBaseline
+          : DEFAULT_LOVES_BASELINE
+      )
     );
     setDefaultExpiry(
       typeof settings.storyExpiryHours === 'number'
@@ -194,16 +211,21 @@ export const AdminStoriesEngagementModule: React.FC = () => {
         caption,
         locationSlug,
         expiryHours,
+        musicTrackId: music.musicTrackId || undefined,
+        musicTitle: music.musicTitle || undefined,
+        musicArtist: music.musicArtist || undefined,
+        musicUrl: music.musicUrl || undefined,
       });
       await logAudit(
         'create_story',
         'story',
         id,
-        `Published ${mediaType} story (${expiryHours}h expiry)${caption ? `: ${caption.slice(0, 60)}` : ''}`
+        `Published ${mediaType} story (${expiryHours}h expiry)${music.musicTitle ? ` with music "${music.musicTitle}"` : ''}${caption ? `: ${caption.slice(0, 60)}` : ''}`
       );
       setMediaUrl('');
       setThumbnailUrl('');
       setCaption('');
+      setMusic(EMPTY_MUSIC_SELECTION);
       setFeedback({
         tone: 'ok',
         text: `Story published and will remain active for ${expiryHours} hours.`,
@@ -259,8 +281,14 @@ export const AdminStoriesEngagementModule: React.FC = () => {
     setSavingSettings(true);
     setFeedback(null);
 
-    const safeLikes = Math.max(0, Math.min(1000000, Math.round(Number(likesBaseline) || 0)));
-    const safeLoves = Math.max(0, Math.min(1000000, Math.round(Number(lovesBaseline) || 0)));
+    const safeLikes = Math.max(
+      MIN_REACTION_BASELINE,
+      Math.min(1000000, Math.round(Number(likesBaseline) || MIN_REACTION_BASELINE))
+    );
+    const safeLoves = Math.max(
+      MIN_REACTION_BASELINE,
+      Math.min(1000000, Math.round(Number(lovesBaseline) || MIN_REACTION_BASELINE))
+    );
     const safeExpiry = Math.max(1, Math.min(720, Math.round(Number(defaultExpiry) || 24)));
 
     try {
@@ -502,6 +530,8 @@ export const AdminStoriesEngagementModule: React.FC = () => {
               </div>
             </div>
 
+            <MusicPicker value={music} onChange={setMusic} />
+
             <button
               type="submit"
               disabled={creatingStory}
@@ -578,6 +608,12 @@ export const AdminStoriesEngagementModule: React.FC = () => {
                         <p className="text-xs font-medium text-[#111827] line-clamp-2">
                           {story.caption || '(No caption)'}
                         </p>
+                        {(story.musicTitle || story.musicTrackId || story.musicUrl) && (
+                          <p className="inline-flex items-center gap-1 text-[11px] font-medium text-[#8B5CF6]">
+                            <Music2 className="w-3 h-3" />
+                            {story.musicTitle || 'Attached audio'}
+                          </p>
+                        )}
                         <p className="text-[11px] text-[#6B7280]">
                           Posted: {formatNairobiDateTime(story.createdAt) || 'Pending server time'}
                         </p>
@@ -646,18 +682,21 @@ export const AdminStoriesEngagementModule: React.FC = () => {
                 Display Baseline Settings
               </h2>
               <p className="text-xs text-[#6B7280] mt-1">
-                Baselines are stored separately in <code className="text-[11px] bg-[#F1F2F4] px-1.5 py-0.5 rounded">settings/site</code> and added only to public display totals. Real user reaction records are never fabricated or mixed into baseline fields.
+                Every post receives a unique, stable seeded starting count of at least{' '}
+                <strong>{MIN_REACTION_BASELINE}</strong> for both Likes and Loves. Real verified
+                member reactions add directly on top — no fake reaction records are ever written to
+                Firestore.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1.5">
-                  Default Likes Baseline
+                  Minimum Likes Floor (&ge; {MIN_REACTION_BASELINE})
                 </label>
                 <input
                   type="number"
-                  min={0}
+                  min={MIN_REACTION_BASELINE}
                   max={1000000}
                   disabled={!isSuperAdmin}
                   value={likesBaseline}
@@ -665,16 +704,19 @@ export const AdminStoriesEngagementModule: React.FC = () => {
                   className="w-full px-3.5 py-2.5 border border-[#E5E7EB] rounded-xl text-sm font-mono-data bg-white text-[#111827] disabled:bg-[#F1F2F4] min-h-[42px]"
                 />
                 <p className="text-[11px] text-[#9CA3AF] mt-1">
-                  Displays as <strong>{formatCompactCount(likesBaseline)}</strong> + verified likes
+                  Each post starts randomly between{' '}
+                  <strong>{formatCompactCount(Math.max(MIN_REACTION_BASELINE, likesBaseline))}</strong>{' '}
+                  and{' '}
+                  <strong>{formatCompactCount(Math.max(MIN_REACTION_BASELINE, likesBaseline) + 1450)}</strong>
                 </p>
               </div>
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1.5">
-                  Default Loves Baseline
+                  Minimum Loves Floor (&ge; {MIN_REACTION_BASELINE})
                 </label>
                 <input
                   type="number"
-                  min={0}
+                  min={MIN_REACTION_BASELINE}
                   max={1000000}
                   disabled={!isSuperAdmin}
                   value={lovesBaseline}
@@ -682,7 +724,10 @@ export const AdminStoriesEngagementModule: React.FC = () => {
                   className="w-full px-3.5 py-2.5 border border-[#E5E7EB] rounded-xl text-sm font-mono-data bg-white text-[#111827] disabled:bg-[#F1F2F4] min-h-[42px]"
                 />
                 <p className="text-[11px] text-[#9CA3AF] mt-1">
-                  Displays as <strong>{formatCompactCount(lovesBaseline)}</strong> + verified loves
+                  Each post starts randomly between{' '}
+                  <strong>{formatCompactCount(Math.max(MIN_REACTION_BASELINE, lovesBaseline))}</strong>{' '}
+                  and{' '}
+                  <strong>{formatCompactCount(Math.max(MIN_REACTION_BASELINE, lovesBaseline) + 1050)}</strong>
                 </p>
               </div>
               <div>
@@ -755,7 +800,7 @@ export const AdminStoriesEngagementModule: React.FC = () => {
                     <th className="py-3 px-3">Type</th>
                     <th className="py-3 px-3 text-right">Actual Likes</th>
                     <th className="py-3 px-3 text-right">Actual Loves</th>
-                    <th className="py-3 px-3 text-right">Configured Baseline</th>
+                    <th className="py-3 px-3 text-right">Seeded Baseline (&ge; {MIN_REACTION_BASELINE})</th>
                     <th className="py-3 px-3 text-right">Displayed Total</th>
                     <th className="py-3 pl-3 text-right">Comments</th>
                   </tr>
@@ -764,8 +809,14 @@ export const AdminStoriesEngagementModule: React.FC = () => {
                   {feedItems.slice(0, 60).map((item) => {
                     const actualLikes = actualLikesByKey[item.key] || 0;
                     const actualLoves = actualLovesByKey[item.key] || 0;
-                    const bLikes = showBaselines ? likesBaseline : 0;
-                    const bLoves = showBaselines ? lovesBaseline : 0;
+                    const bLikes = getPostReactionBaseline(item.key, 'like', {
+                      minFloor: likesBaseline,
+                      showBaseline: showBaselines,
+                    });
+                    const bLoves = getPostReactionBaseline(item.key, 'love', {
+                      minFloor: lovesBaseline,
+                      showBaseline: showBaselines,
+                    });
                     const cCount = commentCountByKey[item.key] || 0;
                     return (
                       <tr key={item.key} className="hover:bg-[#FAF9F6]">

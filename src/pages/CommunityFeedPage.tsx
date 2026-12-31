@@ -6,9 +6,13 @@ import {
   ChevronRight,
   Compass,
   Images,
+  Music2,
+  Pause,
+  Play,
   PlaySquare,
   Search,
   UserRound,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { usePortal } from '../contexts/PortalContext';
@@ -18,6 +22,7 @@ import {
   useCommunityCounts,
   type UnifiedFeedItem,
 } from '../lib/community';
+import { FREE_MUSIC_TRACKS, musicEngine } from '../lib/musicLibrary';
 import { FeedCard } from '../components/FeedCard';
 import { StoriesBar } from '../components/StoriesBar';
 import { Reveal } from '../components/MotionPrimitives';
@@ -45,7 +50,29 @@ export const CommunityFeedPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(8);
   const [lightbox, setLightbox] = useState<{ item: UnifiedFeedItem; index: number } | null>(null);
+  const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
+  const [showMobileMusic, setShowMobileMusic] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      musicEngine.stop();
+    };
+  }, []);
+
+  const handleToggleFeedMusic = (trackId: string) => {
+    if (playingTrackId === trackId) {
+      musicEngine.stop();
+      setPlayingTrackId(null);
+      return;
+    }
+    const found = FREE_MUSIC_TRACKS.find((t) => t.id === trackId);
+    if (!found) return;
+    const ok = musicEngine.playSynthTrack(found, 0.12);
+    setPlayingTrackId(ok ? trackId : null);
+  };
+
+  const activeFeedTrack = FREE_MUSIC_TRACKS.find((t) => t.id === playingTrackId) || null;
 
   const allItems = useMemo(
     () =>
@@ -147,6 +174,78 @@ export const CommunityFeedPage: React.FC = () => {
 
           {/* Instagram-Style Circular Stories Bar */}
           <StoriesBar />
+
+          {/* Mobile Free Background Music Toggle (Off by Default) */}
+          <div className="lg:hidden bg-white border border-[#E5E7EB] rounded-2xl p-3 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowMobileMusic((prev) => !prev)}
+                className="flex items-center gap-2 min-w-0 text-left flex-1"
+              >
+                <span className="w-8 h-8 rounded-full ig-gradient text-white flex items-center justify-center shrink-0">
+                  <Music2 className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#111827] truncate">
+                    {activeFeedTrack ? `Playing: ${activeFeedTrack.title}` : 'Free Background Music'}
+                  </p>
+                  <p className="text-[10.5px] text-[#6B7280]">
+                    {activeFeedTrack ? activeFeedTrack.mood : 'Tap to choose an optional soundtrack'}
+                  </p>
+                </div>
+              </button>
+              {activeFeedTrack && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    musicEngine.stop();
+                    setPlayingTrackId(null);
+                  }}
+                  aria-label="Stop music"
+                  className="w-8 h-8 rounded-full bg-[#F1F2F4] text-[#111827] flex items-center justify-center shrink-0"
+                >
+                  <VolumeX className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+            {showMobileMusic && (
+              <div className="mt-3 pt-3 border-t border-[#F1F2F4] grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-52 overflow-y-auto">
+                {FREE_MUSIC_TRACKS.map((track) => {
+                  const playing = playingTrackId === track.id;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      onClick={() => handleToggleFeedMusic(track.id)}
+                      className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl border text-left transition-colors ${
+                        playing
+                          ? 'bg-[#FAF5FF] border-[#8B5CF6]'
+                          : 'bg-[#FAF9F6] border-[#E5E7EB]'
+                      }`}
+                    >
+                      <span
+                        className="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: track.accentColor }}
+                      >
+                        {playing ? (
+                          <Pause className="w-3 h-3" />
+                        ) : (
+                          <Play className="w-3 h-3 ml-0.5 fill-white" />
+                        )}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[11.5px] font-semibold text-[#111827] truncate">
+                          {track.title}
+                        </span>
+                        <span className="block text-[10px] text-[#6B7280]">{track.mood}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           {/* Filter Bar & Search */}
           <div className="bg-white border border-[#E5E7EB] rounded-2xl p-3 sm:p-4 space-y-3 shadow-sm">
@@ -340,6 +439,69 @@ export const CommunityFeedPage: React.FC = () => {
                     <p className="text-xs text-[#6B7280] truncate">Bio &amp; chronological posts</p>
                   </div>
                 </Link>
+              </div>
+            </div>
+
+            {/* Free Background Music Mini-Player (Off by Default) */}
+            <div className="bg-white border border-[#E5E7EB] rounded-3xl p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-[#111827] inline-flex items-center gap-2">
+                  <Music2 className="w-4 h-4 text-[#8B5CF6]" />
+                  Free Music
+                </h2>
+                {activeFeedTrack && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      musicEngine.stop();
+                      setPlayingTrackId(null);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6B7280] hover:text-[#111827]"
+                  >
+                    <VolumeX className="w-3.5 h-3.5" /> Mute
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-[#6B7280]">
+                {activeFeedTrack
+                  ? `Now playing: ${activeFeedTrack.title} · ${activeFeedTrack.mood}`
+                  : 'Optional royalty-free background loops while you browse.'}
+              </p>
+              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                {FREE_MUSIC_TRACKS.map((track) => {
+                  const playing = playingTrackId === track.id;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      onClick={() => handleToggleFeedMusic(track.id)}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-colors ${
+                        playing
+                          ? 'bg-[#FAF5FF] border-[#8B5CF6] shadow-sm'
+                          : 'bg-[#FAF9F6] border-transparent hover:border-[#E5E7EB]'
+                      }`}
+                    >
+                      <span
+                        className="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: track.accentColor }}
+                      >
+                        {playing ? (
+                          <Pause className="w-3 h-3" />
+                        ) : (
+                          <Play className="w-3 h-3 ml-0.5 fill-white" />
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-semibold text-[#111827] truncate">
+                          {track.title}
+                        </span>
+                        <span className="block text-[10px] text-[#6B7280] truncate">
+                          {track.mood} · {track.durationLabel}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

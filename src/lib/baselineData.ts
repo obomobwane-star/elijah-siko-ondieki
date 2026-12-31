@@ -325,8 +325,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     'Official public information and geographical development portal documenting verified community records across Mecheo, Ekerubo, and Esise locations.',
   footerCopyright: 'Hon. Elijah Siko Ondieki — Esise Ward Leadership Portfolio',
   navLabels: { ...DEFAULT_NAV_LABELS },
-  defaultLikesBaseline: 1100,
-  defaultLovesBaseline: 860,
+  defaultLikesBaseline: 400,
+  defaultLovesBaseline: 400,
   storyExpiryHours: 24,
   showBaselineCounters: true,
   socialLinks: {

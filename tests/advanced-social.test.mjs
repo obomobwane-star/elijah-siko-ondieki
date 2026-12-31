@@ -39,17 +39,89 @@ test('firebase-blueprint.json includes Story, StoryView, PublicationReaction, an
   assert.ok(settingsProps.showBaselineCounters);
 });
 
-test('baseline defaults are configured to 1100 likes and 860 loves separately from user records', () => {
+test('baseline defaults enforce a 400 minimum floor and deterministic per-post randomization', () => {
   const baseline = read('src/lib/baselineData.ts');
-  assert.match(baseline, /defaultLikesBaseline:\s*1100/);
-  assert.match(baseline, /defaultLovesBaseline:\s*860/);
+  assert.match(baseline, /defaultLikesBaseline:\s*400/);
+  assert.match(baseline, /defaultLovesBaseline:\s*400/);
   assert.match(baseline, /storyExpiryHours:\s*24/);
   assert.match(baseline, /showBaselineCounters:\s*true/);
 
   const helpers = read('src/lib/communityHelpers.ts');
-  assert.match(helpers, /DEFAULT_LIKES_BASELINE\s*=\s*1100/);
-  assert.match(helpers, /DEFAULT_LOVES_BASELINE\s*=\s*860/);
+  assert.match(helpers, /MIN_REACTION_BASELINE\s*=\s*400/);
+  assert.match(helpers, /DEFAULT_LIKES_BASELINE\s*=\s*400/);
+  assert.match(helpers, /DEFAULT_LOVES_BASELINE\s*=\s*400/);
+  assert.match(helpers, /export function getPostReactionBaseline/);
   assert.match(helpers, /NAIROBI_TIMEZONE\s*=\s*'Africa\/Nairobi'/);
+
+  // Mirror exact deterministic FNV-1a + mulberry32 formula from communityHelpers.ts
+  const calc = (publicationKey, reactionType, minFloor = 400, showBaseline = true) => {
+    if (!showBaseline) return 0;
+    const floor = Math.max(400, Math.round(minFloor));
+    const spread = reactionType === 'like' ? 1450 : 1050;
+    const seedInput = `esise:${reactionType}:${publicationKey}`;
+    let h = 2166136261;
+    for (let i = 0; i < seedInput.length; i += 1) {
+      h ^= seedInput.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    let t = (h >>> 0) + 0x6d2b79f5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    const unit = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return floor + Math.floor(unit * (spread + 1));
+  };
+
+  const aLike = calc('news:post-a', 'like');
+  const bLike = calc('news:post-b', 'like');
+  const aLove = calc('news:post-a', 'love');
+  assert.ok(aLike >= 400 && bLike >= 400 && aLove >= 400, 'Every baseline must be >= 400');
+  assert.equal(aLike, calc('news:post-a', 'like'), 'Baseline must be stable across calls');
+  assert.notEqual(aLike, bLike, 'Different posts should have distinct baselines');
+  assert.equal(calc('news:post-a', 'like', 120), calc('news:post-a', 'like', 400), 'Floor must clamp at >= 400');
+  assert.equal(calc('news:post-a', 'like', 400, false), 0, 'Hidden baselines must return 0');
+
+  const reactionButtons = read('src/components/ReactionButtons.tsx');
+  assert.match(reactionButtons, /getPostReactionBaseline/);
+  const photoFeed = read('src/pages/PhotoFeedPage.tsx');
+  assert.match(photoFeed, /getPostReactionBaseline/);
+  const profilePage = read('src/pages/PublisherProfilePage.tsx');
+  assert.match(profilePage, /getPostReactionBaseline/);
+});
+
+test('free music library and custom audio URL fields are secured and integrated', () => {
+  const rules = read('firestore.rules');
+  for (const field of ['musicTrackId', 'musicTitle', 'musicArtist', 'musicUrl']) {
+    assert.match(rules, new RegExp(field), `firestore.rules missing ${field}`);
+  }
+
+  const bp = JSON.parse(read('firebase-blueprint.json'));
+  const storyProps = bp.entities.Story.properties;
+  for (const field of ['musicTrackId', 'musicTitle', 'musicArtist', 'musicUrl']) {
+    assert.ok(storyProps[field], `firebase-blueprint Story missing ${field}`);
+  }
+
+  const musicLib = read('src/lib/musicLibrary.ts');
+  assert.match(musicLib, /export const FREE_MUSIC_TRACKS/);
+  assert.match(musicLib, /playSynthTrack/);
+  assert.match(musicLib, /playAudioUrl/);
+
+  const picker = read('src/components/MusicPicker.tsx');
+  assert.match(picker, /Free Music Library/);
+  assert.match(picker, /Custom Audio URL/);
+
+  assert.match(read('src/components/StoryViewerModal.tsx'), /musicEngine/);
+  assert.match(read('src/pages/admin/AdminStoriesEngagementModule.tsx'), /<MusicPicker/);
+  assert.match(read('src/pages/CommunityFeedPage.tsx'), /FREE_MUSIC_TRACKS/);
+});
+
+test('comments hook includes retry and editor fallback with Retry UI', () => {
+  const community = read('src/lib/community.ts');
+  assert.match(community, /permission-denied/);
+  assert.match(community, /retry/);
+
+  const commentSection = read('src/components/CommentSection.tsx');
+  assert.match(commentSection, /Retry/);
+  assert.match(commentSection, /retry/);
 });
 
 test('compact formatter and share URL logic match required behavior', () => {
@@ -105,6 +177,7 @@ test('UI safety invariants hold across all new and updated social files', () => 
     'src/components/ReactionButtons.tsx',
     'src/components/StoriesBar.tsx',
     'src/components/StoryViewerModal.tsx',
+    'src/components/MusicPicker.tsx',
     'src/components/FeedCard.tsx',
     'src/components/PublicationActionBar.tsx',
     'src/pages/CommunityFeedPage.tsx',

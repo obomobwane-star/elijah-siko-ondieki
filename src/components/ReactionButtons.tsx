@@ -3,9 +3,11 @@ import { motion } from 'framer-motion';
 import { Heart, ThumbsUp } from 'lucide-react';
 import { usePortal } from '../contexts/PortalContext';
 import {
+  buildPublicationKey,
   DEFAULT_LIKES_BASELINE,
   DEFAULT_LOVES_BASELINE,
   formatCompactCount,
+  getPostReactionBaseline,
   setPublicationReaction,
 } from '../lib/community';
 import type { PublicationType, ReactionType } from '../lib/types';
@@ -35,12 +37,15 @@ export const ReactionButtons: React.FC<ReactionButtonsProps> = ({
   const [burst, setBurst] = useState<ReactionType | null>(null);
 
   const showBaseline = settings.showBaselineCounters !== false;
-  const likesBaseline = showBaseline
-    ? (settings.defaultLikesBaseline ?? DEFAULT_LIKES_BASELINE)
-    : 0;
-  const lovesBaseline = showBaseline
-    ? (settings.defaultLovesBaseline ?? DEFAULT_LOVES_BASELINE)
-    : 0;
+  const pubKey = buildPublicationKey(publicationType, publicationId);
+  const likesBaseline = getPostReactionBaseline(pubKey, 'like', {
+    minFloor: settings.defaultLikesBaseline ?? DEFAULT_LIKES_BASELINE,
+    showBaseline,
+  });
+  const lovesBaseline = getPostReactionBaseline(pubKey, 'love', {
+    minFloor: settings.defaultLovesBaseline ?? DEFAULT_LOVES_BASELINE,
+    showBaseline,
+  });
 
   const effectiveReaction = optimistic === undefined ? activeReaction : optimistic;
 

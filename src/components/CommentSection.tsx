@@ -84,7 +84,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
 }) => {
   const { user, isEditor, openCommunityAuth, logAudit } = usePortal();
   const isVerifiedUser = Boolean(user && user.emailVerified);
-  const { comments: liveComments, loading, error } = usePublicationComments({
+  const { comments: liveComments, loading, error, retry } = usePublicationComments({
     publicationId,
     publicationType,
     isEditor,
@@ -657,7 +657,23 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
       )}
 
       {error && !loading && (
-        <p className="py-6 text-center text-xs text-red-500">{error}</p>
+        <div
+          role="alert"
+          className={`my-4 rounded-2xl border p-4 text-center space-y-2.5 ${
+            dark
+              ? 'bg-red-500/10 border-red-500/30 text-red-200'
+              : 'bg-red-50 border-red-200 text-red-800'
+          }`}
+        >
+          <p className="text-xs font-medium">{error}</p>
+          <button
+            type="button"
+            onClick={() => retry()}
+            className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-[#111827] hover:bg-[#3156A6] text-white text-[11px] font-semibold transition-colors min-h-[34px]"
+          >
+            Retry loading comments
+          </button>
+        </div>
       )}
 
       {!loading && !error && topLevel.length === 0 && (

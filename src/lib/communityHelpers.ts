@@ -36,10 +36,41 @@ export interface UnifiedFeedItem {
 
 export const MAX_COMMENT_LENGTH = 2000;
 export const MAX_REPORT_REASON_LENGTH = 500;
-export const DEFAULT_LIKES_BASELINE = 1100;
-export const DEFAULT_LOVES_BASELINE = 860;
+export const MIN_REACTION_BASELINE = 400;
+export const DEFAULT_LIKES_BASELINE = 400;
+export const DEFAULT_LOVES_BASELINE = 400;
 export const DEFAULT_STORY_EXPIRY_HOURS = 24;
 export const NAIROBI_TIMEZONE = 'Africa/Nairobi';
+
+/**
+ * Deterministic per-post pseudo-random baseline starting at least at `minFloor` (>= 400).
+ * Unique per post and reaction type, stable across reloads and devices, and kept strictly
+ * separate from verified Firestore reaction records.
+ */
+export function getPostReactionBaseline(
+  publicationKey: string,
+  reactionType: 'like' | 'love',
+  options?: { minFloor?: number; showBaseline?: boolean }
+): number {
+  if (options?.showBaseline === false) return 0;
+  const rawFloor = typeof options?.minFloor === 'number' && Number.isFinite(options.minFloor)
+    ? Math.round(options.minFloor)
+    : MIN_REACTION_BASELINE;
+  const floor = Math.max(MIN_REACTION_BASELINE, rawFloor);
+  const spread = reactionType === 'like' ? 1450 : 1050;
+  const seedInput = `esise:${reactionType}:${publicationKey}`;
+  let h = 2166136261;
+  for (let i = 0; i < seedInput.length; i += 1) {
+    h ^= seedInput.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  // Final avalanche mix (mulberry32-style) so adjacent IDs scatter evenly
+  let t = (h >>> 0) + 0x6d2b79f5;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  const unit = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  return floor + Math.floor(unit * (spread + 1));
+}
 
 export function formatCompactCount(rawValue: number): string {
   const n = Math.max(0, Math.round(Number.isFinite(rawValue) ? rawValue : 0));

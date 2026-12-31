@@ -623,6 +623,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'publisherId', 'publisherName', 'publisherAvatarUrl', 'publisherVerified',
           'mediaType', 'mediaUrl', 'thumbnailUrl', 'caption', 'locationSlug',
+          'musicTrackId', 'musicTitle', 'musicArtist', 'musicUrl',
           'isActive', 'expiresAt', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.publisherId)
@@ -639,6 +640,10 @@ service cloud.firestore {
         && isOptUrl(data, 'thumbnailUrl')
         && isOptString(data, 'caption', 400)
         && isOptString(data, 'locationSlug', 80)
+        && isOptString(data, 'musicTrackId', 80)
+        && isOptString(data, 'musicTitle', 120)
+        && isOptString(data, 'musicArtist', 120)
+        && isOptUrl(data, 'musicUrl')
         && data.isActive is bool
         && data.expiresAt is timestamp
         && data.createdAt is timestamp

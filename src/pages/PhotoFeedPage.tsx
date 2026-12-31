@@ -20,6 +20,7 @@ import {
   DEFAULT_LOVES_BASELINE,
   formatCompactCount,
   formatRelativeTime,
+  getPostReactionBaseline,
   isNewsPubliclyFeedEligible,
   useCommunityCounts,
 } from '../lib/community';
@@ -55,16 +56,14 @@ export const PhotoFeedPage: React.FC = () => {
   const [sharePost, setSharePost] = useState<PhotoPublicationPost | null>(null);
 
   const showBaselines = settings.showBaselineCounters !== false;
-  const likesBase = showBaselines
-    ? typeof settings.defaultLikesBaseline === 'number'
+  const likesFloor =
+    typeof settings.defaultLikesBaseline === 'number'
       ? settings.defaultLikesBaseline
-      : DEFAULT_LIKES_BASELINE
-    : 0;
-  const lovesBase = showBaselines
-    ? typeof settings.defaultLovesBaseline === 'number'
+      : DEFAULT_LIKES_BASELINE;
+  const lovesFloor =
+    typeof settings.defaultLovesBaseline === 'number'
       ? settings.defaultLovesBaseline
-      : DEFAULT_LOVES_BASELINE
-    : 0;
+      : DEFAULT_LOVES_BASELINE;
 
   const posts = useMemo<PhotoPublicationPost[]>(() => {
     const result: PhotoPublicationPost[] = [];
@@ -202,8 +201,16 @@ export const PhotoFeedPage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5">
             {posts.map((post) => {
               const cover = post.photos[0];
-              const countLikes = likesBase + (actualLikesByKey[post.key] || 0);
-              const countLoves = lovesBase + (actualLovesByKey[post.key] || 0);
+              const countLikes =
+                getPostReactionBaseline(post.key, 'like', {
+                  minFloor: likesFloor,
+                  showBaseline: showBaselines,
+                }) + (actualLikesByKey[post.key] || 0);
+              const countLoves =
+                getPostReactionBaseline(post.key, 'love', {
+                  minFloor: lovesFloor,
+                  showBaseline: showBaselines,
+                }) + (actualLovesByKey[post.key] || 0);
               const countComments = commentCountByKey[post.key] || 0;
               return (
                 <button

@@ -268,6 +268,10 @@ export async function createStory(params: {
   thumbnailUrl?: string;
   caption?: string;
   locationSlug?: string;
+  musicTrackId?: string;
+  musicTitle?: string;
+  musicArtist?: string;
+  musicUrl?: string;
   expiryHours?: number;
 }): Promise<string> {
   const storyId = makeDocId('sty');
@@ -292,6 +296,11 @@ export async function createStory(params: {
   if (safeThumb) payload.thumbnailUrl = safeThumb;
   if (params.caption?.trim()) payload.caption = params.caption.trim().slice(0, 400);
   if (params.locationSlug?.trim()) payload.locationSlug = params.locationSlug.trim().slice(0, 80);
+  if (params.musicTrackId?.trim()) payload.musicTrackId = params.musicTrackId.trim().slice(0, 80);
+  if (params.musicTitle?.trim()) payload.musicTitle = params.musicTitle.trim().slice(0, 120);
+  if (params.musicArtist?.trim()) payload.musicArtist = params.musicArtist.trim().slice(0, 120);
+  const safeMusic = safeUrl(params.musicUrl || undefined);
+  if (safeMusic) payload.musicUrl = safeMusic;
 
   await setDoc(doc(db, 'stories', storyId), payload);
   return storyId;
@@ -549,6 +558,7 @@ export function usePublicationComments(params: {
   const [ownComments, setOwnComments] = useState<CommentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     if (!publicationId) {
@@ -557,55 +567,107 @@ export function usePublicationComments(params: {
       setLoading(false);
       return;
     }
+
+    let cancelled = false;
+    let activeBaseUnsub: (() => void) | undefined;
+    let activeOwnUnsub: (() => void) | undefined;
+
     setLoading(true);
     setError(null);
 
-    const baseQ = isEditor
-      ? query(
-          collection(db, 'comments'),
-          where('publicationId', '==', publicationId),
-          where('publicationType', '==', publicationType),
-          limit(200)
-        )
-      : query(
-          collection(db, 'comments'),
-          where('publicationId', '==', publicationId),
-          where('publicationType', '==', publicationType),
-          where('status', '==', 'published'),
-          limit(200)
-        );
+    const mapAndFilter = (docs: Array<{ id: string; data: () => unknown }>): CommentRecord[] =>
+      docs
+        .map((d) => ({ id: d.id, ...(d.data() as Omit<CommentRecord, 'id'>) }))
+        .filter((c) => !c.publicationType || c.publicationType === publicationType);
 
-    const unsubBase = onSnapshot(
-      baseQ,
-      (snap) => {
-        setPublicComments(
-          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CommentRecord, 'id'>) }))
-        );
-        setLoading(false);
-      },
-      () => {
-        setError('Unable to load comments right now.');
-        setLoading(false);
+    const formatLoadError = (err: unknown): string => {
+      const code = typeof err === 'object' && err !== null ? (err as { code?: string }).code || '' : '';
+      const msg = err instanceof Error ? err.message : String(err || '');
+      if (code === 'permission-denied' || msg.includes('Missing or insufficient permissions')) {
+        return 'Comments could not be loaded because Firestore security rules for the comments collection are not yet deployed on the database.';
       }
-    );
+      if (code === 'failed-precondition') {
+        return 'Comments need a Firestore index or rule update before loading. Please tap Retry in a moment.';
+      }
+      if (code === 'unavailable' || msg.toLowerCase().includes('offline')) {
+        return 'Cannot reach the comments service right now. Please check your internet connection and tap Retry.';
+      }
+      return 'Unable to load comments right now. Please tap Retry.';
+    };
 
-    let unsubOwn: (() => void) | undefined;
+    const attachPublicQuery = () => {
+      // Uses minimal 2-field filter (publicationId + status=='published') matching security rules strictly
+      const publicQ = query(
+        collection(db, 'comments'),
+        where('publicationId', '==', publicationId),
+        where('status', '==', 'published'),
+        limit(200)
+      );
+
+      activeBaseUnsub = onSnapshot(
+        publicQ,
+        (snap) => {
+          if (cancelled) return;
+          setPublicComments(mapAndFilter(snap.docs));
+          setError(null);
+          setLoading(false);
+        },
+        (err) => {
+          if (cancelled) return;
+          console.error('[comments] public query error:', err);
+          setError(formatLoadError(err));
+          setLoading(false);
+        }
+      );
+    };
+
+    if (isEditor) {
+      const editorQ = query(
+        collection(db, 'comments'),
+        where('publicationId', '==', publicationId),
+        limit(200)
+      );
+      activeBaseUnsub = onSnapshot(
+        editorQ,
+        (snap) => {
+          if (cancelled) return;
+          setPublicComments(mapAndFilter(snap.docs));
+          setError(null);
+          setLoading(false);
+        },
+        (err) => {
+          if (cancelled) return;
+          const code = typeof err === 'object' && err !== null ? (err as { code?: string }).code || '' : '';
+          // If editor role check failed in rules (e.g., claim propagation lag), fall back seamlessly to published comments
+          if (code === 'permission-denied') {
+            activeBaseUnsub?.();
+            attachPublicQuery();
+            return;
+          }
+          console.error('[comments] editor query error:', err);
+          setError(formatLoadError(err));
+          setLoading(false);
+        }
+      );
+    } else {
+      attachPublicQuery();
+    }
+
     if (!isEditor && userUid) {
       const ownQ = query(
         collection(db, 'comments'),
         where('publicationId', '==', publicationId),
-        where('publicationType', '==', publicationType),
         where('userId', '==', userUid),
         limit(100)
       );
-      unsubOwn = onSnapshot(
+      activeOwnUnsub = onSnapshot(
         ownQ,
         (snap) => {
-          setOwnComments(
-            snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CommentRecord, 'id'>) }))
-          );
+          if (cancelled) return;
+          setOwnComments(mapAndFilter(snap.docs));
         },
         () => {
+          if (cancelled) return;
           setOwnComments([]);
         }
       );
@@ -614,10 +676,11 @@ export function usePublicationComments(params: {
     }
 
     return () => {
-      unsubBase();
-      if (unsubOwn) unsubOwn();
+      cancelled = true;
+      activeBaseUnsub?.();
+      activeOwnUnsub?.();
     };
-  }, [publicationId, publicationType, isEditor, userUid]);
+  }, [publicationId, publicationType, isEditor, userUid, retryTick]);
 
   const comments = useMemo(() => {
     const merged = new Map<string, CommentRecord>();
@@ -628,5 +691,7 @@ export function usePublicationComments(params: {
     );
   }, [publicComments, ownComments]);
 
-  return { comments, loading, error };
+  const retry = () => setRetryTick((t) => t + 1);
+
+  return { comments, loading, error, retry };
 }
