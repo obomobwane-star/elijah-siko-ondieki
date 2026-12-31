@@ -508,7 +508,12 @@ export function findAssetUsageReferences(
     }
   }
   for (const n of data.newsArticles) {
-    if (matches(n.coverImageUrl) || matches(n.videoUrl) || n.galleryImageUrls?.some(matches)) {
+    if (
+      matches(n.coverImageUrl) ||
+      matches(n.videoUrl) ||
+      n.galleryImageUrls?.some(matches) ||
+      n.galleryMedia?.some((m) => matches(m.url) || matches(m.objectKey))
+    ) {
       refs.push(`News: ${n.title}`);
     }
   }

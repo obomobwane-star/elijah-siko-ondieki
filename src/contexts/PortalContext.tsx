@@ -69,6 +69,8 @@ interface PortalContextValue {
   userAccount: UserAccount | null;
   accountSuspended: boolean;
   effectiveRole: UserRole | null;
+  roleSource: 'bootstrap' | 'claim' | 'firestore' | 'none';
+  tokenEmailVerified: boolean | null;
   isSuperAdmin: boolean;
   isEditor: boolean;
   isStaff: boolean;
@@ -109,6 +111,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [user, setUser] = useState<User | null>(null);
   const [userAccount, setUserAccount] = useState<UserAccount | null>(null);
   const [tokenRole, setTokenRole] = useState<UserRole | null>(null);
+  const [tokenEmailVerified, setTokenEmailVerified] = useState<boolean | null>(null);
   const [accountSuspended, setAccountSuspended] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState<string | null>(null);
@@ -136,12 +139,21 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       user.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()
   );
 
-  const effectiveRole: UserRole | null = useMemo(() => {
-    if (isBootstrapSuperAdmin) return 'super_admin';
-    if (user?.emailVerified && tokenRole === 'super_admin') return 'super_admin';
-    if (user?.emailVerified && userAccount && userAccount.active) return userAccount.role;
-    if (user?.emailVerified && tokenRole && !accountSuspended) return tokenRole;
-    return null;
+  const { effectiveRole, roleSource } = useMemo((): {
+    effectiveRole: UserRole | null;
+    roleSource: 'bootstrap' | 'claim' | 'firestore' | 'none';
+  } => {
+    if (isBootstrapSuperAdmin) return { effectiveRole: 'super_admin', roleSource: 'bootstrap' };
+    if (user?.emailVerified && tokenRole === 'super_admin') {
+      return { effectiveRole: 'super_admin', roleSource: 'claim' };
+    }
+    if (user?.emailVerified && userAccount && userAccount.active) {
+      return { effectiveRole: userAccount.role, roleSource: 'firestore' };
+    }
+    if (user?.emailVerified && tokenRole && !accountSuspended) {
+      return { effectiveRole: tokenRole, roleSource: 'claim' };
+    }
+    return { effectiveRole: null, roleSource: 'none' };
   }, [isBootstrapSuperAdmin, user?.emailVerified, tokenRole, userAccount, accountSuspended]);
 
   const isSuperAdmin = effectiveRole === 'super_admin';
@@ -193,6 +205,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const readTokenRole = useCallback(async (nextUser: User, forceRefresh = false): Promise<UserRole | null> => {
     try {
       const tokenResult = await nextUser.getIdTokenResult(forceRefresh);
+      setTokenEmailVerified(tokenResult.claims.email_verified === true);
       const claimRole = tokenResult.claims.role;
       if (claimRole === 'super_admin' || claimRole === 'editor' || claimRole === 'contributor') {
         setTokenRole(claimRole);
@@ -202,18 +215,18 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return null;
     } catch {
       setTokenRole(null);
+      setTokenEmailVerified(null);
       return null;
     }
   }, []);
 
   const loadUserAccount = useCallback(async (nextUser: User, forceTokenRefresh = false) => {
+    const claimRole = await readTokenRole(nextUser, forceTokenRefresh);
     if (!nextUser.emailVerified) {
       setUserAccount(null);
-      setTokenRole(null);
       setAccountSuspended(false);
       return null;
     }
-    const claimRole = await readTokenRole(nextUser, forceTokenRefresh);
     try {
       const snap = await getDoc(doc(db, 'users', nextUser.uid));
       if (snap.exists()) {
@@ -246,6 +259,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!nextUser) {
         setUserAccount(null);
         setTokenRole(null);
+        setTokenEmailVerified(null);
         setAccountSuspended(false);
         setAuthReady(true);
         return;
@@ -526,6 +540,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     await signOut(auth);
     setUserAccount(null);
     setTokenRole(null);
+    setTokenEmailVerified(null);
     setAccountSuspended(false);
   }, []);
 
@@ -607,6 +622,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         userAccount,
         accountSuspended,
         effectiveRole,
+        roleSource,
+        tokenEmailVerified,
         isSuperAdmin,
         isEditor,
         isStaff,

@@ -1091,7 +1091,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
   const [form, setForm] = useState({
     title: '', caption: '', altText: '', url: '', album: '', locationSlug: 'mecheo',
     linkedEntityType: 'none' as 'none' | 'project' | 'news' | 'activity',
-    linkedEntityId: '', capturedDate: new Date().toISOString().slice(0, 10), isPublished: isEditor,
+    linkedEntityId: '', isPublished: isEditor,
   });
 
   const list = mediaItems.filter((m) => m.mediaType === filterType);
@@ -1102,7 +1102,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
       title: '', caption: '', altText: '', url: '', album: '',
       locationSlug: locations[0]?.slug || 'mecheo',
       linkedEntityType: 'none', linkedEntityId: '',
-      capturedDate: new Date().toISOString().slice(0, 10), isPublished: isEditor,
+      isPublished: isEditor,
     });
     setErr(null);
     setMsg(null);
@@ -1120,7 +1120,6 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
       locationSlug: m.locationSlug || 'ward-wide',
       linkedEntityType: m.linkedEntityType || 'none',
       linkedEntityId: m.linkedEntityId || '',
-      capturedDate: m.capturedDate || new Date().toISOString().slice(0, 10),
       isPublished: m.isPublished,
     });
     setErr(null);
@@ -1158,7 +1157,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
         locationSlug: form.locationSlug,
         linkedEntityType: form.linkedEntityType,
         linkedEntityId: form.linkedEntityId.trim().slice(0, 128),
-        capturedDate: form.capturedDate,
+        ...(existing?.capturedDate ? { capturedDate: existing.capturedDate } : {}),
         isPublished: isEditor ? form.isPublished : false,
         uploadedBy: existing?.uploadedBy || user.uid,
         createdAt: existing?.createdAt || new Date().toISOString(),
@@ -1223,9 +1222,8 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
             showPresets={filterType === 'photo'}
             maxMb={filterType === 'photo' ? 15 : 100}
           />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label className={labelCls}>Album</label><input className={inputCls} value={form.album} onChange={(e) => setForm({ ...form, album: e.target.value })} /></div>
-            <div><label className={labelCls}>Captured Date</label><input type="date" className={inputCls} value={form.capturedDate} onChange={(e) => setForm({ ...form, capturedDate: e.target.value })} /></div>
             <div><label className={labelCls}>Linked Content Type</label><select className={inputCls} value={form.linkedEntityType} onChange={(e) => setForm({ ...form, linkedEntityType: e.target.value as 'none' | 'project' | 'news' | 'activity' })}><option value="none">None</option><option value="project">Project</option><option value="news">News</option><option value="activity">Activity</option></select></div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1238,14 +1236,14 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
       )}
       <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Title</th><th className="py-3 px-4">Location</th><th className="py-3 px-4">Album</th><th className="py-3 px-4">Date</th><th className="py-3 px-4">Status</th><th className="py-3 px-4 text-right">Actions</th></tr></thead>
+          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Title</th><th className="py-3 px-4">Location</th><th className="py-3 px-4">Album</th><th className="py-3 px-4">Uploaded</th><th className="py-3 px-4">Status</th><th className="py-3 px-4 text-right">Actions</th></tr></thead>
           <tbody className="divide-y divide-[#E4E9F2]">
             {list.map((m) => (
               <tr key={m.id}>
                 <td className="py-3 px-4 font-medium text-[#071B63]">{m.title}</td>
                 <td className="py-3 px-4 text-slate-600">{locationNameBySlug(m.locationSlug)}</td>
                 <td className="py-3 px-4 text-slate-600">{m.album || '—'}</td>
-                <td className="py-3 px-4 text-xs">{m.capturedDate || '—'}</td>
+                <td className="py-3 px-4 text-xs">{m.createdAt ? m.createdAt.slice(0, 10) : '—'}</td>
                 <td className="py-3 px-4 text-xs">{m.isPublished ? 'Published' : 'Draft'}</td>
                 <td className="py-3 px-4 text-right whitespace-nowrap space-x-1">
                   {isEditor && <button type="button" onClick={() => openEdit(m)} className="p-1.5 text-slate-600 hover:text-[#071B63]" aria-label="Edit"><Pencil className="w-4 h-4 inline" /></button>}

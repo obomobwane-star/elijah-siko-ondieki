@@ -23,8 +23,9 @@ export function safeUrl(url?: string): string {
     trimmed.startsWith('http://') ||
     trimmed.startsWith('/src/assets/') ||
     trimmed.startsWith('/assets/') ||
-    (/^\/api\/r2\/media\?key=public(%2F|\/)[a-zA-Z0-9%._-]+$/.test(trimmed) &&
-      !trimmed.includes('..'))
+    (/^\/api\/r2\/media\?key=public(%2F|\/)[a-zA-Z0-9%._\/-]+$/.test(trimmed) &&
+      !trimmed.includes('..') &&
+      !trimmed.includes('//'))
   ) {
     return trimmed.slice(0, 1000);
   }
@@ -96,6 +97,87 @@ export function formatFirebaseError(error: unknown, fallback = 'Save failed.'): 
     return 'Upload timed out due to network issues. Please retry. [storage/retry-limit-exceeded]';
   }
   return code ? `${message} [${code}]` : message;
+}
+
+export interface AuthDiagnosticContext {
+  uid?: string | null;
+  emailVerified?: boolean | null;
+  tokenEmailVerified?: boolean | null;
+  role?: string | null;
+  roleSource?: string | null;
+  operation: string;
+  targetPath: string;
+}
+
+export interface StructuredFirebaseError {
+  code: string;
+  message: string;
+  uid: string;
+  emailVerified: string;
+  tokenEmailVerified: string;
+  role: string;
+  roleSource: string;
+  operation: string;
+  targetPath: string;
+  hint: string;
+}
+
+export function buildFirestoreDiagnostic(
+  error: unknown,
+  ctx: AuthDiagnosticContext
+): StructuredFirebaseError {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const rawMessage =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : 'Unknown database error';
+  const resolvedCode =
+    code ||
+    (rawMessage.includes('Missing or insufficient permissions')
+      ? 'permission-denied'
+      : 'unknown');
+
+  let hint = 'Review the fields below and retry.';
+  if (resolvedCode === 'permission-denied') {
+    if (ctx.emailVerified === false || ctx.tokenEmailVerified === false) {
+      hint =
+        'Your Firebase ID token does not yet show a verified email. Complete email verification, then click Refresh Session / Sign In again.';
+    } else if (!ctx.role || ctx.role === 'none') {
+      hint =
+        'No active super_admin, editor, or contributor role was recognized for this UID. Confirm your users/{uid} document is active or your custom role claim is set.';
+    } else {
+      hint =
+        'Your account is verified, so Firestore likely rejected a field validation rule (required field, length cap, invalid URL, immutable createdAt, or unexpected field) or outdated rules are deployed.';
+    }
+  } else if (resolvedCode === 'unauthenticated') {
+    hint = 'Your sign-in session expired. Sign in again and retry.';
+  } else if (resolvedCode === 'invalid-argument') {
+    hint = 'One or more fields have an invalid data type or format.';
+  }
+
+  return {
+    code: resolvedCode,
+    message: formatFirebaseError(error),
+    uid: ctx.uid || 'signed-out',
+    emailVerified:
+      ctx.emailVerified === true ? 'true' : ctx.emailVerified === false ? 'false' : 'unknown',
+    tokenEmailVerified:
+      ctx.tokenEmailVerified === true
+        ? 'true'
+        : ctx.tokenEmailVerified === false
+          ? 'false'
+          : 'unknown',
+    role: ctx.role || 'none',
+    roleSource: ctx.roleSource || 'none',
+    operation: ctx.operation,
+    targetPath: ctx.targetPath,
+    hint,
+  };
 }
 
 export function getVideoEmbedUrl(url?: string): string | null {

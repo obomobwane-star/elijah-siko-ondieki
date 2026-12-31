@@ -24,7 +24,10 @@ service cloud.firestore {
     }
 
     function isBootstrapSuperAdmin() {
-      return isSignedIn() && request.auth.token.email == 'mosiriagrow@gmail.com';
+      return isSignedIn()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'mosiriagrow@gmail.com';
     }
 
     function userDocExists() {
@@ -40,7 +43,10 @@ service cloud.firestore {
     }
 
     function hasRoleClaim(roleName) {
-      return isSignedIn() && ('role' in request.auth.token) && request.auth.token.role == roleName;
+      return isSignedIn()
+        && ('role' in request.auth.token)
+        && request.auth.token.role is string
+        && request.auth.token.role == roleName;
     }
 
     function isSuperAdmin() {
@@ -77,6 +83,14 @@ service cloud.firestore {
       return !(key in data) || (data[key] is list && data[key].size() <= maxItems && (data[key].size() == 0 || data[key][0] is string));
     }
 
+    function isIsoOrTimestamp(val) {
+      return (val is string && val.size() <= 40) || (val is timestamp);
+    }
+
+    function isOptIsoOrTimestamp(data, key) {
+      return !(key in data) || data[key] == '' || data[key] == null || isIsoOrTimestamp(data[key]);
+    }
+
     function isOptUrl(data, key) {
       return !(key in data) || (data[key] is string && data[key].size() <= 1000 && (
         data[key] == ''
@@ -85,6 +99,48 @@ service cloud.firestore {
         || data[key].matches('^/assets/.*')
         || data[key].matches('^/api/r2/media\\?key=public(%2F|/).*')
       ));
+    }
+
+    function isValidGalleryMediaItem(item) {
+      return item is map
+        && item.keys().hasAll(['objectKey', 'url', 'originalFilename', 'mimeType', 'fileSize', 'sortOrder'])
+        && item.keys().hasOnly([
+          'objectKey', 'url', 'originalFilename', 'mimeType', 'fileSize',
+          'sortOrder', 'assetId', 'storageProvider', 'uploadedAt'
+        ])
+        && item.objectKey is string && item.objectKey.size() <= 260
+        && (item.objectKey == '' || item.objectKey.matches('^public/images/[0-9]{4}/[0-9]{2}/[a-f0-9\\-]+-[a-z0-9][a-z0-9_\\-]*\\.(jpg|jpeg|png|webp)$'))
+        && item.url is string && item.url.size() > 0 && item.url.size() <= 1000
+        && item.url.matches('^(https?://|/src/assets/|/assets/|/api/r2/media\\?key=public(%2F|/)).*')
+        && item.originalFilename is string && item.originalFilename.size() > 0 && item.originalFilename.size() <= 240
+        && item.mimeType in ['', 'image/jpeg', 'image/png', 'image/webp']
+        && item.fileSize is number && item.fileSize >= 0 && item.fileSize <= 15728640
+        && item.sortOrder is number && item.sortOrder >= 0 && item.sortOrder <= 100
+        && isOptString(item, 'assetId', 128)
+        && (!('storageProvider' in item) || item.storageProvider in ['cloudflare-r2', 'firebase-storage', 'external'])
+        && isOptIsoOrTimestamp(item, 'uploadedAt');
+    }
+
+    function isOptGalleryMediaList(data, key, maxItems) {
+      return !(key in data) || (
+        data[key] is list
+        && data[key].size() <= maxItems
+        && (data[key].size() <= 0 || isValidGalleryMediaItem(data[key][0]))
+        && (data[key].size() <= 1 || isValidGalleryMediaItem(data[key][1]))
+        && (data[key].size() <= 2 || isValidGalleryMediaItem(data[key][2]))
+        && (data[key].size() <= 3 || isValidGalleryMediaItem(data[key][3]))
+        && (data[key].size() <= 4 || isValidGalleryMediaItem(data[key][4]))
+        && (data[key].size() <= 5 || isValidGalleryMediaItem(data[key][5]))
+        && (data[key].size() <= 6 || isValidGalleryMediaItem(data[key][6]))
+        && (data[key].size() <= 7 || isValidGalleryMediaItem(data[key][7]))
+        && (data[key].size() <= 8 || isValidGalleryMediaItem(data[key][8]))
+        && (data[key].size() <= 9 || isValidGalleryMediaItem(data[key][9]))
+        && (data[key].size() <= 10 || isValidGalleryMediaItem(data[key][10]))
+        && (data[key].size() <= 11 || isValidGalleryMediaItem(data[key][11]))
+        && (data[key].size() <= 12 || isValidGalleryMediaItem(data[key][12]))
+        && (data[key].size() <= 13 || isValidGalleryMediaItem(data[key][13]))
+        && (data[key].size() <= 14 || isValidGalleryMediaItem(data[key][14]))
+      );
     }
 
     // Validation Blueprints
@@ -263,7 +319,8 @@ service cloud.firestore {
           'title', 'slug', 'caption', 'summary', 'content', 'category', 'subCategory',
           'hashtags', 'tags', 'locationSlugs', 'primaryLocationSlug', 'county', 'subCounty',
           'townVillage', 'venue', 'subLocationSlug', 'pollingCentreId', 'coordinatesVerified',
-          'lat', 'lng', 'coverImageUrl', 'coverAltText', 'coverCaption', 'galleryImageUrls',
+          'lat', 'lng', 'coverImageUrl', 'coverAltText', 'coverCaption', 'galleryCaption',
+          'galleryImageUrls', 'galleryMedia', 'capturedDate',
           'videoUrl', 'ctaLabel', 'ctaUrl', 'externalUrl', 'relatedPostIds', 'relatedEntityIds',
           'seoTitle', 'seoDescription', 'authorId', 'authorName', 'status', 'visibility',
           'isFeatured', 'isPinned', 'publishedAt', 'scheduledAt', 'revisionCount',
@@ -292,7 +349,10 @@ service cloud.firestore {
         && isOptUrl(data, 'coverImageUrl')
         && isOptString(data, 'coverAltText', 240)
         && isOptString(data, 'coverCaption', 300)
-        && isOptStringList(data, 'galleryImageUrls', 12)
+        && isOptString(data, 'galleryCaption', 500)
+        && isOptStringList(data, 'galleryImageUrls', 15)
+        && isOptGalleryMediaList(data, 'galleryMedia', 15)
+        && isOptString(data, 'capturedDate', 30)
         && isOptUrl(data, 'videoUrl')
         && isOptString(data, 'ctaLabel', 60)
         && isOptString(data, 'ctaUrl', 240)
@@ -307,11 +367,11 @@ service cloud.firestore {
         && (!( 'visibility' in data) || data.visibility in ['public', 'unlisted', 'staff_only'])
         && data.isFeatured is bool
         && isOptBool(data, 'isPinned')
-        && isOptString(data, 'publishedAt', 40)
-        && isOptString(data, 'scheduledAt', 40)
+        && isOptIsoOrTimestamp(data, 'publishedAt')
+        && isOptIsoOrTimestamp(data, 'scheduledAt')
         && isOptNumber(data, 'revisionCount')
-        && data.createdAt is string && data.createdAt.size() <= 40
-        && data.updatedAt is string && data.updatedAt.size() <= 40;
+        && isIsoOrTimestamp(data.createdAt)
+        && isIsoOrTimestamp(data.updatedAt);
     }
 
     function isValidPageLayout(data) {
@@ -506,8 +566,8 @@ service cloud.firestore {
       allow update: if isSuperAdmin() && isValidId(userId) && isValidUserAccount(incoming())
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
-        && (existing().email != 'mosiriagrow@gmail.com' || (incoming().role == 'super_admin' && incoming().active == true && incoming().email == 'mosiriagrow@gmail.com'));
-      allow delete: if isSuperAdmin() && isValidId(userId) && userId != request.auth.uid && existing().email != 'mosiriagrow@gmail.com';
+        && (existing().email.lower() != 'mosiriagrow@gmail.com' || (incoming().role == 'super_admin' && incoming().active == true && incoming().email.lower() == 'mosiriagrow@gmail.com'));
+      allow delete: if isSuperAdmin() && isValidId(userId) && userId != request.auth.uid && existing().email.lower() != 'mosiriagrow@gmail.com';
     }
 
     // Geographical Hierarchy (public reference data, Super Admin managed)
@@ -565,7 +625,9 @@ service cloud.firestore {
           incoming().isFeatured == false && (!('isPinned' in incoming()) || incoming().isPinned == false)
         )
       );
-      allow update: if isValidId(articleId) && isValidNews(incoming()) && incoming().createdAt == existing().createdAt && (
+      allow update: if isValidId(articleId) && isValidNews(incoming()) && (
+        !('createdAt' in existing()) || incoming().createdAt == existing().createdAt
+      ) && (
         isEditor() || (
           isStaff() && existing().authorId == request.auth.uid &&
           existing().status in ['draft', 'pending_review'] &&

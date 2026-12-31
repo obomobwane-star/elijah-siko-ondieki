@@ -287,6 +287,18 @@ export interface ProjectUpdateRecord {
   createdAt: string;
 }
 
+export interface GalleryMediaItem {
+  objectKey: string;
+  url: string;
+  originalFilename: string;
+  mimeType: string;
+  fileSize: number;
+  sortOrder: number;
+  assetId?: string;
+  storageProvider?: StorageProviderType;
+  uploadedAt?: string;
+}
+
 export interface NewsArticleRecord {
   id: string;
   title: string;
@@ -312,7 +324,9 @@ export interface NewsArticleRecord {
   coverImageUrl?: string;
   coverAltText?: string;
   coverCaption?: string;
+  galleryCaption?: string;
   galleryImageUrls?: string[];
+  galleryMedia?: GalleryMediaItem[];
   videoUrl?: string;
   ctaLabel?: string;
   ctaUrl?: string;

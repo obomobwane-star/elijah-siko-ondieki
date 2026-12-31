@@ -114,7 +114,7 @@ export const PhotoGalleryPage: React.FC = () => {
               <p className="text-sm font-semibold text-[#071B63] truncate">{photo.title}</p>
               <p className="text-xs text-[#68738A] mt-1">
                 {locationNameBySlug(photo.locationSlug)}
-                {photo.capturedDate ? ` · ${formatDate(photo.capturedDate)}` : ''}
+                {'createdAt' in photo && photo.createdAt ? ` · ${formatDate(photo.createdAt)}` : ''}
               </p>
             </div>
           </button>
@@ -219,7 +219,7 @@ export const VideoGalleryPage: React.FC = () => {
                 <div className="p-5">
                   <p className="text-xs text-[#68738A] mb-1">
                     {locationNameBySlug(v.locationSlug)}
-                    {v.capturedDate ? ` · ${formatDate(v.capturedDate)}` : ''}
+                    {v.createdAt ? ` · ${formatDate(v.createdAt)}` : ''}
                   </p>
                   <h2 className="font-serif-display text-2xl font-semibold text-[#071B63]">
                     {v.title}

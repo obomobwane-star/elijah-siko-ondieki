@@ -349,23 +349,41 @@ export const NewsDetailPage: React.FC = () => {
         </div>
       )}
 
-      {(article.galleryImageUrls || []).length > 0 && (
-        <section className="mb-12">
-          <h2 className="font-serif-display text-2xl font-semibold text-[#071B63] mb-4">
-            {pageText('news.galleryHeading')}
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {(article.galleryImageUrls || []).map((url, idx) => (
-              <ImageWithFallback
-                key={idx}
-                src={url}
-                alt={`${article.title} photo ${idx + 1}`}
-                className="rounded-xl overflow-hidden border border-[#E4E9F2]"
-              />
-            ))}
-          </div>
-        </section>
-      )}
+      {(() => {
+        const gallery =
+          Array.isArray(article.galleryMedia) && article.galleryMedia.length > 0
+            ? [...article.galleryMedia]
+                .filter((m) => m && m.url && safeUrl(m.url))
+                .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+                .map((m) => m.url)
+            : (article.galleryImageUrls || []).filter((u) => Boolean(safeUrl(u)));
+        if (gallery.length === 0) return null;
+        return (
+          <section className="mb-12">
+            <h2 className="font-serif-display text-2xl font-semibold text-[#071B63] mb-4">
+              {pageText('news.galleryHeading')}
+            </h2>
+            <figure>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {gallery.map((url, idx) => (
+                  <ImageWithFallback
+                    key={`${url}-${idx}`}
+                    src={url}
+                    alt={`${article.title} photo ${idx + 1}`}
+                    aspectClass="aspect-[4/3]"
+                    className="rounded-xl overflow-hidden border border-[#E4E9F2]"
+                  />
+                ))}
+              </div>
+              {article.galleryCaption && (
+                <figcaption className="mt-3 text-sm italic text-[#68738A] border-l-2 border-[#1554C7] pl-3">
+                  {article.galleryCaption}
+                </figcaption>
+              )}
+            </figure>
+          </section>
+        );
+      })()}
 
       {((article.hashtags || []).length > 0 || (article.tags || []).length > 0) && (
         <div className="pb-8 border-b border-[#E4E9F2] mb-10 space-y-2">

@@ -10,6 +10,7 @@ import {
   MapPin,
   Pin,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Send,
@@ -18,19 +19,30 @@ import {
 } from 'lucide-react';
 import { usePortal } from '../../contexts/PortalContext';
 import { db } from '../../lib/firebase';
-import { EDITORIAL_ASSETS } from '../../lib/assets';
 import {
   NEWS_CATEGORIES,
   NEWS_STATUS_LABELS,
   type ArticleRevisionRecord,
+  type GalleryMediaItem,
   type NewsArticleRecord,
   type NewsStatus,
   type NewsVisibility,
 } from '../../lib/types';
-import { exportRowsToCsv, formatDate, formatFirebaseError, makeDocId, safeUrl, slugify, toEmbedVideoUrl } from '../../lib/utils';
+import {
+  buildFirestoreDiagnostic,
+  exportRowsToCsv,
+  formatDate,
+  formatFirebaseError,
+  makeDocId,
+  safeUrl,
+  slugify,
+  toEmbedVideoUrl,
+  type StructuredFirebaseError,
+} from '../../lib/utils';
 import { ConfirmDialog } from '../../components/MotionPrimitives';
 import { ImageWithFallback } from '../../components/ImageWithFallback';
 import { MediaUploadInput } from '../../components/MediaUploadInput';
+import { MultiPhotoGalleryUploader } from '../../components/MultiPhotoGalleryUploader';
 
 const inputCls =
   'w-full px-3 py-2 border border-[#E4E9F2] rounded-[2px] text-xs bg-white text-[#17213A] focus:outline-none focus:border-[#1554C7] focus:ring-2 focus:ring-[#1554C7]/15';
@@ -57,7 +69,9 @@ function createBlankForm(authorId: string, authorName: string): Partial<NewsArti
     coverImageUrl: '',
     coverAltText: '',
     coverCaption: '',
+    galleryCaption: '',
     galleryImageUrls: [],
+    galleryMedia: [],
     videoUrl: '',
     primaryLocationSlug: 'ward-wide',
     locationSlugs: ['ward-wide'],
@@ -93,9 +107,117 @@ function createBlankForm(authorId: string, authorName: string): Partial<NewsArti
   };
 }
 
+export function extractGalleryMedia(article?: Partial<NewsArticleRecord>): GalleryMediaItem[] {
+  if (!article) return [];
+  if (Array.isArray(article.galleryMedia) && article.galleryMedia.length > 0) {
+    return [...article.galleryMedia]
+      .filter((m) => m && typeof m.url === 'string' && safeUrl(m.url))
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .map((m, idx) => ({
+        objectKey: typeof m.objectKey === 'string' ? m.objectKey : '',
+        url: safeUrl(m.url),
+        originalFilename: m.originalFilename || `Photo ${idx + 1}`,
+        mimeType: m.mimeType || '',
+        fileSize: typeof m.fileSize === 'number' ? m.fileSize : 0,
+        sortOrder: idx,
+        ...(m.assetId ? { assetId: m.assetId } : {}),
+        ...(m.storageProvider ? { storageProvider: m.storageProvider } : {}),
+        ...(m.uploadedAt ? { uploadedAt: m.uploadedAt } : {}),
+      }));
+  }
+  const legacyUrls = Array.isArray(article.galleryImageUrls) ? article.galleryImageUrls : [];
+  return legacyUrls
+    .map((raw) => safeUrl(raw))
+    .filter(Boolean)
+    .map((url, idx) => {
+      const seg = url.split('?')[0].split('/').pop() || `photo-${idx + 1}.jpg`;
+      return {
+        objectKey: '',
+        url,
+        originalFilename: seg.slice(0, 240),
+        mimeType: '',
+        fileSize: 0,
+        sortOrder: idx,
+        storageProvider: url.startsWith('/api/r2/media') ? 'cloudflare-r2' : 'external',
+      };
+    });
+}
+
+function buildSanitizedArticlePayload(
+  source: Partial<NewsArticleRecord>,
+  overrides: Partial<NewsArticleRecord> = {}
+): Omit<NewsArticleRecord, 'id'> {
+  const merged = { ...source, ...overrides };
+  const galleryMedia = extractGalleryMedia(merged).slice(0, 15);
+  const galleryImageUrls = galleryMedia.map((m) => m.url).filter(Boolean).slice(0, 15);
+  const payload: Omit<NewsArticleRecord, 'id'> = {
+    title: (merged.title || '').trim().slice(0, 220),
+    slug: (merged.slug ? slugify(merged.slug) : slugify(merged.title || '')).slice(0, 160),
+    caption: (merged.caption || '').trim().slice(0, 500),
+    summary: (merged.summary || '').trim().slice(0, 600),
+    content: (merged.content || '').slice(0, 20000),
+    category: merged.category || NEWS_CATEGORIES[0],
+    subCategory: (merged.subCategory || '').trim().slice(0, 80),
+    hashtags: Array.isArray(merged.hashtags) ? merged.hashtags.slice(0, 20) : [],
+    tags: Array.isArray(merged.tags) ? merged.tags.slice(0, 15) : [],
+    primaryLocationSlug: merged.primaryLocationSlug || 'ward-wide',
+    locationSlugs: Array.isArray(merged.locationSlugs) && merged.locationSlugs.length > 0
+      ? merged.locationSlugs.slice(0, 8)
+      : [merged.primaryLocationSlug || 'ward-wide'],
+    county: (merged.county || 'Nyamira County').trim().slice(0, 80),
+    subCounty: (merged.subCounty || 'Borabu').trim().slice(0, 80),
+    townVillage: (merged.townVillage || '').trim().slice(0, 120),
+    venue: (merged.venue || '').trim().slice(0, 160),
+    subLocationSlug: merged.subLocationSlug || '',
+    pollingCentreId: merged.pollingCentreId || '',
+    coordinatesVerified: Boolean(merged.coordinatesVerified),
+    lat:
+      merged.lat !== null && merged.lat !== undefined && !Number.isNaN(Number(merged.lat))
+        ? Number(merged.lat)
+        : null,
+    lng:
+      merged.lng !== null && merged.lng !== undefined && !Number.isNaN(Number(merged.lng))
+        ? Number(merged.lng)
+        : null,
+    coverImageUrl: safeUrl(merged.coverImageUrl),
+    coverAltText: (merged.coverAltText || '').trim().slice(0, 240),
+    coverCaption: (merged.coverCaption || '').trim().slice(0, 300),
+    galleryCaption: (merged.galleryCaption || '').trim().slice(0, 500),
+    galleryImageUrls,
+    galleryMedia,
+    videoUrl: safeUrl(merged.videoUrl),
+    ctaLabel: (merged.ctaLabel || '').trim().slice(0, 60),
+    ctaUrl: (merged.ctaUrl || '').trim().slice(0, 240),
+    externalUrl: safeUrl(merged.externalUrl),
+    relatedPostIds: Array.isArray(merged.relatedPostIds) ? merged.relatedPostIds.slice(0, 8) : [],
+    relatedEntityIds: Array.isArray(merged.relatedEntityIds) ? merged.relatedEntityIds.slice(0, 8) : [],
+    seoTitle: (merged.seoTitle || '').trim().slice(0, 160),
+    seoDescription: (merged.seoDescription || '').trim().slice(0, 320),
+    authorId: merged.authorId || '',
+    authorName: (merged.authorName || 'Author').slice(0, 120),
+    status: (merged.status || 'draft') as NewsStatus,
+    visibility: (merged.visibility || 'public') as NewsVisibility,
+    isFeatured: Boolean(merged.isFeatured),
+    isPinned: Boolean(merged.isPinned),
+    publishedAt: merged.publishedAt || '',
+    scheduledAt: merged.scheduledAt || '',
+    revisionCount: typeof merged.revisionCount === 'number' ? merged.revisionCount : 1,
+    createdAt: merged.createdAt || new Date().toISOString(),
+    updatedAt: merged.updatedAt || new Date().toISOString(),
+  };
+  const legacyCapturedDate = (source as Record<string, unknown>).capturedDate;
+  if (typeof legacyCapturedDate === 'string' && legacyCapturedDate.length > 0 && legacyCapturedDate.length <= 30) {
+    return { ...payload, capturedDate: legacyCapturedDate } as Omit<NewsArticleRecord, 'id'>;
+  }
+  return payload;
+}
+
 export const AdminPublishingStudio: React.FC = () => {
   const {
     user,
+    effectiveRole,
+    roleSource,
+    tokenEmailVerified,
     isEditor,
     locations,
     subLocations,
@@ -103,6 +225,7 @@ export const AdminPublishingStudio: React.FC = () => {
     newsArticles,
     projects,
     activities,
+    reloadAuthUser,
     refreshData,
     logAudit,
     locationNameBySlug,
@@ -114,11 +237,14 @@ export const AdminPublishingStudio: React.FC = () => {
   const [form, setForm] = useState<Partial<NewsArticleRecord>>(() =>
     createBlankForm(user?.uid || '', user?.displayName || user?.email || 'Author')
   );
-  const [galleryText, setGalleryText] = useState('');
+  const [galleryItems, setGalleryItems] = useState<GalleryMediaItem[]>([]);
+  const [galleryBusy, setGalleryBusy] = useState(false);
   const [tagsText, setTagsText] = useState('');
   const [hashtagsText, setHashtagsText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [refreshingAuth, setRefreshingAuth] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [diagnostic, setDiagnostic] = useState<StructuredFirebaseError | null>(null);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -152,23 +278,38 @@ export const AdminPublishingStudio: React.FC = () => {
   const openNew = () => {
     setEditingId(null);
     setForm(createBlankForm(user?.uid || '', user?.displayName || user?.email || 'Author'));
-    setGalleryText('');
+    setGalleryItems([]);
     setTagsText('');
     setHashtagsText('');
     setComposerTab('content');
     setComposerOpen(true);
     setNotice(null);
+    setDiagnostic(null);
   };
 
   const openEdit = (article: NewsArticleRecord) => {
     setEditingId(article.id);
     setForm({ ...article });
-    setGalleryText((article.galleryImageUrls || []).join('\n'));
+    setGalleryItems(extractGalleryMedia(article));
     setTagsText((article.tags || []).join(', '));
     setHashtagsText((article.hashtags || []).join(', '));
     setComposerTab('content');
     setComposerOpen(true);
     setNotice(null);
+    setDiagnostic(null);
+  };
+
+  const handleRefreshSession = async () => {
+    setRefreshingAuth(true);
+    try {
+      await reloadAuthUser();
+      setNotice({ tone: 'ok', text: 'Authentication session refreshed. Please retry your publication action.' });
+      setDiagnostic(null);
+    } catch (err) {
+      setNotice({ tone: 'err', text: formatFirebaseError(err, 'Unable to refresh sign-in session.') });
+    } finally {
+      setRefreshingAuth(false);
+    }
   };
 
   const applyFormat = (snippet: string) => {
@@ -181,23 +322,61 @@ export const AdminPublishingStudio: React.FC = () => {
   const saveArticle = async (e: React.FormEvent, overrideStatus?: NewsStatus) => {
     e.preventDefault();
     if (!user) return;
-    setSaving(true);
     setNotice(null);
+    setDiagnostic(null);
 
-    const now = new Date().toISOString();
-    const id = editingId || makeDocId('news');
+    if (galleryBusy) {
+      setNotice({
+        tone: 'err',
+        text: 'Please wait for photo uploads in the gallery to finish before saving.',
+      });
+      return;
+    }
+
+    const cleanTitle = (form.title || '').trim();
+    if (!cleanTitle) {
+      setComposerTab('content');
+      setNotice({ tone: 'err', text: 'Publication title is required before saving or publishing.' });
+      return;
+    }
+
     const finalStatus: NewsStatus = !isEditor
       ? overrideStatus === 'pending_review' || form.status === 'pending_review'
         ? 'pending_review'
         : 'draft'
       : overrideStatus || form.status || 'draft';
 
+    if (finalStatus === 'published' && !(form.summary || '').trim()) {
+      setComposerTab('content');
+      setNotice({ tone: 'err', text: 'Short description / summary is required before publishing.' });
+      return;
+    }
+    if (finalStatus === 'published' && !(form.content || '').trim()) {
+      setComposerTab('content');
+      setNotice({ tone: 'err', text: 'Full article body is required before publishing.' });
+      return;
+    }
+
+    setSaving(true);
+    const now = new Date().toISOString();
+    const id = editingId || makeDocId('news');
+    const operation =
+      finalStatus === 'published'
+        ? editingId
+          ? 'update & publish'
+          : 'create & publish'
+        : finalStatus === 'draft'
+          ? 'save_draft'
+          : editingId
+            ? 'update'
+            : 'create';
+
     const existing = editingId ? newsArticles.find((a) => a.id === editingId) : undefined;
     const nextRevision = (existing?.revisionCount || 0) + 1;
 
     const locationSlugs = Array.from(
       new Set([form.primaryLocationSlug || 'ward-wide', ...(form.locationSlugs || [])])
-    ).filter(Boolean);
+    ).filter(Boolean).slice(0, 8);
 
     const tags = tagsText
       .split(',')
@@ -209,49 +388,18 @@ export const AdminPublishingStudio: React.FC = () => {
       .map((s) => s.trim().replace(/^#/, ''))
       .filter(Boolean)
       .slice(0, 20);
-    const galleryImageUrls = galleryText
-      .split('\n')
-      .map((s) => safeUrl(s.trim()))
-      .filter(Boolean)
-      .slice(0, 12);
+    const computedSlug = (form.slug ? slugify(form.slug) : slugify(cleanTitle)) || id;
 
-    const payload: Omit<NewsArticleRecord, 'id'> = {
-      title: (form.title || '').trim().slice(0, 220),
-      slug: (form.slug ? slugify(form.slug) : slugify(form.title || id)).slice(0, 160),
-      caption: (form.caption || '').trim().slice(0, 500),
-      summary: (form.summary || '').trim().slice(0, 600),
-      content: (form.content || '').slice(0, 20000),
-      category: form.category || NEWS_CATEGORIES[0],
-      subCategory: (form.subCategory || '').trim().slice(0, 80),
+    const payload = buildSanitizedArticlePayload(form, {
+      title: cleanTitle,
+      slug: computedSlug.slice(0, 160),
       hashtags,
       tags,
-      primaryLocationSlug: form.primaryLocationSlug || 'ward-wide',
       locationSlugs,
-      county: (form.county || 'Nyamira County').trim().slice(0, 80),
-      subCounty: (form.subCounty || 'Borabu').trim().slice(0, 80),
-      townVillage: (form.townVillage || '').trim().slice(0, 120),
-      venue: (form.venue || '').trim().slice(0, 160),
-      subLocationSlug: form.subLocationSlug || '',
-      pollingCentreId: form.pollingCentreId || '',
-      coordinatesVerified: Boolean(form.coordinatesVerified),
-      lat: form.lat !== null && form.lat !== undefined && !Number.isNaN(Number(form.lat)) ? Number(form.lat) : null,
-      lng: form.lng !== null && form.lng !== undefined && !Number.isNaN(Number(form.lng)) ? Number(form.lng) : null,
-      coverImageUrl: safeUrl(form.coverImageUrl),
-      coverAltText: (form.coverAltText || '').trim().slice(0, 240),
-      coverCaption: (form.coverCaption || '').trim().slice(0, 300),
-      galleryImageUrls,
-      videoUrl: safeUrl(form.videoUrl),
-      ctaLabel: (form.ctaLabel || '').trim().slice(0, 60),
-      ctaUrl: (form.ctaUrl || '').trim().slice(0, 240),
-      externalUrl: safeUrl(form.externalUrl),
-      relatedPostIds: (form.relatedPostIds || []).slice(0, 8),
-      relatedEntityIds: (form.relatedEntityIds || []).slice(0, 8),
-      seoTitle: (form.seoTitle || '').trim().slice(0, 160),
-      seoDescription: (form.seoDescription || '').trim().slice(0, 320),
+      galleryMedia: galleryItems,
       authorId: existing?.authorId || user.uid,
       authorName: (form.authorName || user.displayName || user.email || 'Author').slice(0, 120),
       status: finalStatus,
-      visibility: (form.visibility || 'public') as NewsVisibility,
       isFeatured: isEditor ? Boolean(form.isFeatured) : false,
       isPinned: isEditor ? Boolean(form.isPinned) : false,
       publishedAt:
@@ -262,12 +410,12 @@ export const AdminPublishingStudio: React.FC = () => {
       revisionCount: nextRevision,
       createdAt: existing?.createdAt || now,
       updatedAt: now,
-    };
+    });
 
     try {
       await setDoc(doc(db, 'newsArticles', id), payload);
 
-      // Revision snapshot (report warning if snapshot fails instead of silently swallowing)
+      // Revision snapshot (non-blocking if snapshot write fails)
       let revWarning = '';
       try {
         const revId = makeDocId('rev');
@@ -290,54 +438,78 @@ export const AdminPublishingStudio: React.FC = () => {
         editingId ? 'update' : 'create',
         'news',
         id,
-        `${editingId ? 'Updated' : 'Created'} post "${payload.title}" (${payload.status})`
+        `${editingId ? 'Updated' : 'Created'} post "${payload.title}" (${payload.status}, ${payload.galleryMedia?.length || 0} gallery photos)`
       );
       await refreshData();
       setComposerOpen(false);
+      setDiagnostic(null);
       setNotice({
         tone: 'ok',
         text: `"${payload.title}" saved to Firestore as ${NEWS_STATUS_LABELS[payload.status]}.${revWarning}`,
       });
     } catch (err) {
-      setNotice({
-        tone: 'err',
-        text: formatFirebaseError(err, 'Unable to save post.'),
+      let freshTokenVerified = tokenEmailVerified;
+      try {
+        const res = await user.getIdTokenResult(false);
+        freshTokenVerified = res.claims.email_verified === true;
+      } catch {
+        // leave previous value
+      }
+      const diag = buildFirestoreDiagnostic(err, {
+        uid: user.uid,
+        emailVerified: user.emailVerified,
+        tokenEmailVerified: freshTokenVerified,
+        role: effectiveRole,
+        roleSource,
+        operation,
+        targetPath: `newsArticles/${id}`,
       });
+      setDiagnostic(diag);
+      setNotice({ tone: 'err', text: diag.message });
     } finally {
       setSaving(false);
     }
   };
 
   const quickPatch = async (article: NewsArticleRecord, patch: Partial<NewsArticleRecord>, actionLabel: string) => {
-    if (!isEditor) return;
+    if (!isEditor || !user) return;
+    setDiagnostic(null);
+    const now = new Date().toISOString();
+    const cleanPayload = buildSanitizedArticlePayload(article, {
+      ...patch,
+      slug: (article.slug ? slugify(article.slug) : '') || article.id,
+      createdAt: article.createdAt || now,
+      updatedAt: now,
+    });
     try {
-      const { id: _stripId, ...rest } = article;
-      void _stripId;
-      await setDoc(doc(db, 'newsArticles', article.id), {
-        ...rest,
-        ...patch,
-        updatedAt: new Date().toISOString(),
-      });
+      await setDoc(doc(db, 'newsArticles', article.id), cleanPayload);
       await logAudit(actionLabel, 'news', article.id, `${actionLabel} on "${article.title}"`);
       await refreshData();
       setNotice({ tone: 'ok', text: `Updated "${article.title}".` });
     } catch (err) {
-      setNotice({
-        tone: 'err',
-        text: formatFirebaseError(err, 'Unable to update post.'),
+      const diag = buildFirestoreDiagnostic(err, {
+        uid: user.uid,
+        emailVerified: user.emailVerified,
+        tokenEmailVerified,
+        role: effectiveRole,
+        roleSource,
+        operation: actionLabel,
+        targetPath: `newsArticles/${article.id}`,
       });
+      setDiagnostic(diag);
+      setNotice({ tone: 'err', text: diag.message });
     }
   };
 
   const duplicateArticle = async (article: NewsArticleRecord) => {
     if (!user) return;
+    setDiagnostic(null);
     const now = new Date().toISOString();
     const copyId = makeDocId('news');
-    const copyPayload = {
-      ...article,
+    const copyPayload = buildSanitizedArticlePayload(article, {
       title: `${article.title} (Copy)`,
-      slug: `${article.slug}-copy-${Date.now().toString(36).slice(-4)}`,
-      status: 'draft' as NewsStatus,
+      slug: `${slugify(article.slug || article.title) || copyId}-copy-${Date.now().toString(36).slice(-4)}`,
+      status: 'draft',
       isFeatured: false,
       isPinned: false,
       publishedAt: '',
@@ -345,27 +517,47 @@ export const AdminPublishingStudio: React.FC = () => {
       createdAt: now,
       updatedAt: now,
       revisionCount: 1,
-    };
-    delete (copyPayload as { id?: string }).id;
+    });
     try {
       await setDoc(doc(db, 'newsArticles', copyId), copyPayload);
       await logAudit('duplicate', 'news', copyId, `Duplicated "${article.title}"`);
       await refreshData();
       setNotice({ tone: 'ok', text: `Created draft copy of "${article.title}".` });
     } catch (err) {
-      setNotice({ tone: 'err', text: formatFirebaseError(err, 'Unable to duplicate.') });
+      const diag = buildFirestoreDiagnostic(err, {
+        uid: user.uid,
+        emailVerified: user.emailVerified,
+        tokenEmailVerified,
+        role: effectiveRole,
+        roleSource,
+        operation: 'duplicate',
+        targetPath: `newsArticles/${copyId}`,
+      });
+      setDiagnostic(diag);
+      setNotice({ tone: 'err', text: diag.message });
     }
   };
 
   const handleConfirmDelete = async () => {
-    if (!deleteTarget || !isEditor) return;
+    if (!deleteTarget || !isEditor || !user) return;
+    setDiagnostic(null);
     try {
       await deleteDoc(doc(db, 'newsArticles', deleteTarget.id));
       await logAudit('delete', 'news', deleteTarget.id, `Deleted post "${deleteTarget.title}"`);
       await refreshData();
       setNotice({ tone: 'ok', text: `Deleted "${deleteTarget.title}".` });
     } catch (err) {
-      setNotice({ tone: 'err', text: formatFirebaseError(err, 'Unable to delete.') });
+      const diag = buildFirestoreDiagnostic(err, {
+        uid: user.uid,
+        emailVerified: user.emailVerified,
+        tokenEmailVerified,
+        role: effectiveRole,
+        roleSource,
+        operation: 'delete',
+        targetPath: `newsArticles/${deleteTarget.id}`,
+      });
+      setDiagnostic(diag);
+      setNotice({ tone: 'err', text: diag.message });
     } finally {
       setDeleteTarget(null);
     }
@@ -454,13 +646,39 @@ export const AdminPublishingStudio: React.FC = () => {
 
       {notice && (
         <div
-          className={`rounded-[2px] border px-4 py-2.5 text-xs font-medium ${
+          className={`rounded-[2px] border px-4 py-3 text-xs ${
             notice.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-amber-300 bg-amber-50 text-amber-900'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900 font-medium'
+              : 'border-red-300 bg-red-50 text-red-950'
           }`}
         >
-          {notice.text}
+          <p className="font-semibold">{notice.text}</p>
+          {diagnostic && (
+            <div className="mt-3 rounded-[2px] border border-red-200 bg-white/90 p-3 space-y-2 text-[11px] text-[#17213A]">
+              <p className="font-semibold uppercase tracking-wider text-red-800">
+                Firestore Diagnostic Details
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 font-mono-data">
+                <div><span className="text-[#68738A]">UID:</span> {diagnostic.uid}</div>
+                <div><span className="text-[#68738A]">Email verified (Auth):</span> {diagnostic.emailVerified}</div>
+                <div><span className="text-[#68738A]">Email verified (Token):</span> {diagnostic.tokenEmailVerified}</div>
+                <div><span className="text-[#68738A]">Recognized role:</span> {diagnostic.role} ({diagnostic.roleSource})</div>
+                <div><span className="text-[#68738A]">Operation:</span> {diagnostic.operation}</div>
+                <div><span className="text-[#68738A]">Target path:</span> {diagnostic.targetPath}</div>
+                <div className="sm:col-span-2 lg:col-span-3"><span className="text-[#68738A]">Error code:</span> <strong className="text-red-700">{diagnostic.code}</strong></div>
+              </div>
+              <p className="text-[#17213A]">{diagnostic.hint}</p>
+              <button
+                type="button"
+                disabled={refreshingAuth}
+                onClick={() => void handleRefreshSession()}
+                className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#1554C7] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1554C7] hover:bg-[#F5F7FC] disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3 w-3 ${refreshingAuth ? 'animate-spin' : ''}`} />
+                {refreshingAuth ? 'Refreshing...' : 'Refresh Auth Session & Token'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -613,12 +831,23 @@ export const AdminPublishingStudio: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div><label className={labelCls}>Image Alt Text (Accessibility)</label><input className={inputCls} value={form.coverAltText || ''} onChange={(e) => setForm({ ...form, coverAltText: e.target.value })} placeholder="Describe what is visible in the photo" /></div>
-                <div><label className={labelCls}>Cover Photo Caption</label><input className={inputCls} value={form.coverCaption || ''} onChange={(e) => setForm({ ...form, coverCaption: e.target.value })} placeholder="Photo credit / date / context" /></div>
+                <div><label className={labelCls}>Cover Photo Caption</label><input className={inputCls} value={form.coverCaption || ''} onChange={(e) => setForm({ ...form, coverCaption: e.target.value })} placeholder="Photo credit or context" /></div>
               </div>
-              <div>
-                <label className={labelCls}>Multiple Gallery Photos (one URL per line, max 12)</label>
-                <textarea rows={4} className={inputCls} value={galleryText} onChange={(e) => setGalleryText(e.target.value)} placeholder="https://example.com/photo-1.jpg" />
-              </div>
+              <MultiPhotoGalleryUploader
+                items={galleryItems}
+                onChange={(next) => {
+                  setGalleryItems(next);
+                  setForm((prev) => ({
+                    ...prev,
+                    galleryMedia: next,
+                    galleryImageUrls: next.map((m) => m.url),
+                  }));
+                }}
+                sharedCaption={form.galleryCaption || ''}
+                onSharedCaptionChange={(galleryCaption) => setForm((prev) => ({ ...prev, galleryCaption }))}
+                linkedArticleId={editingId || ''}
+                onBusyChange={setGalleryBusy}
+              />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                 <MediaUploadInput
                   label="Video Attachment (YouTube / Vimeo / Upload)"
@@ -847,29 +1076,40 @@ export const AdminPublishingStudio: React.FC = () => {
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E4E9F2] pt-4">
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || galleryBusy}
               onClick={(e) => void saveArticle(e, 'draft')}
-              className="rounded-[2px] border border-[#E4E9F2] bg-white px-4 py-2 text-xs font-semibold text-[#17213A] hover:bg-[#F5F7FC]"
+              className="rounded-[2px] border border-[#E4E9F2] bg-white px-4 py-2 text-xs font-semibold text-[#17213A] hover:bg-[#F5F7FC] disabled:opacity-50"
             >
               Save Draft
             </button>
             {!isEditor && (
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || galleryBusy}
                 onClick={(e) => void saveArticle(e, 'pending_review')}
-                className="rounded-[2px] bg-[#1554C7] px-4 py-2 text-xs font-semibold text-white hover:bg-[#071B63]"
+                className="rounded-[2px] bg-[#1554C7] px-4 py-2 text-xs font-semibold text-white hover:bg-[#071B63] disabled:opacity-50"
               >
                 Submit for Review
               </button>
             )}
+            {isEditor && (
+              <button
+                type="button"
+                disabled={saving || galleryBusy}
+                onClick={(e) => void saveArticle(e, 'published')}
+                className="inline-flex items-center gap-1.5 rounded-[2px] bg-emerald-700 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:bg-emerald-800 disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" />
+                Publish Now
+              </button>
+            )}
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || galleryBusy}
               className="inline-flex items-center gap-1.5 rounded-[2px] bg-accent-gradient px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:opacity-95 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
-              {saving ? 'Saving...' : 'Save Post'}
+              {saving ? 'Saving...' : galleryBusy ? 'Uploading Photos...' : 'Save Post'}
             </button>
           </div>
         </form>
@@ -1020,6 +1260,23 @@ export const AdminPublishingStudio: React.FC = () => {
             </p>
             <p className="mt-4 text-sm font-medium text-[#17213A]">{previewArticle.summary}</p>
             <div className="mt-4 text-sm text-[#17213A] whitespace-pre-line leading-relaxed">{previewArticle.content}</div>
+            {extractGalleryMedia(previewArticle).length > 0 && (
+              <div className="mt-6 space-y-2 border-t border-[#E4E9F2] pt-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#071B63]">
+                  Photo Gallery ({extractGalleryMedia(previewArticle).length})
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {extractGalleryMedia(previewArticle).map((item, idx) => (
+                    <div key={`${item.objectKey || item.url}-${idx}`} className="overflow-hidden rounded-[2px] border border-[#E4E9F2]">
+                      <ImageWithFallback src={item.url} alt={`${previewArticle.title} photo ${idx + 1}`} className="w-full aspect-[4/3] object-cover" />
+                    </div>
+                  ))}
+                </div>
+                {previewArticle.galleryCaption && (
+                  <p className="text-xs italic text-[#68738A] pt-1">{previewArticle.galleryCaption}</p>
+                )}
+              </div>
+            )}
             {(previewArticle.hashtags || []).length > 0 && (
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {previewArticle.hashtags!.map((h) => (
@@ -1057,7 +1314,7 @@ export const AdminPublishingStudio: React.FC = () => {
                       onClick={() => {
                         setEditingId(revisionArticle.id);
                         setForm({ ...revisionArticle, ...r.snapshot });
-                        setGalleryText((r.snapshot.galleryImageUrls || []).join('\n'));
+                        setGalleryItems(extractGalleryMedia(r.snapshot));
                         setTagsText((r.snapshot.tags || []).join(', '));
                         setHashtagsText((r.snapshot.hashtags || []).join(', '));
                         setRevisionArticle(null);
