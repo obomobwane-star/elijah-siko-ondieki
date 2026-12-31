@@ -1,10 +1,26 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { deleteDoc, doc, setDoc } from 'firebase/firestore';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  GripVertical,
+  ImagePlus,
+  Loader2,
+  Pencil,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+  Upload,
+  XCircle,
+} from 'lucide-react';
 import { usePortal } from '../../contexts/PortalContext';
 import { db } from '../../lib/firebase';
 import { formatFirebaseError, makeDocId, parseCsvLineList, safeUrl, slugify } from '../../lib/utils';
+import { formatBytes, uploadFileToR2 } from '../../lib/r2Client';
 import { MediaUploadInput } from '../../components/MediaUploadInput';
+import { MAX_GALLERY_PHOTOS, validateGalleryImageFile } from '../../components/MultiPhotoGalleryUploader';
 import { ConfirmDialog } from '../../components/MotionPrimitives';
 import {
   ACTIVITY_CATEGORIES,
@@ -1080,6 +1096,31 @@ export const AdminPollingCentresModule: React.FC = () => {
 };
 
 /* ==================== MEDIA & REPORTS MODULES ==================== */
+interface BatchPhotoQueueItem {
+  localId: string;
+  docId: string;
+  file: File;
+  previewUrl: string;
+  title: string;
+  locationSlug: string;
+  album: string;
+  caption: string;
+  altText: string;
+  status: 'pending' | 'uploading' | 'saving' | 'saved' | 'error';
+  progress: number;
+  error?: string;
+  uploadedUrl?: string;
+}
+
+function defaultTitleFromFilename(name: string): string {
+  return name
+    .replace(/\.[^.]+$/, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160) || 'Esise Ward Photograph';
+}
+
 export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ filterType }) => {
   const { mediaItems, locations, user, isEditor, refreshData, logAudit, locationNameBySlug } = usePortal();
   const [showForm, setShowForm] = useState(false);
@@ -1094,13 +1135,65 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
     linkedEntityId: '', isPublished: isEditor,
   });
 
+  // Batch multi-photo state (used for Photo Gallery → Add Photo)
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const replaceInputRef = useRef<HTMLInputElement | null>(null);
+  const previewUrlsRef = useRef<Set<string>>(new Set());
+  const batchRef = useRef<BatchPhotoQueueItem[]>([]);
+  const [batchItems, setBatchItems] = useState<BatchPhotoQueueItem[]>([]);
+  const [batchLocationSlug, setBatchLocationSlug] = useState<string>(() => locations[0]?.slug || 'ward-wide');
+  const [batchAlbum, setBatchAlbum] = useState('');
+  const [batchLinkedEntityType, setBatchLinkedEntityType] = useState<'none' | 'project' | 'news' | 'activity'>('none');
+  const [batchPublished, setBatchPublished] = useState<boolean>(isEditor);
+  const [batchDragging, setBatchDragging] = useState(false);
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const [replaceTargetId, setReplaceTargetId] = useState<string | null>(null);
+  const [batchUploading, setBatchUploading] = useState(false);
+  const [batchNotice, setBatchNotice] = useState<string | null>(null);
+
+  const isMultiPhotoAddMode = filterType === 'photo' && !editingId;
   const list = mediaItems.filter((m) => m.mediaType === filterType);
+
+  const syncBatch = (updater: (prev: BatchPhotoQueueItem[]) => BatchPhotoQueueItem[]) => {
+    const next = updater(batchRef.current);
+    batchRef.current = next;
+    setBatchItems(next);
+  };
+
+  const revokePreview = (url: string) => {
+    if (url) {
+      URL.revokeObjectURL(url);
+      previewUrlsRef.current.delete(url);
+    }
+  };
+
+  const clearAllBatchItems = () => {
+    batchRef.current.forEach((item) => revokePreview(item.previewUrl));
+    batchRef.current = [];
+    setBatchItems([]);
+    setBatchNotice(null);
+  };
+
+  useEffect(() => {
+    const urls = previewUrlsRef.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
 
   const openNew = () => {
     setEditingId(null);
+    clearAllBatchItems();
+    const defaultLoc = locations[0]?.slug || 'ward-wide';
+    setBatchLocationSlug(defaultLoc);
+    setBatchAlbum('');
+    setBatchLinkedEntityType('none');
+    setBatchPublished(isEditor);
     setForm({
       title: '', caption: '', altText: '', url: '', album: '',
-      locationSlug: locations[0]?.slug || 'mecheo',
+      locationSlug: defaultLoc,
       linkedEntityType: 'none', linkedEntityId: '',
       isPublished: isEditor,
     });
@@ -1110,6 +1203,7 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
   };
 
   const openEdit = (m: MediaItemRecord) => {
+    clearAllBatchItems();
     setEditingId(m.id);
     setForm({
       title: m.title,
@@ -1125,6 +1219,295 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
     setErr(null);
     setMsg(null);
     setShowForm(true);
+  };
+
+  const closeForm = () => {
+    if (batchUploading) return;
+    clearAllBatchItems();
+    setShowForm(false);
+    setEditingId(null);
+  };
+
+  const addBatchFiles = (fileList: FileList | File[]) => {
+    setErr(null);
+    setBatchNotice(null);
+    const incoming = Array.from(fileList);
+    if (incoming.length === 0) return;
+
+    const remaining = Math.max(0, MAX_GALLERY_PHOTOS - batchRef.current.length);
+    if (remaining <= 0) {
+      setBatchNotice(`Maximum of ${MAX_GALLERY_PHOTOS} photos per upload batch reached.`);
+      return;
+    }
+
+    const rejected: string[] = [];
+    const accepted: BatchPhotoQueueItem[] = [];
+
+    for (const file of incoming) {
+      if (accepted.length >= remaining) {
+        rejected.push(`"${file.name}" skipped (limit of ${MAX_GALLERY_PHOTOS} photos per batch reached).`);
+        continue;
+      }
+      const validationErr = validateGalleryImageFile(file);
+      if (validationErr) {
+        rejected.push(validationErr);
+        continue;
+      }
+      const previewUrl = URL.createObjectURL(file);
+      previewUrlsRef.current.add(previewUrl);
+      accepted.push({
+        localId: `batch-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        docId: makeDocId('med'),
+        file,
+        previewUrl,
+        title: defaultTitleFromFilename(file.name),
+        locationSlug: '',
+        album: '',
+        caption: '',
+        altText: '',
+        status: 'pending',
+        progress: 0,
+      });
+    }
+
+    if (rejected.length > 0) {
+      setBatchNotice(rejected.join(' '));
+    }
+    if (accepted.length > 0) {
+      syncBatch((prev) => [...prev, ...accepted]);
+    }
+  };
+
+  const handleReplaceBatchFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetId = replaceTargetId;
+    e.target.value = '';
+    setReplaceTargetId(null);
+    if (!file || !targetId) return;
+
+    const validationErr = validateGalleryImageFile(file);
+    if (validationErr) {
+      setBatchNotice(validationErr);
+      return;
+    }
+
+    const newPreview = URL.createObjectURL(file);
+    previewUrlsRef.current.add(newPreview);
+    syncBatch((prev) =>
+      prev.map((item) => {
+        if (item.localId !== targetId) return item;
+        revokePreview(item.previewUrl);
+        return {
+          ...item,
+          file,
+          previewUrl: newPreview,
+          title: item.title || defaultTitleFromFilename(file.name),
+          status: 'pending',
+          progress: 0,
+          error: undefined,
+          uploadedUrl: undefined,
+        };
+      })
+    );
+    setBatchNotice(null);
+  };
+
+  const removeBatchItem = (localId: string) => {
+    const target = batchRef.current.find((i) => i.localId === localId);
+    if (target) revokePreview(target.previewUrl);
+    syncBatch((prev) => prev.filter((i) => i.localId !== localId));
+  };
+
+  const moveBatchItem = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= batchRef.current.length || fromIdx === toIdx) return;
+    syncBatch((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  };
+
+  const updateBatchField = (
+    localId: string,
+    field: 'title' | 'locationSlug' | 'album' | 'caption' | 'altText',
+    value: string
+  ) => {
+    syncBatch((prev) =>
+      prev.map((item) => (item.localId === localId ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const runBatchUpload = async (onlyFailed = false, targetLocalId?: string) => {
+    if (!user || batchUploading) return;
+    const targets = batchRef.current.filter((item) => {
+      if (targetLocalId) return item.localId === targetLocalId && item.status !== 'saved';
+      return onlyFailed ? item.status === 'error' : item.status === 'pending' || item.status === 'error';
+    });
+    if (targets.length === 0) {
+      setBatchNotice(onlyFailed ? 'No failed uploads to retry.' : 'Select at least one photograph before uploading.');
+      return;
+    }
+
+    setErr(null);
+    setMsg(null);
+    setBatchNotice(null);
+    setBatchUploading(true);
+
+    const baseTimeMs = Date.now();
+    let savedCount = 0;
+    let failedCount = 0;
+
+    // Upload sequentially/bounded concurrency of 3 to preserve order & stay responsive
+    const queue = [...targets];
+    const indexById = new Map(batchRef.current.map((item, idx) => [item.localId, idx]));
+
+    const worker = async () => {
+      while (queue.length > 0) {
+        const snapshot = queue.shift();
+        if (!snapshot) break;
+        const current = batchRef.current.find((i) => i.localId === snapshot.localId);
+        if (!current || current.status === 'saved') continue;
+
+        const itemIdx = indexById.get(current.localId) ?? 0;
+        const effectiveTitle = (current.title.trim() || defaultTitleFromFilename(current.file.name)).slice(0, 160);
+        const effectiveLocation = (current.locationSlug || batchLocationSlug || 'ward-wide').slice(0, 80);
+        const effectiveAlbum = (current.album.trim() || batchAlbum.trim()).slice(0, 120);
+        const effectiveCaption = current.caption.trim().slice(0, 500);
+        const effectiveAlt = current.altText.trim().slice(0, 240);
+
+        try {
+          // Deduplication: reuse already-verified R2 URL if only Firestore save failed earlier
+          let finalUrl = current.uploadedUrl || '';
+
+          if (!finalUrl) {
+            syncBatch((prev) =>
+              prev.map((i) =>
+                i.localId === current.localId
+                  ? { ...i, status: 'uploading', progress: 5, error: undefined }
+                  : i
+              )
+            );
+            const uploaded = await uploadFileToR2({
+              file: current.file,
+              category: 'images',
+              visibility: 'public',
+              title: effectiveTitle,
+              caption: effectiveCaption,
+              altText: effectiveAlt,
+              linkedEntityType: batchLinkedEntityType,
+              linkedEntityId: '',
+              saveMetadata: true,
+              onStage: ({ progress }) => {
+                syncBatch((prev) =>
+                  prev.map((i) =>
+                    i.localId === current.localId
+                      ? { ...i, status: 'uploading', progress: Math.min(88, progress) }
+                      : i
+                  )
+                );
+              },
+            });
+            finalUrl = safeUrl(uploaded.publicUrl);
+            if (!finalUrl) {
+              throw new Error('Cloudflare R2 returned an invalid public media URL.');
+            }
+            // Cache verified URL immediately so retry never re-uploads to R2
+            syncBatch((prev) =>
+              prev.map((i) =>
+                i.localId === current.localId
+                  ? { ...i, uploadedUrl: finalUrl, progress: 92, status: 'saving' }
+                  : i
+              )
+            );
+          } else {
+            syncBatch((prev) =>
+              prev.map((i) =>
+                i.localId === current.localId
+                  ? { ...i, status: 'saving', progress: 92, error: undefined }
+                  : i
+              )
+            );
+          }
+
+          // Idempotent write to the exact same Firestore docId generated once on selection
+          await setDoc(doc(db, 'mediaItems', current.docId), {
+            title: effectiveTitle,
+            caption: effectiveCaption,
+            altText: effectiveAlt,
+            mediaType: 'photo',
+            url: finalUrl,
+            thumbnailUrl: '',
+            album: effectiveAlbum,
+            category: '',
+            locationSlug: effectiveLocation,
+            linkedEntityType: batchLinkedEntityType,
+            linkedEntityId: '',
+            isPublished: isEditor ? batchPublished : false,
+            uploadedBy: user.uid,
+            createdAt: new Date(baseTimeMs + itemIdx).toISOString(),
+          });
+
+          try {
+            await logAudit(
+              'create',
+              'media',
+              current.docId,
+              `Added photo via batch upload: ${effectiveTitle}`
+            );
+          } catch {
+            // Non-blocking audit log failure must not mark a saved media item as failed
+          }
+
+          syncBatch((prev) =>
+            prev.map((i) =>
+              i.localId === current.localId
+                ? { ...i, status: 'saved', progress: 100, error: undefined }
+                : i
+            )
+          );
+          savedCount += 1;
+        } catch (uploadErr) {
+          failedCount += 1;
+          syncBatch((prev) =>
+            prev.map((i) =>
+              i.localId === current.localId
+                ? {
+                    ...i,
+                    status: 'error',
+                    error: formatFirebaseError(
+                      uploadErr,
+                      'uploading/saving photograph to Cloudflare R2 & Firestore'
+                    ),
+                  }
+                : i
+            )
+          );
+        }
+      }
+    };
+
+    const workers = Array.from({ length: Math.min(3, queue.length) }, () => worker());
+    await Promise.all(workers);
+
+    try {
+      await refreshData();
+    } catch {
+      // ignore refresh hiccup; items already saved
+    }
+
+    setBatchUploading(false);
+
+    if (failedCount === 0 && savedCount > 0) {
+      setMsg(`${savedCount} ${savedCount === 1 ? 'photograph' : 'photographs'} uploaded to Cloudflare R2 and saved to the Photo Gallery Library.`);
+      clearAllBatchItems();
+      setShowForm(false);
+    } else if (savedCount > 0 && failedCount > 0) {
+      setMsg(`${savedCount} photograph${savedCount === 1 ? '' : 's'} saved to the Photo Gallery Library.`);
+      setErr(`${failedCount} upload${failedCount === 1 ? '' : 's'} failed. Click "Retry Failed Uploads" to resume without creating duplicates.`);
+    } else if (failedCount > 0) {
+      setErr(`${failedCount} upload${failedCount === 1 ? '' : 's'} failed. Review the error messages below and click "Retry Failed Uploads".`);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -1193,17 +1576,474 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
     }
   };
 
+  const pendingOrErrorCount = batchItems.filter((i) => i.status === 'pending' || i.status === 'error').length;
+  const failedBatchCount = batchItems.filter((i) => i.status === 'error').length;
+  const savedBatchCount = batchItems.filter((i) => i.status === 'saved').length;
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif-display text-3xl font-semibold text-[#071B63]">
           {filterType === 'photo' ? 'Photo Gallery Library' : 'Video Gallery Library'}
         </h2>
-        <button type="button" onClick={openNew} className={btnPrimary}>+ Add {filterType === 'photo' ? 'Photo' : 'Video'}</button>
+        <button type="button" onClick={openNew} className={btnPrimary}>
+          + Add {filterType === 'photo' ? 'Photo' : 'Video'}
+        </button>
       </div>
-      {msg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
-      {err && <div className="p-3 bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
-      {showForm && (
+      {msg && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">{msg}</div>}
+      {err && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 text-sm">{err}</div>}
+
+      {/* MULTI-PHOTO BATCH ADD FLOW (Administration → Photo Gallery → Add Photo) */}
+      {showForm && isMultiPhotoAddMode && (
+        <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4E9F2] pb-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-serif-display text-2xl font-semibold text-[#071B63]">
+                  Add Photographs to Gallery
+                </h3>
+                <span
+                  className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-semibold font-mono-data ${
+                    batchItems.length >= MAX_GALLERY_PHOTOS
+                      ? 'bg-amber-100 text-amber-900'
+                      : 'bg-[#071B63]/10 text-[#071B63]'
+                  }`}
+                >
+                  {batchItems.length}/{MAX_GALLERY_PHOTOS} photos selected
+                </span>
+              </div>
+              <p className="text-xs text-[#68738A] mt-1">
+                Select up to {MAX_GALLERY_PHOTOS} JPEG, JPG, PNG, or WebP images (max 15 MB each). Each photo uploads directly to Cloudflare R2 and is saved as its own Photo Gallery Library record.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={batchUploading}
+              onClick={closeForm}
+              className="text-xs font-semibold text-[#68738A] hover:text-[#071B63] disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          </div>
+
+          {/* Hidden multi-file and per-item replace inputs */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+            onChange={(e) => {
+              if (e.target.files) addBatchFiles(e.target.files);
+              e.target.value = '';
+            }}
+            className="hidden"
+          />
+          <input
+            ref={replaceInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+            onChange={handleReplaceBatchFile}
+            className="hidden"
+          />
+
+          {/* Shared Batch Defaults */}
+          <div className="rounded-lg border border-[#E4E9F2] bg-[#F5F7FC]/70 p-4 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#071B63]">
+              Shared Batch Defaults (Optional per-photo overrides below)
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className={labelCls}>Shared Location *</label>
+                <select
+                  className={inputCls}
+                  disabled={batchUploading}
+                  value={batchLocationSlug}
+                  onChange={(e) => setBatchLocationSlug(e.target.value)}
+                >
+                  <option value="ward-wide">Esise Ward (All)</option>
+                  {locations.map((l) => (
+                    <option key={l.id} value={l.slug}>{l.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Shared Album</label>
+                <input
+                  className={inputCls}
+                  disabled={batchUploading}
+                  value={batchAlbum}
+                  onChange={(e) => setBatchAlbum(e.target.value)}
+                  placeholder="e.g. Public Participation 2026"
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Linked Content Type</label>
+                <select
+                  className={inputCls}
+                  disabled={batchUploading}
+                  value={batchLinkedEntityType}
+                  onChange={(e) => setBatchLinkedEntityType(e.target.value as 'none' | 'project' | 'news' | 'activity')}
+                >
+                  <option value="none">None</option>
+                  <option value="project">Project</option>
+                  <option value="news">News</option>
+                  <option value="activity">Activity</option>
+                </select>
+              </div>
+            </div>
+            {isEditor && (
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#17213A]">
+                <input
+                  type="checkbox"
+                  disabled={batchUploading}
+                  checked={batchPublished}
+                  onChange={(e) => setBatchPublished(e.target.checked)}
+                />
+                Publish uploaded photographs immediately to the public Photo Gallery
+              </label>
+            )}
+          </div>
+
+          {/* Drag-and-Drop Area + Prominent Select Multiple Photos Button */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!batchUploading) setBatchDragging(true);
+            }}
+            onDragLeave={() => setBatchDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setBatchDragging(false);
+              if (!batchUploading && e.dataTransfer.files?.length) {
+                addBatchFiles(e.dataTransfer.files);
+              }
+            }}
+            className={`rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
+              batchDragging
+                ? 'border-[#1554C7] bg-[#1554C7]/5'
+                : 'border-[#CBD5E1] bg-[#F5F7FC]/40 hover:border-[#1554C7]'
+            }`}
+          >
+            <Upload className="mx-auto h-6 w-6 text-[#1554C7]" />
+            <p className="mt-2 text-sm font-semibold text-[#071B63]">
+              Drag &amp; drop multiple photographs here
+            </p>
+            <p className="mt-0.5 text-xs text-[#68738A]">
+              Use Ctrl+A, Ctrl, or Shift in the file picker to select multiple photos at once. Add more anytime up to {MAX_GALLERY_PHOTOS} photos (max 15 MB each).
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                disabled={batchUploading || batchItems.length >= MAX_GALLERY_PHOTOS}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#071B63] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1554C7] disabled:opacity-50 shadow-sm"
+              >
+                <ImagePlus className="h-4 w-4" />
+                {batchItems.length > 0 ? 'Select Multiple Photos (+ Add More)' : 'Select Multiple Photos'}
+              </button>
+              {batchItems.length > 0 && !batchUploading && (
+                <button
+                  type="button"
+                  onClick={clearAllBatchItems}
+                  className={btnSecondary}
+                >
+                  Clear Selection
+                </button>
+              )}
+            </div>
+          </div>
+
+          {batchNotice && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+              {batchNotice}
+            </div>
+          )}
+
+          {/* Selected Photos Queue with Individual Metadata, Reorder, Replace, Remove & Progress */}
+          {batchItems.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#071B63]">
+                  Selected Photographs ({batchItems.length})
+                  {savedBatchCount > 0 ? ` · ${savedBatchCount} saved` : ''}
+                  {failedBatchCount > 0 ? ` · ${failedBatchCount} failed` : ''}
+                </p>
+                <span className="text-[11px] text-[#68738A]">
+                  Drag cards or use arrows to reorder before uploading
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {batchItems.map((item, idx) => {
+                  const locked = batchUploading || item.status === 'saved';
+                  return (
+                    <div
+                      key={item.localId}
+                      draggable={!locked}
+                      onDragStart={() => setDraggedIdx(idx)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (!locked) setDragOverIdx(idx);
+                      }}
+                      onDragLeave={() => setDragOverIdx(null)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (!locked && draggedIdx !== null && draggedIdx !== idx) {
+                          moveBatchItem(draggedIdx, idx);
+                        }
+                        setDraggedIdx(null);
+                        setDragOverIdx(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedIdx(null);
+                        setDragOverIdx(null);
+                      }}
+                      className={`rounded-xl border p-3.5 transition-all ${
+                        item.status === 'saved'
+                          ? 'border-emerald-300 bg-emerald-50/40'
+                          : item.status === 'error'
+                            ? 'border-red-300 bg-red-50/40'
+                            : dragOverIdx === idx
+                              ? 'border-[#1554C7] bg-[#1554C7]/5 ring-2 ring-[#1554C7]/20'
+                              : 'border-[#E4E9F2] bg-white'
+                      }`}
+                    >
+                      <div className="grid grid-cols-1 lg:grid-cols-[160px_1fr] gap-4">
+                        {/* Thumbnail + Order & File Actions */}
+                        <div className="space-y-2">
+                          <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-[#F5F7FC] border border-[#E4E9F2]">
+                            <img
+                              src={item.previewUrl}
+                              alt={item.title || item.file.name}
+                              className="h-full w-full object-cover"
+                            />
+                            <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 rounded bg-[#071B63]/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                              <GripVertical className="h-3 w-3" /> #{idx + 1}
+                            </span>
+                            {item.status === 'saved' && (
+                              <span className="absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                <CheckCircle2 className="h-3 w-3" /> Saved
+                              </span>
+                            )}
+                            {item.status === 'error' && (
+                              <span className="absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded bg-red-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                <XCircle className="h-3 w-3" /> Failed
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="text-[10px] text-[#68738A] font-mono-data truncate" title={item.file.name}>
+                            {item.file.name} · {formatBytes(item.file.size)}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-1">
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={locked || idx === 0}
+                                onClick={() => moveBatchItem(idx, idx - 1)}
+                                className="p-1 rounded border border-[#E4E9F2] text-[#071B63] hover:border-[#1554C7] disabled:opacity-35"
+                                title="Move Up"
+                                aria-label={`Move photo ${idx + 1} up`}
+                              >
+                                <ArrowUp className="h-3 w-3" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={locked || idx === batchItems.length - 1}
+                                onClick={() => moveBatchItem(idx, idx + 1)}
+                                className="p-1 rounded border border-[#E4E9F2] text-[#071B63] hover:border-[#1554C7] disabled:opacity-35"
+                                title="Move Down"
+                                aria-label={`Move photo ${idx + 1} down`}
+                              >
+                                <ArrowDown className="h-3 w-3" />
+                              </button>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={locked}
+                                onClick={() => {
+                                  setReplaceTargetId(item.localId);
+                                  replaceInputRef.current?.click();
+                                }}
+                                className="inline-flex items-center gap-1 px-1.5 py-1 rounded border border-[#E4E9F2] text-[10px] font-semibold text-[#1554C7] hover:border-[#1554C7] disabled:opacity-35"
+                                title="Replace image"
+                              >
+                                <RefreshCw className="h-2.5 w-2.5" /> Replace
+                              </button>
+                              <button
+                                type="button"
+                                disabled={batchUploading || item.status === 'saved'}
+                                onClick={() => removeBatchItem(item.localId)}
+                                className="p-1 rounded border border-[#E4E9F2] text-red-600 hover:bg-red-50 disabled:opacity-35"
+                                title="Remove photo"
+                                aria-label={`Remove photo ${idx + 1}`}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Individual Per-Photo Metadata Fields + Progress */}
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                              <label className={labelCls}>Title *</label>
+                              <input
+                                className={inputCls}
+                                maxLength={160}
+                                disabled={locked}
+                                value={item.title}
+                                onChange={(e) => updateBatchField(item.localId, 'title', e.target.value)}
+                                placeholder="Photograph title"
+                              />
+                            </div>
+                            <div>
+                              <label className={labelCls}>Location (Override)</label>
+                              <select
+                                className={inputCls}
+                                disabled={locked}
+                                value={item.locationSlug}
+                                onChange={(e) => updateBatchField(item.localId, 'locationSlug', e.target.value)}
+                              >
+                                <option value="">
+                                  Use batch ({locationNameBySlug(batchLocationSlug)})
+                                </option>
+                                <option value="ward-wide">Esise Ward (All)</option>
+                                {locations.map((l) => (
+                                  <option key={l.id} value={l.slug}>{l.name}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className={labelCls}>Album (Override)</label>
+                              <input
+                                className={inputCls}
+                                maxLength={120}
+                                disabled={locked}
+                                value={item.album}
+                                onChange={(e) => updateBatchField(item.localId, 'album', e.target.value)}
+                                placeholder={batchAlbum ? `Use batch (${batchAlbum})` : 'Optional album'}
+                              />
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                              <label className={labelCls}>Caption</label>
+                              <input
+                                className={inputCls}
+                                maxLength={500}
+                                disabled={locked}
+                                value={item.caption}
+                                onChange={(e) => updateBatchField(item.localId, 'caption', e.target.value)}
+                                placeholder="Caption for this photograph"
+                              />
+                            </div>
+                            <div>
+                              <label className={labelCls}>Alt Text (Accessibility &amp; SEO)</label>
+                              <input
+                                className={inputCls}
+                                maxLength={240}
+                                disabled={locked}
+                                value={item.altText}
+                                onChange={(e) => updateBatchField(item.localId, 'altText', e.target.value)}
+                                placeholder="Describe what is shown in this photo"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Upload Progress / Status / Retry */}
+                          {(item.status === 'uploading' || item.status === 'saving') && (
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between text-[11px] font-semibold text-[#1554C7]">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  {item.status === 'saving'
+                                    ? 'Saving media record to Firestore...'
+                                    : `Uploading to Cloudflare R2 (${item.progress}%)...`}
+                                </span>
+                                <span className="font-mono-data">{item.progress}%</span>
+                              </div>
+                              <div className="h-1.5 w-full rounded-full bg-[#E4E9F2] overflow-hidden">
+                                <div
+                                  className="h-full bg-[#1554C7] transition-all duration-150"
+                                  style={{ width: `${Math.max(4, item.progress)}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {item.status === 'saved' && (
+                            <p className="text-[11px] font-semibold text-emerald-700 inline-flex items-center gap-1">
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Uploaded to Cloudflare R2 and saved to Photo Gallery Library.
+                            </p>
+                          )}
+
+                          {item.status === 'error' && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-white px-3 py-2">
+                              <p className="text-[11px] text-red-700 flex-1 min-w-[200px]">
+                                {item.error || 'Upload failed.'}
+                                {item.uploadedUrl ? ' (Image is already in R2 — retry will only save the Firestore record.)' : ''}
+                              </p>
+                              <button
+                                type="button"
+                                disabled={batchUploading}
+                                onClick={() => void runBatchUpload(true, item.localId)}
+                                className="inline-flex items-center gap-1 rounded bg-red-700 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+                              >
+                                <RotateCcw className="h-3 w-3" /> Retry
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Action Bar */}
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4E9F2]">
+            <button
+              type="button"
+              disabled={batchUploading || pendingOrErrorCount === 0}
+              onClick={() => void runBatchUpload(false)}
+              className={btnPrimary}
+            >
+              {batchUploading
+                ? 'Uploading & Saving...'
+                : pendingOrErrorCount > 0
+                  ? `Upload & Save ${pendingOrErrorCount} Photo${pendingOrErrorCount === 1 ? '' : 's'}`
+                  : 'Upload & Save Photos'}
+            </button>
+            {failedBatchCount > 0 && !batchUploading && (
+              <button
+                type="button"
+                onClick={() => void runBatchUpload(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-700 text-white text-xs font-semibold hover:bg-red-800 transition-colors"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Retry Failed Uploads ({failedBatchCount})
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={batchUploading}
+              onClick={closeForm}
+              className={btnSecondary}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* SINGLE-ITEM EDIT OR VIDEO FORM (Preserved) */}
+      {showForm && !isMultiPhotoAddMode && (
         <form onSubmit={handleSave} className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm p-6 space-y-4">
           <h3 className="font-serif-display text-2xl font-semibold text-[#071B63]">
             {editingId ? `Edit ${filterType === 'photo' ? 'Photograph' : 'Video'}` : `Add ${filterType === 'photo' ? 'Photograph' : 'Video'}`}
@@ -1231,16 +2071,38 @@ export const AdminMediaModule: React.FC<{ filterType: 'photo' | 'video' }> = ({ 
             <div><label className={labelCls}>Alt Text (Accessibility &amp; SEO)</label><input className={inputCls} placeholder="Describe what is shown in the image" value={form.altText} onChange={(e) => setForm({ ...form, altText: e.target.value })} /></div>
           </div>
           {isEditor && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isPublished} onChange={(e) => setForm({ ...form, isPublished: e.target.checked })} /> Published</label>}
-          <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Media'}</button><button type="button" onClick={() => setShowForm(false)} className={btnSecondary}>Cancel</button></div>
+          <div className="flex gap-2"><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Saving...' : 'Save Media'}</button><button type="button" onClick={closeForm} className={btnSecondary}>Cancel</button></div>
         </form>
       )}
+
       <div className="bg-white border border-[#E4E9F2] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead><tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500"><th className="py-3 px-4">Title</th><th className="py-3 px-4">Location</th><th className="py-3 px-4">Album</th><th className="py-3 px-4">Uploaded</th><th className="py-3 px-4">Status</th><th className="py-3 px-4 text-right">Actions</th></tr></thead>
+          <thead>
+            <tr className="border-b border-[#E4E9F2] bg-[#F5F7FC] text-xs uppercase tracking-wider text-slate-500">
+              <th className="py-3 px-4">Title</th>
+              <th className="py-3 px-4">Location</th>
+              <th className="py-3 px-4">Album</th>
+              <th className="py-3 px-4">Uploaded</th>
+              <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
           <tbody className="divide-y divide-[#E4E9F2]">
             {list.map((m) => (
               <tr key={m.id}>
-                <td className="py-3 px-4 font-medium text-[#071B63]">{m.title}</td>
+                <td className="py-3 px-4 font-medium text-[#071B63]">
+                  <div className="flex items-center gap-2.5">
+                    {filterType === 'photo' && safeUrl(m.url) && (
+                      <img
+                        src={safeUrl(m.url)}
+                        alt={m.altText || m.title}
+                        className="h-9 w-12 rounded object-cover border border-[#E4E9F2] shrink-0 bg-[#F5F7FC]"
+                        referrerPolicy="no-referrer"
+                      />
+                    )}
+                    <span className="truncate max-w-[260px]">{m.title}</span>
+                  </div>
+                </td>
                 <td className="py-3 px-4 text-slate-600">{locationNameBySlug(m.locationSlug)}</td>
                 <td className="py-3 px-4 text-slate-600">{m.album || '—'}</td>
                 <td className="py-3 px-4 text-xs">{m.createdAt ? m.createdAt.slice(0, 10) : '—'}</td>

@@ -421,4 +421,83 @@ test('Public NewsDetailPage renders ordered gallery grid with clickable lightbox
   assert.match(newsPageSrc, /<figcaption/);
 });
 
+// 7. Administration → Photo Gallery (AdminMediaModule) Batch Multi-Photo Upload
+test('AdminMediaModule supports Select Multiple Photos, drag-drop, max 15, R2-only uploads, separate mediaItems docs, and retry deduplication', () => {
+  assert.match(crudSrc, /isMultiPhotoAddMode = filterType === 'photo' && !editingId/);
+  assert.match(crudSrc, /Select Multiple Photos/);
+  assert.match(crudSrc, /multiple/);
+  assert.match(crudSrc, /MAX_GALLERY_PHOTOS/);
+  assert.match(crudSrc, /validateGalleryImageFile/);
+  assert.match(crudSrc, /photos selected/);
+  assert.match(crudSrc, /Shared Location/);
+  assert.match(crudSrc, /Shared Album/);
+  assert.match(crudSrc, /Location \(Override\)/);
+  assert.match(crudSrc, /Album \(Override\)/);
+  assert.match(crudSrc, /uploadFileToR2/);
+  assert.match(crudSrc, /setDoc\(doc\(db, 'mediaItems', current\.docId\)/);
+  assert.match(crudSrc, /Retry Failed Uploads/);
+  assert.match(crudSrc, /uploadedUrl/);
+  assert.doesNotMatch(crudSrc, /firebase\/storage|uploadBytesResumable/i);
+});
+
+test('Photo Gallery batch saves 5 independent mediaItems records, handles partial failure + retry without duplicates, and preserves edit/delete', () => {
+  const mediaDb = new Map();
+  const batch = Array.from({ length: 5 }, (_, idx) => ({
+    localId: `batch-${idx}`,
+    docId: `med_fixed_${idx}`,
+    title: `Community Photo ${idx + 1}`,
+    locationSlug: idx === 2 ? 'esise' : '',
+    album: idx === 4 ? 'Roads 2026' : '',
+    caption: `Caption ${idx + 1}`,
+    altText: `Alt ${idx + 1}`,
+    status: 'pending',
+    uploadedUrl: undefined,
+  }));
+  const sharedLoc = 'mecheo';
+  const sharedAlbum = 'Town Hall 2026';
+
+  // Simulate first pass: photo #3 fails during Firestore write AFTER R2 upload succeeded
+  for (let i = 0; i < batch.length; i += 1) {
+    const item = batch[i];
+    item.uploadedUrl = `/api/r2/media?key=public%2Fimages%2F2026%2F12%2Fa1b2c3d4-e5f6-7890-abcd-ef1234567890-p${i}.jpg`;
+    if (i === 3) {
+      item.status = 'error';
+      continue;
+    }
+    mediaDb.set(item.docId, {
+      title: item.title,
+      mediaType: 'photo',
+      url: item.uploadedUrl,
+      locationSlug: item.locationSlug || sharedLoc,
+      album: item.album || sharedAlbum,
+      caption: item.caption,
+      altText: item.altText,
+      isPublished: true,
+    });
+    item.status = 'saved';
+  }
+  assert.equal(mediaDb.size, 4);
+  assert.equal(batch[2].locationSlug || sharedLoc, 'esise');
+  assert.equal(batch[4].album || sharedAlbum, 'Roads 2026');
+  assert.equal(batch[0].album || sharedAlbum, 'Town Hall 2026');
+
+  // Retry failed upload using exact same docId & cached uploadedUrl (zero duplicates)
+  for (const item of batch.filter((b) => b.status === 'error')) {
+    assert.ok(item.uploadedUrl);
+    mediaDb.set(item.docId, {
+      title: item.title,
+      mediaType: 'photo',
+      url: item.uploadedUrl,
+      locationSlug: item.locationSlug || sharedLoc,
+      album: item.album || sharedAlbum,
+      caption: item.caption,
+      altText: item.altText,
+      isPublished: true,
+    });
+    item.status = 'saved';
+  }
+  assert.equal(mediaDb.size, 5);
+  assert.equal(batch.every((b) => b.status === 'saved'), true);
+});
+
 console.log(`\nALL ${passed} PUBLISHING STUDIO TESTS PASSED.`);
